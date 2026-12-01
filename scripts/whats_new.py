@@ -362,6 +362,33 @@ def firm_entry():
                 value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
 
 
+def firm_exit():
+    s, us, en = ser("firm-dynamics", "FIRM_EXIT_RATE-AK"), ser("firm-dynamics", "FIRM_EXIT_RATE-US"), ser("firm-dynamics", "FIRM_ENTRY_RATE-AK")
+    if not s:
+        return None
+    d, v = s["dates"][-1], s["values"][-1]
+    u, e = (at(us, d) if us else None), (at(en, d) if en else None)
+    cmp = f", against {u:.1f}% nationally" if u else ""
+    net = ""
+    if e is not None:
+        net = f" New firms were {e:.1f}%, so {'more firms closed than opened' if e < v else 'openings outnumbered closings'}."
+    means = f"{v:.1f}% of Alaska employer firms closed for good in {d[:4]}{cmp}.{net}"
+    return dict(key="exit", slug="firm-exit", title="Firm exit rate", date=d, freq="annual",
+                value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
+
+
+def young_firms():
+    s, us = ser("firm-dynamics", "YOUNG_EMP_SHARE-AK"), ser("firm-dynamics", "YOUNG_EMP_SHARE-US")
+    if not s:
+        return None
+    d, v = s["dates"][-1], s["values"][-1]
+    u = at(us, d) if us else None
+    cmp = f", {'above' if v > u else 'below'} the U.S. share of {u:.1f}%" if u else ""
+    means = f"Firms five years old or younger employed {v:.1f}% of Alaska workers in {d[:4]}{cmp}. Young firms account for most net job creation."
+    return dict(key="young", slug="young-firms", title="Jobs at young firms", date=d, freq="annual",
+                value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
+
+
 def population():
     s = ser("population", "AKPOP")
     if not s or len(s["values"]) < 2:
@@ -442,7 +469,7 @@ def openings():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
-         home_prices, permits, gdp, air_freight_price, firm_entry, population, postings, net_migration, weekly_wages, openings]
+         home_prices, permits, gdp, air_freight_price, firm_entry, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
