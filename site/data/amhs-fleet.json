@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-02T03:52Z",
+ "checked": "2026-12-02T04:17Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -15,7 +15,7 @@
    "name": "LeConte",
    "status": "In Service",
    "kind": "service",
-   "note": "Serves Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake, Skagway and Haines.",
+   "note": "Currently providing services to the communities of Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake Skagway, and Haines.",
    "disrupted": true
   },
   {
@@ -29,8 +29,8 @@
    "name": "Tustumena",
    "status": "In Service",
    "kind": "service",
-   "note": "Serves Homer, Seldovia, Kodiak, Port Lions, False Pass, King Cove, Sand Point, Cold Bay, Akutan, Unalaska/Dutch Harbor and Chignik.",
-   "disrupted": false
+   "note": "Currently providing services to the communities of Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
+   "disrupted": true
   },
   {
    "name": "Matanuska",
@@ -43,35 +43,51 @@
    "name": "Aurora",
    "status": "In Service",
    "kind": "service",
-   "note": "Serves Whittier, Cordova, Valdez, Tatitlek and Chenega Bay in Prince William Sound.",
+   "note": "Currently providing service to the communities of Whittier, Cordova, Valdez, Tatitlek and Chenega Bay in Prince William Sound. MV Aurora is in her annual overhaul at JAG Shipyard in Seward AK for the period of October 15, 2024 through December 2024. Performing permanent repairs to various systems as per regulatory requirements. Extensive preservation work throughout the vessel's internal structures and exterior superstructure. Required annual inspections, surveys, testing, and calibration of life-saving, fire-fighting, communications, power, control, and navigation systems. Repair, replace, refurbish, clean, and renew various areas, items, components, and systems as needed.",
    "disrupted": false
   },
   {
    "name": "Tazlina",
    "status": "Out of Service",
    "kind": "out",
-   "note": "Vessel is currently dockside at Vigor in Ketchikan. Out of service for addition of crew quarters.",
+   "note": "Currently providing service to northern panhandle communities including Angoon, Gustavus, Hoonah, Juneau, Haines, and Skagway.",
    "disrupted": false
   },
   {
    "name": "Hubbard",
    "status": "In Service",
    "kind": "service",
-   "note": "Serves the Northern Panhandle: Juneau, Haines, Skagway, Hoonah, Gustavus, Angoon, Tenakee and Kake.",
+   "note": "Currently providing service to the communities of Northern Panhandle including Juneau, Haines, Skagway, Hoonah, Gustavus, Angoon, Tenakee and Kake",
    "disrupted": false
   },
   {
    "name": "Columbia",
    "status": "In Service",
    "kind": "service",
-   "note": "Runs from Bellingham to Ketchikan, Wrangell, Petersburg, Sitka, Juneau, Haines and Skagway.",
+   "note": "Currently providing service from Bellingham to the communities of Ketchikan, Wrangell, Petersburg, Sitka, Juneau, Haines and Skagway.",
+   "disrupted": false
+  },
+  {
+   "name": "Malaspina",
+   "status": "In Layup",
+   "kind": "layup",
+   "note": "Vessel currently laid up in Ward Cove, Ketchikan Alaska.",
    "disrupted": false
   }
  ],
  "notices": [
   {
+   "title": "M/V Tustumena Revised Schedule (Dec. 2–6, 2026) Due to Severe Weather",
+   "text": "Key Schedule Updates Initial Delayed Departure: Now departing Kodiak (KOD) on Thursday, Dec. 3 at 9:45 PM (delayed due to heavy weather), arriving Homer (HOM) on Friday, Dec. 4 at 7:30 AM. Revised Port Calls (Dec. 4–6): Adjustments apply to sailings between Kodiak (KOD), Homer (HOM), Seldovia (SDV), Port Lions (ORI), and Ouzinkie (OUZ) through Saturday night/Sunday morning. Return to Regular Schedule: Scheduled to resume original schedule beginning Sunday, Dec. 6 at 11:45 AM departing Homer (HOM) for Seldovia (SDV). All times are subject to change if marine weather condition s worsen. Check ou",
+   "vessels": [
+    "Tustumena"
+   ],
+   "resumes": null,
+   "active": true
+  },
+  {
    "title": "M/V LeConte Update",
-   "text": "AMHS has extended the M/V LeConte repair timeline, canceling the vessel's scheduled Lynn Canal sailings for Wednesday, December 2, 2026. Engineering crews are completing repairs to the vessel's main engine and oil-fired boiler in port. The M/V LeConte is currently scheduled to resume published service on Thursday, December 3, 2026.",
+   "text": "The Alaska Marine Highway System (AMHS) has extended the M/V LeConte repair timeline, canceling the vessel's scheduled Lynn Canal sailings for Wednesday, December 2, 2026. Engineering crews are completing necessary repairs to the vessel's main engine and oil-fired boiler in port. The M/V LeConte is currently scheduled to resume published service on Thursday, December 3, 2026. AMHS reservations staff are actively contacting impacted passengers to assist with rebooking onto the Friday, December 4, or Sunday, December 6 Lynn Canal sailings. Passengers seeking updates or assistance with their rese",
    "vessels": [
     "LeConte"
    ],
@@ -80,10 +96,26 @@
   },
   {
    "title": "M/V LeConte Schedule Cancellation",
-   "text": "Taking the vessel out of service proactively allows engineering crews to complete necessary repairs.",
+   "text": "The Alaska Marine Highway System (AMHS) has canceled the M/V LeConte’s scheduled sailings for tomorrow, Monday, November 30, 2026, due to a mechanical issue requiring immediate repair. Taking the vessel out of service proactively allows engineering crews to complete necessary repairs safely in port rather than risking an unplanned disruption while underway. Repairs will continue through the vessel’s scheduled Tuesday lay day. At this time, the Wednesday, December 2 Lynn Canal sailings remain on schedule. Thank you for your patience and understanding!",
    "vessels": [
     "LeConte"
    ],
+   "resumes": null,
+   "active": true
+  },
+  {
+   "title": "M/V LeConte additional holiday run",
+   "text": "To accommodate holiday shoppers, the Alaska Marine Highway System (AMHS) has added a sailing aboard the M/V LeConte starting Saturday, December 19, 2026, serving Kake, Angoon, and Tenakee Springs. Added Sailing Schedule (Dec. 19–20, 2026): Reservations for this added sailing are now open. Passengers can book online at FerryAlaska.com or by calling the AMHS Reservations Call Center at 1-800-642-0066.",
+   "vessels": [
+    "LeConte"
+   ],
+   "resumes": null,
+   "active": false
+  },
+  {
+   "title": "2025 Schedule",
+   "text": "Unavailable Route Bookings: Due to required generator upgrades to meet the emission standards for marine vessels, AMHS cross-gulf and Prince Rupert sailings are not available for booking the 2025 schedule. This will be a temporary measure while our certified ocean class vessel is in the shipyard undergoing these required upgrades.",
+   "vessels": [],
    "resumes": null,
    "active": true
   }
@@ -98,7 +130,7 @@
     "2026-12-01"
    ],
    "values": [
-    5
+    4
    ]
   },
   "in_service": {
@@ -122,7 +154,7 @@
     "2026-12-01"
    ],
    "values": [
-    9
+    10
    ]
   }
  }
