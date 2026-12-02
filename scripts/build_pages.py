@@ -426,9 +426,9 @@ def oil_page(G, tile):
                             + ". Brent and WTI: EIA via FRED. Latest: {date}.", prefix="$", zero=False, **{"from": "2025-01-01"}),
                       chart("ANS spread to the benchmarks", "line",
                             [{"file": O, "id": "ANS-BRENT", "label": "ANS − Brent"}, {"file": O, "id": "ANS-WTI", "label": "ANS − WTI"}],
-                            "Dollars per barrel, days with prices for both. Fills in as the daily log grows.", dec=2, prefix="$"),
+                            "Dollars per barrel, on days with prices for both. Brent and WTI reach FRED a few days late, so the spread runs about a week behind the ANS price. Fills in as the daily log grows.", dec=2, prefix="$"),
                       chart("ANS first purchase price, monthly", "line", [{"file": O, "id": "ANS-FPP", "label": "ANS"}],
-                            "What first buyers paid for North Slope crude, dollars per barrel. Lower than the West Coast price by roughly the cost of shipping. Latest: {date}. Source: EIA, Petroleum Marketing Monthly.",
+                            "What first buyers paid for North Slope crude, dollars per barrel, as reported to EIA. A long monthly record to set the daily West Coast price against. Latest: {date}. Source: EIA, Petroleum Marketing Monthly.",
                             prefix="$", zero=False, **{"from": "2005-01-01"})),
               section("Production", "North Slope output, daily as reported to the state, weekly and monthly from EIA.",
                       chart("North Slope production, daily", "line", [{"file": O, "id": "ANS-PROD", "label": "ANS", "scale": 0.001}],
@@ -456,9 +456,9 @@ def oil_page(G, tile):
 
 # (label, DOLWD key-sectors name or None, FRED payroll id in air-cargo.json, hours id in hours.json, hours label)
 CLAIMS_SECTORS = [
-    ("Oil and gas", "Oil & Gas", None, "SMU02000001000000002", "mining and logging"),
+    ("Oil and gas", "Oil & Gas", None, None, "not published for Alaska"),
     ("Construction", "Construction", None, "SMU02000002000000002", "construction"),
-    ("Health care", "Health Care", None, "SMU02000006500000002", "education and health"),
+    ("Health care", "Health Care", None, None, "not published for Alaska"),
     ("Leisure and hospitality", "Leisure & Hospitality", None, "SMU02000007000000002", "leisure and hospitality"),
     ("Transportation and warehousing", None, "SMU02000004340008901", "SMU02000004000000002", "trade, transportation, utilities"),
 ]
@@ -473,7 +473,7 @@ def claims_page(G, tile):
         src_d, sid, k = (ks, dname, 1) if dname else (ac, fid, 1000)
         dd, v = last(src_d, sid)
         p = at(src_d, sid, year_ago(dd)) if dd else None
-        hd, h = last(hr, hid)
+        hd, h = last(hr, hid) if hid else (None, None)
         hp = at(hr, hid, year_ago(hd)) if hd else None
         rows.append((lab, v * k if v is not None else None, (v - p) * k if v is not None and p is not None else None,
                      (v / p - 1) * 100 if v and p else None, dd, h, h - hp if h is not None and hp is not None else None, hlab, hd))
@@ -486,7 +486,7 @@ def claims_page(G, tile):
                        (f"Jobs: {month(d0)}, not seasonally adjusted" if d0 else "Jobs: latest month")
                        + (f"; all industries {fnum(total_chg, sign=True)} from a year earlier" if total_chg is not None else "")
                        + ". Oil and gas, construction, health care and leisure from Alaska DOLWD; transportation and warehousing from BLS. "
-                       + "Hours are average weekly hours of all employees in the broader sector BLS publishes for Alaska (BLS state CES via FRED).",
+                       + "Hours are average weekly hours of all employees in the broader sector BLS publishes for Alaska (BLS state CES via FRED); BLS does not publish hours for Alaska's oil and gas or health care workers.",
                        right=(1, 2, 3, 4, 5)) if any(r[1] is not None for r in rows) else ""
     share = ""
     if total_chg and rows[0][2] is not None and total_chg > 0:
@@ -512,7 +512,7 @@ def claims_page(G, tile):
                       share, sector_tbl,
                       chart("Average weekly hours", "line",
                             [{"file": "hours", "id": "SMU02000000500000002", "label": "All private"}, {"file": "hours", "id": "SMU02000002000000002", "label": "Construction"},
-                             {"file": "hours", "id": "SMU02000007000000002", "label": "Leisure"}, {"file": "hours", "id": "SMU02000001000000002", "label": "Mining"}],
+                             {"file": "hours", "id": "SMU02000007000000002", "label": "Leisure"}, {"file": "hours", "id": "SMU02000004000000002", "label": "Trade and transport"}],
                             "Average weekly hours of all employees, not seasonally adjusted. Latest: {date}. Source: BLS via FRED.", dec=1, zero=False, **{"from": "2019-01-01"}))],
         notes=["Claims are counted where the claimant worked. Alaska's numbers are small, so a single plant closing or the end of a fishing season can move a week.",
                "Continued claims lag initial claims by a week and count people, not new claims.",

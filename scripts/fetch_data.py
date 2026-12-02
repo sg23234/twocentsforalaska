@@ -160,10 +160,8 @@ DASHBOARDS = {
     # before they cut people. Optional: BLS doesn't publish every sector for Alaska.
     "hours": {"source": "fred", "series": {
         "SMU02000000500000002": s("Average weekly hours, all private employees, Alaska", "hours", "monthly", "level", optional=True),
-        "SMU02000001000000002": s("Average weekly hours, mining and logging, Alaska", "hours", "monthly", "level", optional=True),
         "SMU02000002000000002": s("Average weekly hours, construction, Alaska", "hours", "monthly", "level", optional=True),
         "SMU02000004000000002": s("Average weekly hours, trade, transportation and utilities, Alaska", "hours", "monthly", "level", optional=True),
-        "SMU02000006500000002": s("Average weekly hours, education and health services, Alaska", "hours", "monthly", "level", optional=True),
         "SMU02000007000000002": s("Average weekly hours, leisure and hospitality, Alaska", "hours", "monthly", "level", optional=True),
     }},
     "labor": {"source": "fred", "series": {

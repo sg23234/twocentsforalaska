@@ -199,7 +199,10 @@ def main():
             b = S.get(key)
             if b:
                 B = dict(zip(b["dates"], b["values"]))
-                both = sorted(set(A) & set(B))
+                both = sorted(set(A) & set(B))  # same-day prices only; FRED runs a few days behind
+                if not both:
+                    S.pop(f"ANS-{key}", None)
+                    continue
                 S[f"ANS-{key}"] = ser(f"{lab}, spot price spread", "dollars per barrel", "daily", both, [round(A[d] - B[d], 2) for d in both])
 
     for key, sid, label, freq in (("AK-PROD-W", "PET.W_EPC0_FPF_SAK_MBBLD.W", "Alaska crude oil production, weekly estimate", "weekly"),
