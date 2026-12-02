@@ -189,11 +189,7 @@
    "SMU02000002000000002": "2026-10-01",
    "SMU02000004000000002": "2026-10-01",
    "SMU02000007000000002": "2026-10-01"
-  },
-  "problems": [
-   "SMU02000001000000002: HTTP Error 404: Not Found (optional)",
-   "SMU02000006500000002: HTTP Error 404: Not Found (optional)"
-  ]
+  }
  },
  "housing": {
   "source": "fred",
