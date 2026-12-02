@@ -58,6 +58,7 @@ def year_ago(date):
 
 
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
 def month(date):
@@ -754,28 +755,53 @@ def pages():
     G = "Micro · Physical volumes"
     pt = manual("port-tonnage")
     dk, phy, us = pt.get("dock", {}), pt.get("half_year", {}), pt.get("usace", {})
-    d_y, d_t, d_f, d_c, d_b = (dk.get(k, []) for k in ["years", "total", "fuel", "containers", "bulk"])
+    d_y, d_t, d_f, d_c, d_b = (list(dk.get(k, [])) for k in ["years", "total", "fuel", "containers", "bulk"])
+    # data/port.json (scripts/fetch_port.py) reads the port's own reports; it wins where it has a year
+    p_pj = load("port")
+    p_an = p_pj.get("annual")
+    if p_an:
+        p_R = p_an["rows"]
+        p_col = lambda k, j: (p_R.get(k) or [0] * len(p_an["years"]))[j]
+        p_by = {y: (d_t[i], d_f[i], d_c[i], d_b[i]) for i, y in enumerate(d_y)}
+        for j, y in enumerate(p_an["years"]):
+            p_by[y] = (p_an["total"][j], p_col("dock", j) + p_col("shore", j) + p_col("vessel", j), p_col("containers", j), p_col("bulk", j))
+        d_y = sorted(p_by)
+        d_t, d_f, d_c, d_b = ([p_by[y][i] for y in d_y] for i in range(4))
+        dk = dict(dk, source=p_an.get("source", dk.get("source", "")))
+    p_yt = p_pj.get("ytd")
+    port_live = bool(p_an or p_yt)
+    if p_yt and p_yt["as_of"] > "2026-06-30":
+        p_mo = int(p_yt["as_of"][5:7])
+        p_lab = {"dock": "Fuel, dockside", "shore": "Fuel, shoreside", "vessel": "Fuel, vessel fueling", "containers": "Containers & trailers",
+               "bulk": "Cement / dry bulk", "freight": "Other freight", "vehicles": "Vehicles"}
+        p_keep = slice(-4, None)
+        phy = {"source": p_yt.get("source", ""), "years": p_yt["years"][p_keep], "label": "January" + ("" if p_mo == 1 else "–" + MONTHS_FULL[p_mo - 1]),
+               "rows": [[p_lab[k], p_yt["rows"][k][p_keep]] for k in p_lab if k in p_yt["rows"] and max(p_yt["rows"][k][p_keep]) >= 100]}
+    else:
+        phy = dict(phy, label="January–June")
     M = lambda xs: [round(x / 1e6, 2) for x in xs]
     pchg = lambda xs: (xs[-1] / xs[-2] - 1) * 100 if len(xs) > 1 else None
     hy_rows = phy.get("rows", [])
     hy_tot = [sum(r[1][j] for r in hy_rows) for j in range(len(phy.get("years", [])))] if hy_rows else []
+    hy_lab = f"{phy['label']} {phy['years'][-1]}" if phy.get("years") else ""
+    p_rec = max(range(len(d_t)), key=lambda i: d_t[i]) if d_t else None
     hy_fmt = lambda v: [fnum(x) for x in v]
     sc = pt.get("surcharge_per_ton", {})
-    P.append(dict(slug="port-tonnage", group=G, title="Port of Alaska tonnage", row="Physical volumes", status="static",
+    P.append(dict(slug="port-tonnage", group=G, title="Port of Alaska tonnage", row="Physical volumes", status="live" if port_live else "static",
         lead="Most goods that reach Southcentral and Interior Alaska come through the Don Young Port of Alaska in Anchorage. Tonnage crossing its docks is a direct measure of how much the state is consuming and building.",
         stats=[stat("Total, " + (d_y[-1] if d_y else ""), f"Million short tons · {fnum(pchg(d_t), 1, suffix='%', sign=True)} from a year earlier", value=fnum(d_t[-1] / 1e6 if d_t else None, 2)),
                stat("Fuel, " + (d_y[-1] if d_y else ""), f"Million tons · {fnum(d_f[-1] / d_t[-1] * 100 if d_t else None, 0)}% of the total", value=fnum(d_f[-1] / 1e6 if d_f else None, 2)),
                stat("Containers and trailers, " + (d_y[-1] if d_y else ""), f"Million tons · {fnum(pchg(d_c), 1, suffix='%', sign=True)} from a year earlier", value=fnum(d_c[-1] / 1e6 if d_c else None, 2)),
-               stat("January–June 2026", f"Million tons · {fnum((hy_tot[-1] / hy_tot[-2] - 1) * 100 if len(hy_tot) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(hy_tot[-1] / 1e6 if hy_tot else None, 2))],
-        body=[section("Tonnage by year", "Short tons crossing the port's docks. Total tonnage fell from 4.4 million in 2008 to 3.4 million in 2013, then climbed to records in 2024 and 2025.",
+               stat(hy_lab, f"Million tons · {fnum((hy_tot[-1] / hy_tot[-2] - 1) * 100 if len(hy_tot) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(hy_tot[-1] / 1e6 if hy_tot else None, 2))],
+        body=[section("Tonnage by year", "Short tons crossing the port's docks. Total tonnage fell from 4.4 million in 2008 to 3.4 million in 2013, then climbed" + (f" to a record {fnum(d_t[p_rec] / 1e6, 2)} million in {d_y[p_rec]}." if p_rec is not None else "."),
                       vbars("Total tonnage, million short tons", d_y, M(d_t), f"Source: {dk.get('source', '')}. Latest revision used for each year.", dec=2, show_values=True),
                       vbars("Fuel and containers, million short tons", d_y, [("Fuel", M(d_f)), ("Containers and trailers", M(d_c))],
                             "Fuel counts tanker and barge deliveries over the dock, pipeline transfers through the port's valve yard, and vessel fueling. Containers and trailers carry most groceries and consumer goods.", dec=2),
                       vbars("Cement and dry bulk, thousand short tons", d_y, [round(x / 1000) for x in d_b],
                             "Nearly all dry bulk here is cement, and most cement used in Alaska arrives through this port, so the series is a rough read on construction.", dec=0, show_values=True)),
-              section("2026 so far", "January through June, compared with the same months of earlier years.",
-                      table("Tonnage by type, January–June", ["Commodity"] + phy.get("years", []) + ["vs. a year earlier"],
-                            [[r[0]] + hy_fmt(r[1]) + [fnum((r[1][-1] / r[1][-2] - 1) * 100, 1, suffix="%", sign=True)] for r in hy_rows]
+              section(f"{phy['years'][-1] if phy.get('years') else ''} so far", f"{phy['label'].replace('–', ' through ')}, compared with the same months of earlier years.",
+                      table(f"Tonnage by type, {phy['label']}", ["Commodity"] + phy.get("years", []) + ["vs. a year earlier"],
+                            [[r[0]] + hy_fmt(r[1]) + [fnum((r[1][-1] / r[1][-2] - 1) * 100 if r[1][-2] else None, 1, suffix="%", sign=True)] for r in hy_rows]
                             + ([["Total"] + hy_fmt(hy_tot) + [fnum((hy_tot[-1] / hy_tot[-2] - 1) * 100, 1, suffix="%", sign=True)]] if hy_tot else []),
                             f"Short tons. Source: {phy.get('source', '')}.", right=tuple(range(1, len(phy.get('years', [])) + 2)))),
               section("The longer view", "The Army Corps of Engineers has counted waterborne freight at Anchorage for decades. Its count covers cargo moved by vessel in the harbor; the port's own dock count also includes fuel piped through its valve yard, so the two series aren't directly comparable.",
@@ -796,6 +822,9 @@ def pages():
                "The port revises recent years between reports; this page uses the latest figure for each year.",
                "Army Corps figures for 2002 onward are published in an online database that isn't yet loaded here."],
         sources=[src("Port of Alaska, ten-year tonnage reports", "https://www.portofalaska.com/business/ten-year-tonnage-summary/"),
+                 src("Anchorage Port Commission meeting packets (year-to-date tonnage)", "https://www.portofalaska.com/about-us/port-commission/commission-meeting-minutes/"),
+                 src("Municipality of Anchorage, port performance report (PVR), Q2 2026", "https://www.muni.org/Departments/Mayor/Documents/PVRs/2026%20PVRs/2026%20Q2%20PVRs/2026%202Q%20PVR%20Port%20for%20Web.pdf"),
+                 src("Port of Alaska, ten-year tonnage reports", "https://www.portofalaska.com/business/ten-year-tonnage-summary/"),
                  src("Municipality of Anchorage, Port performance report Q2 2026", "https://www.muni.org/Departments/Mayor/Documents/PVRs/2026%20PVRs/2026%20Q2%20PVRs/2026%202Q%20PVR%20Port%20for%20Web.pdf"),
                  src("USACE, Waterborne Commerce of the United States 1995, Part 4", "https://rosap.ntl.bts.gov/view/dot/4655"),
                  src("USACE, Waterborne Commerce of the United States 1998, Part 4", "https://rosap.ntl.bts.gov/view/dot/42429/dot_42429_DS1.pdf"),

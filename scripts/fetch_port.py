@@ -1,0 +1,279 @@
+"""Don Young Port of Alaska tonnage, found and read automatically.
+
+Three sources, all PDFs, all public:
+  1. Ten-year dock tonnage report (annual), linked from the port's Tonnage Summary page.
+     Gives full-year tonnage by commodity.
+  2. Anchorage Port Commission meeting packets/agendas, linked from the commission
+     meetings page (every couple of months). Each has "TONNAGE REPORT - Annual
+     Comparison @ m/d/yyyy": year-to-date tonnage by commodity for five years.
+  3. The Municipality's quarterly Performance. Value. Results. (PVR) report for the
+     port, at a predictable muni.org address. Same five-year year-to-date table.
+
+The newest year-to-date table from (2) or (3) and the newest annual report from (1)
+are written to site/data/port.json. build_pages.py prefers them over the hand-kept
+figures in manual/port-tonnage.json.
+
+Usage:  python3 scripts/fetch_port.py
+        PORT_LOCAL=dir python3 scripts/fetch_port.py   # parse *.txt files in dir (testing)
+"""
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import date, timedelta
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "site" / "data" / "port.json"
+UA = {"User-Agent": "twocentsforalaska.org data refresh (github.com/sg23234/twocentsforalaska)"}
+SUMMARY = "https://www.portofalaska.com/business/ten-year-tonnage-summary/"
+MEETINGS = "https://www.portofalaska.com/about-us/port-commission/commission-meeting-minutes/"
+PVR = "https://www.muni.org/Departments/Mayor/Documents/PVRs/{y}%20PVRs/{y}%20Q{q}%20PVRs/{y}%20{q}Q%20PVR%20Port%20for%20Web.pdf"
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+LABELS = {  # key -> how the page names it
+    "dock": "Fuel, dockside", "shore": "Fuel, shoreside", "vessel": "Fuel, vessel fueling",
+    "containers": "Containers & trailers", "bulk": "Cement / dry bulk", "freight": "Other freight", "vehicles": "Vehicles"}
+NUM = r"(?:\(?[\d,]+\)?|-|–|—)"
+
+
+def get(url, tries=3):
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404, 410):
+                raise
+            if attempt == tries - 1:
+                raise
+        except Exception:
+            if attempt == tries - 1:
+                raise
+        time.sleep(6 * (attempt + 1))
+
+
+def pdf_text(raw):
+    try:
+        import pdfplumber
+        with pdfplumber.open(io.BytesIO(raw)) as pdf:
+            return "\n".join((p.extract_text() or "") for p in pdf.pages)
+    except ImportError:
+        from pypdf import PdfReader
+        return "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(raw)).pages)
+
+
+def links(page_url, pattern):
+    html = get(page_url).decode("utf-8", "replace")
+    out = []
+    for href in re.findall(r'href="([^"]+)"', html):
+        u = urllib.parse.urljoin(page_url, href)
+        if re.search(pattern, u, re.I) and u not in out:
+            out.append(u)
+    return out
+
+
+def key_of(label):
+    l = label.lower()
+    if re.search(r"barge|ship\b|ships|tanker|arrival|call", l):
+        return None
+    if re.search(r"^total", l):
+        return "total"
+    if re.search(r"van|container", l):
+        return "containers"
+    if "petroleum" in l or "fuel" in l:
+        if "dock" in l or "bulk" in l:
+            return "dock"
+        if "shore" in l:
+            return "shore"
+        if "nos" in l or "vessel" in l:
+            return "vessel"
+        return None
+    if re.search(r"dry bulk|cement", l):
+        return "bulk"
+    if "freight" in l:
+        return "freight"
+    if "vehicle" in l:
+        return "vehicles"
+    return None
+
+
+def nums(s):
+    out = []
+    for t in s.split():
+        t = t.strip("()")
+        out.append(0.0 if t in ("-", "–", "—", "") else float(t.replace(",", "")))
+    return out
+
+
+def rows_in(section, n):
+    rows = {}
+    rx = re.compile(r"^\s*([A-Za-z][A-Za-z ,/&\-\.\(\)]*?)\s*:?\s+(" + NUM + r"(?:\s+" + NUM + r"){" + str(n - 1) + r"})\s*$")
+    for line in section.splitlines():
+        m = rx.match(line)
+        if not m:
+            continue
+        k = key_of(m.group(1))
+        if k and k not in rows:
+            rows[k] = nums(m.group(2))
+    return rows
+
+
+def parse_ytd(text):
+    """Five-year year-to-date table from a commission packet or a PVR. Returns dict or None."""
+    t = text.replace(" ", " ")
+    m = re.search(r"Annual Comparison\s*@\s*(\d{1,2})/(\d{1,2})/(\d{4})", t, re.I)
+    if m:
+        as_of = date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
+        start, order = m.start(), "desc"
+    else:
+        m = re.search(r"Tonnage[^\n]{0,80}\n?[^\n]{0,40}?(" + "|".join(MONTHS) + r")\s+(\d{4})\s*[-–]\s*(\d{4})", t, re.I)
+        if not m:
+            return None
+        mo, y = MONTHS.index(m.group(1).lower()) + 1, int(m.group(3))
+        as_of = (date(y + (mo == 12), mo % 12 + 1, 1) - timedelta(days=1))
+        start, order = max(0, m.start() - 1500), "asc"
+    end = len(t)
+    for stop in ("Budget to YTD", "Vessel Arrival", "Port Call", "Performance Measure #2", "Performance Measures #2", "Net Operating"):
+        i = t.find(stop, m.end())
+        if i != -1:
+            end = min(end, i)
+    sec = t[start:min(end, m.end() + 4000)]
+    rows = rows_in(sec, 5)
+    if "containers" not in rows or max(rows["containers"]) < 1000:
+        return None
+    ym = re.search(r"\b((?:19|20)\d{2})\s+((?:19|20)\d{2})\s+((?:19|20)\d{2})\s+((?:19|20)\d{2})\s+((?:19|20)\d{2})\b", sec)
+    if ym:
+        years = [int(x) for x in ym.groups()]
+    else:
+        y = as_of.year
+        years = [y - i for i in range(5)] if order == "desc" else [y - 4 + i for i in range(5)]
+    if years[0] > years[-1]:  # oldest first
+        years = years[::-1]
+        rows = {k: v[::-1] for k, v in rows.items()}
+    if years[-1] != as_of.year:
+        return None
+    total = rows.pop("total", None) or [sum(v[j] for v in rows.values()) for j in range(5)]
+    return {"as_of": as_of.isoformat(), "years": [str(y) for y in years], "rows": rows, "total": total}
+
+
+def parse_annual(text):
+    t = text.replace(" ", " ")
+    m = re.search(r"COMMODITIES ACROSS FACILITY\s+((?:(?:19|20)\d{2}\s+){9}(?:19|20)\d{2})", t, re.I)
+    if not m:
+        return None
+    years = [int(x) for x in m.group(1).split()]
+    sec = t[m.end(): m.end() + 5000]
+    rows = rows_in(sec, 10)
+    tm = re.search(r"TOTAL TONS\s+(" + NUM + r"(?:\s+" + NUM + r"){9})", sec)
+    total = nums(tm.group(1)) if tm else rows.pop("total", None)
+    rows.pop("total", None)
+    if not total or "containers" not in rows:
+        return None
+    if years[0] > years[-1]:
+        years, total = years[::-1], total[::-1]
+        rows = {k: v[::-1] for k, v in rows.items()}
+    return {"years": [str(y) for y in years], "rows": rows, "total": total}
+
+
+def main():
+    old = json.loads(OUT.read_text()) if OUT.exists() else {}
+    data = {k: v for k, v in old.items()}
+    problems, ytds = [], []
+    loc = os.environ.get("PORT_LOCAL")
+
+    def read(url):
+        if loc:
+            return Path(url).read_text()
+        return pdf_text(get(url))
+
+    # ---- 1. annual ten-year report: the newest year in the file name
+    try:
+        if loc:
+            cands = sorted(str(p) for p in Path(loc).glob("annual*.txt"))
+        else:
+            cands = links(SUMMARY, r"Tonnage.*\.pdf$")
+        yr = lambda u: max([int(y) for y in re.findall(r"(20\d{2})", u.rsplit("/", 1)[-1])] or [0])
+        cands.sort(key=yr, reverse=True)
+        got = None
+        for u in cands[:3]:
+            a = parse_annual(read(u))
+            if a:
+                got = dict(a, url=u if not loc else "", source="Port of Alaska, ten-year dock tonnage report")
+                break
+        if got:
+            data["annual"] = got
+            print(f"  port annual: {got['years'][0]}-{got['years'][-1]}, {got['years'][-1]} total {got['total'][-1]:,.0f}")
+        else:
+            problems.append("annual: no ten-year report could be read" + (f" (tried {', '.join(c.rsplit('/', 1)[-1] for c in cands[:3])})" if cands else ""))
+    except Exception as e:
+        problems.append(f"annual: {type(e).__name__}: {e}")
+
+    # ---- 2. commission packets / agendas (newest few)
+    try:
+        if loc:
+            pk = sorted(str(p) for p in Path(loc).glob("packet*.txt"))
+        else:
+            pk = [u for u in links(MEETINGS, r"\.pdf$") if re.search(r"packet|agenda", u, re.I) and not re.search(r"minutes", u, re.I)]
+        for u in pk[:6]:  # the page lists newest first
+            try:
+                y = parse_ytd(read(u))
+                if y:
+                    ytds.append(dict(y, url=u if not loc else "", source="Anchorage Port Commission meeting packet"))
+            except Exception as e:
+                print(f"  port: skipped {u.rsplit('/', 1)[-1]}: {type(e).__name__}")
+    except Exception as e:
+        problems.append(f"commission packets: {type(e).__name__}: {e}")
+
+    # ---- 3. muni quarterly PVRs: this year and last
+    if not loc:
+        today = date.today()
+        for y in (today.year, today.year - 1):
+            for q in (4, 3, 2, 1):
+                if date(y, 3 * q, 1) > today:
+                    continue
+                u = PVR.format(y=y, q=q)
+                try:
+                    p = parse_ytd(read(u))
+                    if p:
+                        ytds.append(dict(p, url=u, source=f"Municipality of Anchorage, port PVR report, Q{q} {y}"))
+                        break
+                except Exception:
+                    continue
+            if any(x["source"].startswith("Municipality") for x in ytds):
+                break
+    else:
+        for p in sorted(Path(loc).glob("pvr*.txt")):
+            v = parse_ytd(p.read_text())
+            if v:
+                ytds.append(dict(v, url="", source="Municipality of Anchorage, port PVR report"))
+
+    if ytds:
+        best = max(ytds, key=lambda x: x["as_of"])
+        if not old.get("ytd") or best["as_of"] >= old["ytd"].get("as_of", ""):
+            data["ytd"] = best
+        hist = {h["as_of"]: h for h in old.get("ytd_history", [])}
+        for x in ytds:
+            hist[x["as_of"]] = {"as_of": x["as_of"], "years": x["years"], "total": x["total"], "source": x["source"]}
+        data["ytd_history"] = [hist[k] for k in sorted(hist)]
+        print(f"  port YTD: through {best['as_of']} ({best['source']}), total {best['total'][-1]:,.0f} vs {best['total'][-2]:,.0f} a year earlier")
+    else:
+        problems.append("year-to-date: no commission packet or PVR table could be read")
+
+    data["labels"] = LABELS
+    data["checked"] = date.today().isoformat()
+    for p in problems:
+        print(f"::warning::port {p}")
+    if {k: v for k, v in data.items() if k != "checked"} != {k: v for k, v in old.items() if k != "checked"}:
+        OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        print(f"  wrote {OUT.name}")
+    else:
+        print("  port: no new data")
+    if problems and not ytds and "annual" not in data:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

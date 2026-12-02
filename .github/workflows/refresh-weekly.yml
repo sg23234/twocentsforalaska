@@ -1,4 +1,4 @@
-name: Refresh freight rates (weekly)
+name: Refresh freight rates and port tonnage (weekly)
 
 # The main refresh runs twice a month. Carriers post tariffs and fuel surcharges as they
 # change, so this lighter job checks them every Monday. (Cook Inlet gas and Anchorage
@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch Port of Alaska tonnage (port reports, commission packets, city PVRs)
+        id: port
+        continue-on-error: true
+        run: |
+          pip install --quiet pdfplumber
+          python3 scripts/fetch_port.py
       - name: Fetch freight rates and rebuild the freight index
         run: |
           pip install --quiet pypdf
@@ -32,11 +38,11 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add site/data/freight.json site/data/freight-observations.json site/data/status.json site/index.html site/*/index.html
+          git add site/data/freight.json site/data/port.json site/data/freight-observations.json site/data/status.json site/index.html site/*/index.html
           if git diff --cached --quiet; then
             echo "No changes."
           else
-            git commit -m "Weekly freight refresh $(date -u +%Y-%m-%d)"
+            git commit -m "Weekly freight and port refresh $(date -u +%Y-%m-%d)"
             git pull --rebase --autostash --quiet origin main
             git push
           fi
