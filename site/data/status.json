@@ -2,8 +2,8 @@
  "air-cargo": {
   "source": "fred",
   "latest": {
-   "SMU02000004348100001": "2026-09-01",
-   "SMU02000004340008901": "2026-09-01",
+   "SMU02000004348100001": "2026-10-01",
+   "SMU02000004340008901": "2026-10-01",
    "IC1312": "2026-10-01"
   }
  },
@@ -57,12 +57,12 @@
  "energy": {
   "source": "eia",
   "latest": {
-   "AK-ALL": "2026-08-01",
-   "US-ALL": "2026-08-01",
-   "AK-COM": "2026-08-01",
-   "AK-RES": "2026-08-01",
-   "AK-ALL:sales": "2026-08-01",
-   "US-ALL:sales": "2026-08-01"
+   "AK-ALL": "2026-09-01",
+   "US-ALL": "2026-09-01",
+   "AK-COM": "2026-09-01",
+   "AK-RES": "2026-09-01",
+   "AK-ALL:sales": "2026-09-01",
+   "US-ALL:sales": "2026-09-01"
   }
  },
  "firm-dynamics": {
@@ -152,16 +152,15 @@
    "tote": "2026-11-08",
    "arrc": "2026-12",
    "carlile": "2026-11-11",
-   "nac": "2026-09-16",
-   "everts": "2026-11-11",
+   "nac": "2026-12-01",
+   "everts": "2026-11-27",
    "aac": "2026-10-01",
    "usps": "2026-10-04",
-   "fred": "2026-11-16"
+   "fred": "2026-11-30"
   },
   "problems": [],
   "notes": [
    "Carlile's in-state air surcharge was last posted for Sep 15, 2026; its last rate (58%) is carried forward.",
-   "Carlile's Southeast barge surcharge was last posted for Sep 27, 2026; its last rate (17%) is carried forward.",
    "Carlile's Central Alaska barge surcharge was last posted for Sep 22, 2026; its last rate (32%) is carried forward."
   ]
  },
@@ -177,18 +176,18 @@
  "housing": {
   "source": "fred",
   "latest": {
-   "AKBPPRIV": "2026-09-01",
-   "MORTGAGE30US": "2026-11-12",
-   "AKSTHPI": "2026-04-01",
-   "USSTHPI": "2026-04-01"
+   "AKBPPRIV": "2026-10-01",
+   "MORTGAGE30US": "2026-11-25",
+   "AKSTHPI": "2026-07-01",
+   "USSTHPI": "2026-07-01"
   }
  },
  "job-openings": {
   "source": "bls",
   "latest": {
    "JTS000000020000000JOL": "2025-12-01",
-   "JTS000000000000000JOL": "2026-09-01",
-   "LASST020000000000004": "2026-09-01",
+   "JTS000000000000000JOL": "2026-10-01",
+   "LASST020000000000004": "2026-10-01",
    "LNS13000000": "2026-10-01"
   }
  },
@@ -202,44 +201,44 @@
  "key-sectors": {
   "source": "dolwd",
   "latest": {
-   "Total Nonfarm": "2026-09-01",
-   "Trade, Transportation, Utilities": "2026-09-01",
-   "Construction": "2026-09-01",
-   "Mining and Logging": "2026-09-01",
-   "Oil & Gas": "2026-09-01",
-   "Health Care": "2026-09-01",
-   "Manufacturing": "2026-09-01",
-   "Information": "2026-09-01",
-   "Leisure & Hospitality": "2026-09-01",
-   "Financial Activities": "2026-09-01",
-   "Professional & Business Svcs": "2026-09-01",
-   "Local Government": "2026-09-01",
-   "State Government": "2026-09-01",
-   "Federal Government": "2026-09-01"
+   "Total Nonfarm": "2026-10-01",
+   "Trade, Transportation, Utilities": "2026-10-01",
+   "Construction": "2026-10-01",
+   "Mining and Logging": "2026-10-01",
+   "Oil & Gas": "2026-10-01",
+   "Health Care": "2026-10-01",
+   "Manufacturing": "2026-10-01",
+   "Information": "2026-10-01",
+   "Leisure & Hospitality": "2026-10-01",
+   "Financial Activities": "2026-10-01",
+   "Professional & Business Svcs": "2026-10-01",
+   "Local Government": "2026-10-01",
+   "State Government": "2026-10-01",
+   "Federal Government": "2026-10-01"
   }
  },
  "labor": {
   "source": "fred",
   "latest": {
-   "LBSSA02": "2026-09-01",
+   "LBSSA02": "2026-10-01",
    "CIVPART": "2026-10-01",
-   "AKUR": "2026-09-01",
+   "AKUR": "2026-10-01",
    "UNRATE": "2026-10-01",
-   "SMU02000000500000003": "2026-09-01",
+   "SMU02000000500000003": "2026-10-01",
    "CES0500000003": "2026-10-01"
   }
  },
  "natural-gas": {
   "source": "eia_gas",
   "latest": {
-   "AK-CITYGATE": "2026-08-01",
-   "US-CITYGATE": "2026-08-01",
-   "AK-RES": "2026-08-01",
-   "US-RES": "2026-08-01",
-   "AK-COM": "2026-08-01",
-   "US-COM": "2026-08-01",
-   "AK-ELEC": "2026-08-01",
-   "US-ELEC": "2026-08-01"
+   "AK-CITYGATE": "2026-09-01",
+   "US-CITYGATE": "2026-09-01",
+   "AK-RES": "2026-09-01",
+   "US-RES": "2026-09-01",
+   "AK-COM": "2026-09-01",
+   "US-COM": "2026-09-01",
+   "AK-ELEC": "2026-09-01",
+   "US-ELEC": "2026-09-01"
   }
  },
  "population": {
@@ -259,11 +258,11 @@
  "spending": {
   "source": "dolwd",
   "latest": {
-   "Total Nonfarm": "2026-09-01",
-   "Government": "2026-09-01",
-   "Local Government": "2026-09-01",
-   "State Government": "2026-09-01",
-   "Federal Government": "2026-09-01"
+   "Total Nonfarm": "2026-10-01",
+   "Government": "2026-10-01",
+   "Local Government": "2026-10-01",
+   "State Government": "2026-10-01",
+   "Federal Government": "2026-10-01"
   }
  }
 }

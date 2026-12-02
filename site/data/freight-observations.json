@@ -5122,7 +5122,7 @@
    "effective": "2026-08-10",
    "seen": "2026-11-16",
    "url": "https://www.carlile.biz/fuel-surcharge-history/",
-   "until": "2026-11-24"
+   "until": "2026-12-01"
   },
   {
    "source": "carlile",
@@ -8411,6 +8411,15 @@
   },
   {
    "source": "carlile",
+   "key": "road",
+   "value": 57.9,
+   "effective": "2026-11-11",
+   "seen": "2026-12-02",
+   "url": "https://www.carlile.biz/fuel-surcharge-history/",
+   "until": "2026-11-17"
+  },
+  {
+   "source": "carlile",
    "key": "se_barge",
    "value": 23.5,
    "effective": "2011-04-24",
@@ -8885,6 +8894,15 @@
    "seen": "2026-11-16",
    "url": "https://www.carlile.biz/fuel-surcharge-history/",
    "until": "2026-09-27"
+  },
+  {
+   "source": "carlile",
+   "key": "se_barge",
+   "value": 23.5,
+   "effective": "2026-09-28",
+   "seen": "2026-12-02",
+   "url": "https://www.carlile.biz/fuel-surcharge-history/",
+   "until": "2026-11-21"
   },
   {
    "source": "everts",
@@ -10228,6 +10246,14 @@
    "value": 42.0,
    "effective": "2026-11-11",
    "seen": "2026-11-16",
+   "url": "https://evertsair.com/cargo/rates"
+  },
+  {
+   "source": "everts",
+   "key": "fsc",
+   "value": 40.0,
+   "effective": "2026-11-27",
+   "seen": "2026-12-02",
    "url": "https://evertsair.com/cargo/rates"
   },
   {
@@ -12412,6 +12438,14 @@
    "value": 59.0,
    "effective": "2026-09-16",
    "seen": "2026-11-16",
+   "url": "https://www.nac.aero/fuel-surcharge/"
+  },
+  {
+   "source": "nac",
+   "key": "fsc",
+   "value": 54.0,
+   "effective": "2026-12-01",
+   "seen": "2026-12-02",
    "url": "https://www.nac.aero/fuel-surcharge/"
   },
   {

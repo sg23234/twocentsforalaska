@@ -1,7 +1,7 @@
 {
  "dashboard": "job-postings",
  "source": "Indeed Hiring Lab, job postings tracker (github.com/hiring-lab/job_postings_tracker, CC BY 4.0)",
- "fetched": "2026-11-17",
+ "fetched": "2026-12-02",
  "series": {
   "AK": {
    "label": "Indeed job postings index, Alaska (Feb 1, 2020 = 100, seasonally adjusted)",
@@ -174,9 +174,9 @@
     156.35,
     157.42,
     157.34,
-    155.31
+    156.73
    ],
-   "last_day": "2026-11-06"
+   "last_day": "2026-11-13"
   },
   "US": {
    "label": "Indeed job postings index, United States (Feb 1, 2020 = 100, seasonally adjusted)",
@@ -301,14 +301,14 @@
     153.45,
     150.6,
     148.52,
-    147.74,
+    147.73,
     144.42,
     140.58,
     136.57,
     134.95,
     136.03,
     134.69,
-    131.81,
+    131.8,
     129.43,
     128.5,
     127.04,
@@ -333,7 +333,7 @@
     106.76,
     105.89,
     105.3,
-    104.31,
+    104.3,
     104.77,
     102.8,
     100.95,
@@ -349,9 +349,9 @@
     101.88,
     103.24,
     103.85,
-    104.13
+    104.96
    ],
-   "last_day": "2026-11-06"
+   "last_day": "2026-11-13"
   }
  }
 }
