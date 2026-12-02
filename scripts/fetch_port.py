@@ -181,7 +181,13 @@ def parse_annual(text):
 def main():
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     data = {k: v for k, v in old.items()}
-    problems, ytds = [], []
+    problems, ytds, debug = [], [], []
+
+    def note(u, text):
+        """Keep a short look at a document whose table couldn't be read, for the log."""
+        i = max(text.find("TONNAGE"), text.find("Tonnage"))
+        snip = text[max(0, i - 80): i + 700] if i >= 0 else text[:300]
+        debug.append(f"{u.rsplit('/', 1)[-1]} ({len(text)} chars, tonnage at {i}): " + snip.replace("\n", " ⏎ "))
     loc = os.environ.get("PORT_LOCAL")
 
     def read(url):
@@ -219,9 +225,12 @@ def main():
             pk = [u for u in links(MEETINGS, r"\.pdf$") if re.search(r"packet|agenda", u, re.I) and not re.search(r"minutes", u, re.I)]
         for u in pk[:6]:  # the page lists newest first
             try:
-                y = parse_ytd(read(u))
+                txt = read(u)
+                y = parse_ytd(txt)
                 if y:
                     ytds.append(dict(y, url=u if not loc else "", source="Anchorage Port Commission meeting packet"))
+                elif "onnage" in txt or "ONNAGE" in txt:
+                    note(u, txt)
             except Exception as e:
                 print(f"  port: skipped {u.rsplit('/', 1)[-1]}: {type(e).__name__}")
     except Exception as e:
@@ -236,10 +245,12 @@ def main():
                     continue
                 u = PVR.format(y=y, q=q)
                 try:
-                    p = parse_ytd(read(u))
+                    txt = read(u)
+                    p = parse_ytd(txt)
                     if p:
                         ytds.append(dict(p, url=u, source=f"Municipality of Anchorage, port PVR report, Q{q} {y}"))
                         break
+                    note(u, txt)
                 except Exception:
                     continue
             if any(x["source"].startswith("Municipality") for x in ytds):
@@ -261,6 +272,8 @@ def main():
         print(f"  port YTD: through {best['as_of']} ({best['source']}), total {best['total'][-1]:,.0f} vs {best['total'][-2]:,.0f} a year earlier")
     else:
         problems.append("year-to-date: no commission packet or PVR table could be read")
+        for d in debug[:4]:
+            print(f"::warning::port debug {d[:900]}")
 
     data["labels"] = LABELS
     data["checked"] = date.today().isoformat()
