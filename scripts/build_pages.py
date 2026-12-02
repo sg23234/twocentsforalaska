@@ -430,32 +430,6 @@ def pages():
                  src("Internet Archive Wayback Machine (past rate pages)", "https://web.archive.org/")],
         tile=tile({**FS, "series": "ocean:container", "prefix": "$"}, {**FS, "series": "ocean:container", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="groceries trailer, Tacoma to Anchorage")))
 
-    P.append(dict(slug="health-premium", group=G, title="Employer health premium", row="Input costs", status="static", front=False,
-        lead="For employers, health insurance is part of the cost of every job. Alaska's premiums are among the highest in the country, which makes hiring here more expensive than the wage alone suggests.",
-        stats=[stat("Average single-coverage premium, Alaska", "Employer and employee share · 2025", value="$10,630"),
-               stat("United States", "Same measure · 2025", value="$9,025"),
-               stat("Paid by the employer, Alaska", "82% of the premium · 2025", value="$8,699"),
-               stat("Alaska vs. U.S.", "Single coverage · 2025", value="1.18×")],
-        body=[section("Single coverage, 2025", "Average annual premium per enrolled private-sector employee.",
-                      vbars("Annual premium, single coverage", ["Employer share", "Employee share", "Total"],
-                            [("Alaska", [8699, 1931, 10630]), ("United States", [7208, 1817, 9025])],
-                            "Source: KFF from the Medical Expenditure Panel Survey, Insurance Component, 2025.", prefix="$")),
-              plan(["Family coverage premiums, and the change from year to year.",
-                    "Premiums by firm size, since small employers pay more per worker.",
-                    "Workers' compensation premium rates."])],
-        notes=["Figures are private-sector employer plans from the Agency for Healthcare Research and Quality's MEPS Insurance Component, as tabulated by KFF. New data comes out each fall."],
-        sources=[src("KFF, Average annual single premium per enrolled employee, 2025", "https://www.kff.org/health-costs/state-indicator/single-coverage/"),
-                 src("AHRQ, Medical Expenditure Panel Survey, Insurance Component", "https://meps.ahrq.gov/mepsweb/data_stats/quick_tables_search.jsp?component=2&subcomponent=2")],
-        tile=tile(value="$10,630", change="U.S. $9,025", unit="single coverage, 2025")))
-
-    P.append(dict(slug="commercial-lease", group=G, title="Commercial lease rate", row="Input costs", status="planned", front=False,
-        lead="Rent for offices, shops and warehouses is a fixed cost for most businesses. This page will track asking rents and vacancy for commercial space in Anchorage and the Mat-Su.",
-        body=[plan(["Asking rent per square foot and vacancy for office, retail and industrial space, from commercial real estate market reports.",
-                    "Anchorage and Mat-Su separately, with Fairbanks and Juneau where reports exist.",
-                    "Commercial building permits and new space under construction."])],
-        notes=["This page is a placeholder until a regularly published source is chosen."],
-        tile=tile(unit="Anchorage, per sq ft")))
-
     # ======================= PHYSICAL VOLUMES =======================
     G = "Micro · Physical volumes"
     pt = manual("port-tonnage")
