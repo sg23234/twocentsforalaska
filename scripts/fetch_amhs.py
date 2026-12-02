@@ -81,6 +81,20 @@ def kind_of(status):
     return "other"
 
 
+def tidy_note(note, kind):
+    """The fleet page leaves old text in place (e.g. last year's overhaul under a ship now in service).
+    For a ship in service, keep the route description and stop at the first sentence about a shipyard
+    period or a dated event."""
+    if kind != "service":
+        return note[:240]
+    keep = []
+    for sent in re.split(r"(?<=\.)\s+", note):
+        if keep and (WHY.search(sent) or re.search(r"\b20\d\d\b", sent)):
+            break
+        keep.append(sent)
+    return " ".join(keep)
+
+
 def parse_fleet(page):
     m = re.search(r"Last Update\s*:?\s*-?\s*(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})", clean(page), re.I)
     updated = None
@@ -104,7 +118,7 @@ def parse_fleet(page):
         note = (why or lis or [""])[0]
         note = re.sub(r"^currently providing services? to (the communities of )?", "Serves ", note, flags=re.I)
         note = re.sub(r"^currently providing services? from ", "Runs from ", note, flags=re.I)
-        vessels.append({"name": name, "status": status, "kind": kind, "note": note})
+        vessels.append({"name": name, "status": status, "kind": kind, "note": tidy_note(note, kind)})
     return updated, vessels
 
 
