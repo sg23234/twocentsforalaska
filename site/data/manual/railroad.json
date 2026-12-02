@@ -1,0 +1,32 @@
+{
+  "_about": "Alaska Railroad annual freight, hand-kept. Update each spring when ARRC posts its annual report and the new freight business fact sheet. Tons are thousands of short tons; revenue is $ millions.",
+  "years": ["2019", "2020", "2021", "2022", "2023", "2024", "2025"],
+  "tons": [3480, 2766, 2523, 3664, 3482, 3652, 3903],
+  "by_type": {
+    "_note": "Thousands of tons, 2021 on, from the freight-volume chart in ARRC's 2026 freight fact sheet. Earlier years are not broken out.",
+    "years": ["2021", "2022", "2023", "2024", "2025"],
+    "Gravel": [993, 1630, 1296, 1455, 1660],
+    "Coal": [665, 650, 663, 647, 675],
+    "Petroleum": [318, 342, 377, 460, 489],
+    "Interline": [427, 569, 669, 644, 652],
+    "Other": [120, 473, 477, 446, 427]
+  },
+  "bulk_railcars": [null, null, null, 28913, 25466, null, 30759],
+  "freight_revenue": [85.3, 73.7, 77.5, 110.2, 120.9, 117.1, 118.8],
+  "notes": {
+    "2019": "Tons from ARRC's 2022 annual report (3.48 million tons in 2019).",
+    "2020": "ARRC's fact-sheet chart shows 2,766 thousand tons; the 2020 annual report text says about 2.6 million.",
+    "2024": "The 2025 fact sheet repeats the 2023 railcar count (25,466), so 2024 is left blank.",
+    "railcars": "Hopper and tank cars of gravel, coal and petroleum, the count ARRC publishes each year. Interline and trailer/container cars are not included."
+  },
+  "sources": [
+    ["Alaska Railroad, 2026 business fact sheet: freight (2021–2025 tons by type, 2025 railcars)", "https://alaskarailroad.com/sites/default/files/Communications/2026_Business_Fact_Sheet_Freight_Services.pdf"],
+    ["Alaska Railroad, 2025 business fact sheet: freight (2020–2024 totals)", "https://www.alaskarailroad.com/sites/default/files/Communications/Business_Fact_Sheet_Freight_2025.pdf"],
+    ["Alaska Railroad, 2025 annual report (freight revenue 2023–2025)", "https://alaskarailroad.com/sites/default/files/Communications/Alaska_Railroad_Annual_Report_2025_Final.pdf"],
+    ["Alaska Railroad, 2022 annual report (2019 and 2021–2022 tons and revenue)", "https://www.alaskarailroad.com/sites/default/files/Communications/ARRC_AnnualReport_2022_Narrative-Statements.pdf"],
+    ["Alaska Railroad, 2023 quick facts (2022 railcars)", "https://AlaskaRailroad.com/sites/default/files/Communications/FACT-SHEET_2023_ARRC_Quick-Facts.pdf"],
+    ["Alaska Railroad, 2024 quick facts (2023 railcars)", "https://alaskarailroad.com/sites/default/files/Communications/FACT-SHEET_2024_ARRC_Quick-Facts.pdf"],
+    ["Progressive Railroading, 2019 results (2019 freight revenue)", "https://progressiverailroading.com/short_lines_regionals/news.aspx?id=60113"],
+    ["Alaska Railroad, 2021 annual report (2020 freight revenue by difference)", "https://alaskarailroad.com/sites/default/files/Communications/ARRC_2021_Annual_Report_WEB.pdf"]
+  ]
+}

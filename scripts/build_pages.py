@@ -240,6 +240,19 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .textblock p{margin:0;color:var(--body)} .textblock ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--body)}
 .notes ul,.sources ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body);font-size:14.5px}
 .note{margin:0;font-size:13px;color:var(--muted)}
+.hero{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.hero .hn{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.hero .hn b{font-family:var(--display);font-size:clamp(48px,8vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hero .hn .u{font-size:18px;font-weight:600}
+.hero .hn .chg{font-size:18px;font-weight:600;color:var(--accent)}
+.hero .hs{margin:0;font-size:14px;color:var(--muted)}
+.mix{display:flex;width:100%;height:34px;border-radius:3px;overflow:hidden}
+.mix span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.mixkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--body)}
+.mixkey i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.track{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.howto{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;background:var(--tile);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.howto h3{font-size:18px} .howto p{margin:0;color:var(--body)} .howto ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body)}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 """
 
@@ -662,6 +675,119 @@ def rent_page(G, m_hou, tile):
         tile=tile(value=fnum(anc[1] if anc else None, prefix="$"), change=f"Mar {yr}", unit="Anchorage 2BR"))
 
 
+MIX_COLORS = {"Gravel": "#14213D", "Interline & other": "#1F5FA8", "Coal": "#5A6580", "Petroleum": "#C2610C"}
+
+
+def fday(d):
+    return f"{MON[int(d[5:7]) - 1]} {int(d[8:10])}, {d[:4]}" if d else "—"
+
+
+def mixbar(parts):
+    """Stacked horizontal bar of shares: parts = [(label, share_pct, color)]."""
+    bar = "".join(f'<span style="width:{v:.2f}%;background:{c}" title="{E(l)} {v:.0f}%">{v:.0f}%</span>' for l, v, c in parts)
+    key = "".join(f'<li><i style="background:{c}"></i>{E(l)} · {v:.0f}%</li>' for l, v, c in parts)
+    label = ", ".join(f"{l} {v:.0f}%" for l, v, _ in parts)
+    return f'<div class="mix" role="img" aria-label="{E(label)}">{bar}</div><ul class="mixkey">{key}</ul>'
+
+
+def railroad_page(G, tile):
+    m = manual("railroad")
+    live = load("railroad")
+    yrs, tons, cars, rev = m["years"], m["tons"], m["bulk_railcars"], m["freight_revenue"]
+    bt = m["by_type"]
+    pct = lambda a, b: (a / b - 1) * 100 if a and b else None
+    y, t, t0 = yrs[-1], tons[-1], tons[-2]
+    chg = pct(t, t0)
+    k = bt["years"].index(y)
+    part = {name: bt[name][k] for name in ("Gravel", "Coal", "Petroleum", "Interline", "Other")}
+    tot = sum(part.values())
+    shares = [("Gravel", part["Gravel"] / tot * 100), ("Interline & other", (part["Interline"] + part["Other"]) / tot * 100),
+              ("Coal", part["Coal"] / tot * 100), ("Petroleum", part["Petroleum"] / tot * 100)]
+    gravel_chg = part["Gravel"] - bt["Gravel"][k - 1]
+    non_g = tot - part["Gravel"]
+    non_g0 = sum(bt[n][k - 1] for n in ("Coal", "Petroleum", "Interline", "Other"))
+
+    hero = (f'<section class="hero" aria-label="Freight moved, {y}"><div class="hn"><b>{t / 1000:.1f}M</b><span class="u">tons of freight, {y}</span>'
+            f'<span class="chg">{fnum(chg, 0, suffix="%", sign=True)} vs {yrs[-2]}</span></div>'
+            + mixbar([(l, v, MIX_COLORS[l]) for l, v in shares])
+            + f'<p class="hs">Share of {y} tonnage. Gravel alone was {shares[0][1]:.0f}%: rock from Mat-Su pits hauled to Anchorage job sites. '
+              f'Gravel added {gravel_chg:,} thousand tons from {yrs[-2]}; everything else together moved {fnum(pct(non_g, non_g0), 0, suffix="%", sign=True)}.</p></section>')
+
+    # Track 1: annual structural series
+    bulk = lambda i: (sum(bt[n][bt["years"].index(yrs[i])] for n in ("Gravel", "Coal", "Petroleum")) if yrs[i] in bt["years"] else None)
+    rows = []
+    for i, yr in enumerate(yrs):
+        tpc = bulk(i) * 1000 / cars[i] if cars[i] and bulk(i) else None
+        rows.append([yr, fnum(tons[i]), fnum(pct(tons[i], tons[i - 1]) if i else None, 0, suffix="%", sign=True),
+                     fnum(cars[i]), fnum(tpc, 1), fnum(rev[i], 1, prefix="$")])
+    track1 = ('<span class="track">Track 1 · Annual structural series</span>'
+              + table("Tonnage, railcars and freight revenue, 2019–" + y,
+                      ["Year", "Tons (thousands)", "Tons y/y", "Bulk railcars", "Tons per bulk car", "Freight revenue ($M)"], rows[::-1],
+                      "Bulk railcars are the hopper and tank cars of gravel, coal and petroleum that ARRC counts each year; tons per car uses those three commodities only. "
+                      + m["notes"]["2020"] + " " + m["notes"]["2024"] + " Freight revenue is the railroad's freight line as reported in each annual report.",
+                      right=(1, 2, 3, 4, 5)))
+
+    # Track 2: high-frequency proxies
+    sail = live.get("sailings") or {}
+    vo = sorted((dict(voyage=kk, **v) for kk, v in (sail.get("voyages") or {}).items() if v.get("dir") == "North"), key=lambda v: v["etd"])
+    today = sail.get("checked", "")
+    past = [v for v in vo if v["etd"] <= today][-8:]
+    wk = sail.get("weekly") or {}
+    last4 = sum((wk.get("values") or [])[-4:])
+    srows = [[v["voyage"], v["etd"], v["eta_whittier"], (f'{v["slip_days"]:+d} days' if v.get("slip_days") else "As posted")] for v in past[::-1]]
+    nxt = [v for v in vo if v["etd"] > today][:3]
+    srows_next = [[v["voyage"] + " (next)", v["etd"], v["eta_whittier"], "Scheduled"] for v in nxt[::-1]]
+    sail_block = table("Rail-barge sailings, Seattle to Whittier",
+                       ["Voyage", "Leaves Seattle", "Due Whittier", "Vs. first posted"], srows_next + srows,
+                       f"Northbound voyages on the Alaska Railroad's posted marine schedule, checked every Monday (log began {fday(min((v['first_seen'] for v in vo), default=''))}). "
+                       f"{last4} sailings in the last four weeks (a full schedule is one a week). A voyage that leaves later than first posted shows as days late. "
+                       "These are scheduled departures as posted, not confirmed sailings.",
+                       ) if vo else '<p class="note">Rail-barge sailings load with the next weekly refresh.</p>'
+
+    rc = live.get("receipts") or {}
+    def rec_table(key, title, unit):
+        s_ = rc.get(key) or {}
+        d_, v_ = s_.get("dates") or [], s_.get("values") or []
+        if not d_:
+            return f'<p class="note">{E(title)} load with the next weekly refresh (EIA API).</p>'
+        idx = {dd: vv for dd, vv in zip(d_, v_)}
+        rr = []
+        for dd, vv in list(zip(d_, v_))[-12:][::-1]:
+            ya = idx.get(year_ago(dd))
+            rr.append([month(dd), fnum(vv, 0 if vv >= 100 else 1), fnum(pct(vv, ya), 0, suffix="%", sign=True)])
+        return table(title, ["Month", unit, "vs. year earlier"], rr, "", right=(1, 2))
+    coal_block = rec_table("coal", "Interior coal receipts at power plants", "Thousand tons")
+    fuel_block = rec_table("petroleum", "Fuel-oil receipts at power plants", "Thousand barrels")
+    track2 = ('<span class="track">Track 2 · High-frequency leading proxies</span>'
+              f'<div class="two">{sail_block}<div class="sec" style="gap:18px">{coal_block}{fuel_block}</div></div>'
+              '<p class="note">Receipts are EIA-923 monthly fuel deliveries to Alaska power plants, all sectors. Every coal plant in Alaska is in the Interior, '
+              'and coal for the Fairbanks-area plants comes from Usibelli at Healy by rail (Healy\'s own plant sits at the mine). Fuel oil is statewide, so it '
+              'includes rural diesel plants as well as Interior units; EIA posts each month about two months late and withholds some Alaska months.</p>')
+
+    howto = ('<div class="howto"><h3>How to read this</h3>'
+             '<p>The railroad\'s numbers are driven by weather and by a few big projects. A single gravel contract or a North Slope pipe '
+             'sealift can swing annual tonnage by 10–15% without saying anything about consumer spending or small-business health.</p><ul>'
+             f'<li>Gravel jumped from {bt["Gravel"][0]:,} to {bt["Gravel"][1]:,} thousand tons in {bt["years"][1]}, supplying more than half of that year\'s '
+             f'{fnum(pct(tons[yrs.index(bt["years"][1])], tons[yrs.index(bt["years"][0])]), 0, suffix="%", sign=True)} rise in total tonnage.</li>'
+             f'<li>In {bt["years"][2]}, gravel fell by {bt["Gravel"][1] - bt["Gravel"][2]:,} thousand tons, more than the drop in the total.</li>'
+             f'<li>In {y}, ARRC credits an unusually early start to the gravel season; non-gravel freight changed {fnum(pct(non_g, non_g0), 0, suffix="%", sign=True)}.</li>'
+             '<li>For a read on the consumer economy, interline freight (goods arriving from the Lower 48 by rail barge) and the weekly sailing count are better signals than total tons.</li>'
+             '</ul></div>')
+
+    return dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="partial",
+        lead="The state-owned Alaska Railroad runs from Seward and Whittier to Fairbanks. Its freight volume reflects construction (gravel), power generation (coal), fuel distribution and goods arriving from the Lower 48 by rail barge.",
+        body=[hero,
+              section("Two tracks", "Annual figures show the railroad's structure; weekly and monthly proxies show what is moving now.", track1, track2),
+              howto],
+        notes=["Gravel moves mostly in summer from Palmer-area pits to Anchorage, so tonnage swings with the construction season.",
+               m["notes"]["railcars"],
+               "Annual figures are updated by hand each spring from ARRC's annual report and freight fact sheet. Sailings and receipts refresh every Monday."],
+        sources=[src(n, u) for n, u in m["sources"]]
+                + [src("Alaska Railroad, marine shipping schedule (Seattle–Whittier)", "https://alaskarailroad.com/freight/shipping-schedule"),
+                   src("EIA API, electric power operational data: fuel receipts, Alaska (EIA-923)", "https://www.eia.gov/opendata/browser/electricity/electric-power-operational-data")],
+        tile=tile(value=f"{t / 1000:.1f}M", change=f"{fnum(chg, 0, suffix='%', sign=True)} vs {yrs[-2]}", unit=f"tons, {y}"))
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -953,21 +1079,7 @@ def pages():
         tile=tile(value=fnum(h_a[-1] / 1e6, 2, suffix="M") if h_a else "—", change=f"{fnum(h_chg, 1, suffix='%', sign=True)} y/y" if h_chg is not None else "",
                   unit=f"metric tons, {h_p[-1] if h_p else ''}")))
 
-    P.append(dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="static",
-        lead="The state-owned Alaska Railroad runs from Seward and Whittier to Fairbanks. Its freight volume reflects construction (gravel), power generation (coal), fuel distribution and goods arriving from the Lower 48 by rail barge.",
-        stats=[stat("Freight moved", "Tons · 2025", value="3.9M"),
-               stat("Change from 2024", "About 300,000 more tons", value="+8%"),
-               stat("Freight revenue", "42% of revenue incl. grants · 2025", value="$118.8M")],
-        body=[section("What the railroad carries", "Freight by type, thousands of tons, 2024.",
-                      hbar("Freight by type, 2024", [("Gravel", 1455), ("Coal", 647), ("Interline (via rail barge)", 644), ("Petroleum", 460), ("Other", 446)],
-                           "Source: Alaska Railroad 2025 freight fact sheet, as reported by Alaska Business. 2025 breakdown to be added.")),
-              plan(["Annual freight by type back to 2011 from the railroad's freight summaries.",
-                    "Monthly carloads if the railroad publishes them."])],
-        notes=["Gravel moves mostly in summer from Palmer to Anchorage, so tonnage swings with the construction season."],
-        sources=[src("Alaska Railroad, 2026 business fact sheet: freight", "https://alaskarailroad.com/sites/default/files/Communications/2026_Business_Fact_Sheet_Freight_Services.pdf"),
-                 src("Alaska Railroad, 2026 business fact sheet: overview", "https://alaskarailroad.com/sites/default/files/Communications/2026_Business_Fact_Sheet_Overview.pdf"),
-                 src("Alaska Business, Tracking Progress", "https://digital.akbizmag.com/?p=76233")],
-        tile=tile(value="3.9M", change="+8% vs 2024", unit="tons, 2025")))
+    P.append(railroad_page(G, tile))
 
     am = manual("amhs")
     a_y, a_p, a_v = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])

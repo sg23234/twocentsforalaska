@@ -1,0 +1,159 @@
+{
+ "sailings": {
+  "voyages": {
+   "2644": {
+    "dir": "North",
+    "etd_posted": "2026-10-28",
+    "etd": "2026-10-28",
+    "eta_whittier": "2026-11-04",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2645": {
+    "dir": "North",
+    "etd_posted": "2026-11-04",
+    "etd": "2026-11-04",
+    "eta_whittier": "2026-11-11",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2646": {
+    "dir": "North",
+    "etd_posted": "2026-11-11",
+    "etd": "2026-11-11",
+    "eta_whittier": "2026-11-18",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2647": {
+    "dir": "North",
+    "etd_posted": "2026-11-18",
+    "etd": "2026-11-18",
+    "eta_whittier": "2026-11-25",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2648": {
+    "dir": "North",
+    "etd_posted": "2026-11-25",
+    "etd": "2026-11-25",
+    "eta_whittier": "2026-12-02",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2649": {
+    "dir": "North",
+    "etd_posted": "2026-12-02",
+    "etd": "2026-12-02",
+    "eta_whittier": "2026-12-09",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2650": {
+    "dir": "North",
+    "etd_posted": "2026-12-09",
+    "etd": "2026-12-09",
+    "eta_whittier": "2026-12-16",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2651": {
+    "dir": "North",
+    "etd_posted": "2026-12-16",
+    "etd": "2026-12-16",
+    "eta_whittier": "2026-12-23",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2652": {
+    "dir": "North",
+    "etd_posted": "2026-12-23",
+    "etd": "2026-12-23",
+    "eta_whittier": "2026-12-30",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   "2701": {
+    "dir": "North",
+    "etd_posted": "2026-12-30",
+    "etd": "2026-12-30",
+    "eta_whittier": "2027-01-06",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   }
+  },
+  "weekly": {
+   "dates": [
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16",
+    "2026-11-23",
+    "2026-11-30"
+   ],
+   "values": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "upcoming": [
+   {
+    "voyage": "2650",
+    "dir": "North",
+    "etd_posted": "2026-12-09",
+    "etd": "2026-12-09",
+    "eta_whittier": "2026-12-16",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   {
+    "voyage": "2651",
+    "dir": "North",
+    "etd_posted": "2026-12-16",
+    "etd": "2026-12-16",
+    "eta_whittier": "2026-12-23",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   {
+    "voyage": "2652",
+    "dir": "North",
+    "etd_posted": "2026-12-23",
+    "etd": "2026-12-23",
+    "eta_whittier": "2026-12-30",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   },
+   {
+    "voyage": "2701",
+    "dir": "North",
+    "etd_posted": "2026-12-30",
+    "etd": "2026-12-30",
+    "eta_whittier": "2027-01-06",
+    "first_seen": "2026-12-02",
+    "last_seen": "2026-12-02",
+    "slip_days": 0
+   }
+  ],
+  "checked": "2026-12-02",
+  "voyages_on_page": 10
+ },
+ "fetched": "2026-12-02"
+}
