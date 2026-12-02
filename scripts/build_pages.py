@@ -341,6 +341,119 @@ def qcew_stats():
 
 # ---------------------------------------------------------------- pages
 
+ALERT_CSS = """<style>
+.al{display:flex;flex-direction:column;gap:12px}.al-sum{margin:0;font-size:16px;color:var(--body)}.al-sum b{font-family:var(--display);font-size:24px;color:var(--ink)}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.al-hub{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:12px 14px}.al-hub h4{margin:0 0 6px;font-size:14px;font-family:var(--sans)}
+.al-hub ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}.al-hub li{font-size:14px;color:var(--body);display:flex;flex-direction:column;border-left:3px solid var(--rule);padding-left:8px}
+.al-hub li.warn{border-color:var(--accent)}.al-hub li.warn span{color:var(--ink);font-weight:600}.al-hub li em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.al-clear{margin:0;font-size:13px;color:var(--muted)}
+</style>"""
+
+
+def disruption_page(G, tile):
+    """Weather and port disruption flags: live NWS alerts (js/alerts.js), daily log (disruptions.json), hand-kept notices."""
+    D = "disruptions"
+    d = load(D)
+    rules = manual("disruption-rules")
+    notices = manual("disruption-notices").get("notices", [])
+    first = d.get("first_day")
+    hub_lab = {h["key"]: h["label"] for h in rules.get("hubs", [])}
+    hub_lab["other"] = "Elsewhere in Alaska"
+    cat_lab = {c["key"]: c["label"] for c in rules.get("categories", [])}
+    days = d.get("days", {})
+    recent = sorted(days)[-30:]
+    hub_rows, cat_tot = [], {}
+    if recent:
+        tot = {}
+        for x in recent:
+            for h, n in days[x].get("hubs", {}).items():
+                tot[h] = tot.get(h, 0) + n
+            for c, n in days[x].get("cats", {}).items():
+                cat_tot[c] = cat_tot.get(c, 0) + n
+        hub_rows = sorted(((hub_lab.get(h, h), n) for h, n in tot.items()), key=lambda r: -r[1])
+    span = f"{len(recent)} days to {month(recent[-1]) if recent else ''}"
+    live = ('<div id="live-alerts" class="al"><p class="note">Loading alerts from the National Weather Service…</p></div>'
+            + ALERT_CSS + '<script src="/js/alerts.js" defer></script>')
+    notice_tbl = (table("Logged notices", ["Date", "Place", "What happened", "Source"],
+                        [(n.get("date", "") + (f" to {n['end']}" if n.get("end") else ""), n.get("place", ""), n.get("what", ""), n.get("source", "")) for n in notices],
+                        "Kept by hand in data/manual/disruption-notices.json.")
+                  if notices else text("Nothing logged yet", ["Port closures, sailing delays, highway closures and early ends to river barge season go here as they happen. Weather alerts above are automatic; these are added by hand."]))
+    trend = [chart("New disruption alerts, 7-day total", "line",
+                   [{"file": D, "id": "issued7:winter", "label": "Snow and ice"}, {"file": D, "id": "issued7:wind", "label": "Wind and seas"},
+                    {"file": D, "id": "issued7:cold", "label": "Cold"}, {"file": D, "id": "issued7:flood", "label": "Flood and ice jams"}],
+                   "New NWS alerts of each kind issued in the past seven days, counted every morning" + (f" since {first}" if first else "") + ". Fills in as the log grows.", dec=0)]
+    if hub_rows:
+        trend.append(hbar(f"New alerts by freight hub, last {span}", hub_rows, "An alert covering several hubs counts once for each. Source: NWS alerts.", lw=290))
+    return dict(slug="disruptions", group=G, title="Weather and port disruptions", row="Physical volumes", status="live",
+        lead="Storms, sea and river ice, extreme cold and port or terminal bottlenecks cause short, sharp spikes in freight delays, spoilage and inventory costs that monthly and annual numbers smooth away. This page flags them as they happen at the places Alaska's freight moves through.",
+        stats=[stat("Disruption alerts in effect", "At the morning check · {date}", {"file": D, "series": "active"}),
+               stat("New alerts, past 7 days", "All disruption types · {date}", {"file": D, "series": "issued7:all"}),
+               stat("Snow and ice storms", "New alerts, past 7 days", {"file": D, "series": "issued7:winter"}),
+               stat("Wind and seas", "Gales, storms, freezing spray · past 7 days", {"file": D, "series": "issued7:wind"})],
+        body=[section("In effect now", "Weather alerts that can hold up trucks, barges, ships, trains or planes, sorted by freight hub. Warnings are marked in red.", live),
+              section("Port, terminal and road notices", "Disruptions the weather service doesn't cover.", notice_tbl),
+              section("This season", "How often disruption alerts are going out, from a daily count of new NWS alerts.", *trend)],
+        notes=["Counts include warnings, watches and advisories for the alert types listed in data/manual/disruption-rules.json; small craft advisories are left out because they run most days somewhere in the Gulf.",
+               "An alert is placed in a hub when its area description names a place in that hub. Alerts for other areas are grouped as elsewhere in Alaska.",
+               "Sea and river ice conditions, highway closures and port operations are not in the weather alerts feed; see the links below."],
+        sources=[src("National Weather Service, active alerts for Alaska (api.weather.gov)", "https://api.weather.gov/alerts/active?area=AK"),
+                 src("NWS Alaska Sea Ice Program", "https://www.weather.gov/afc/ice"),
+                 src("Alaska 511, road conditions and closures", "https://511.alaska.gov/"),
+                 src("Port of Alaska", "https://www.portofalaska.com/"),
+                 src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/")],
+        tile=tile({"file": D, "series": "active"}, {"file": D, "series": "issued7:all", "after": " new in 7 days"}, unit="weather alerts at freight hubs"))
+
+
+def oil_page(G, tile):
+    """North Slope oil: ANS price and spreads, production, oil and gas jobs (oil.json, key-sectors)."""
+    O = "oil"
+    oil = load(O).get("series", {})
+    log_start = (oil.get("ANS-WC") or {}).get("dates", [None])[0]
+    usd = {"prefix": "$", "dec": 2}
+    return dict(slug="north-slope-oil", group=G, title="North Slope oil", row="Physical volumes", status="live",
+        lead="The price of Alaska North Slope crude and how much of it flows. Oil still pays a large share of the state's unrestricted budget through production tax, royalties and property tax, and oil field hiring and spending follow the price within months, so it is one of the quickest signals for the state budget and the resource economy.",
+        stats=[stat("ANS crude, West Coast", "Dollars per barrel · {date}", {"file": O, "series": "ANS-WC", **usd}),
+               stat("ANS minus Brent", "Spread, dollars per barrel · {date}", {"file": O, "series": "ANS-BRENT", **usd, "sign": True}),
+               stat("ANS minus WTI", "Spread, dollars per barrel · {date}", {"file": O, "series": "ANS-WTI", **usd, "sign": True}),
+               stat("North Slope production", "Barrels per day · {date}", {"file": O, "series": "ANS-PROD", "dec": 0}),
+               stat("Alaska production, weekly", "vs. same week a year earlier · {date}", {"file": O, "series": "AK-PROD-W", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+               stat("Oil and gas jobs", "Change from a year earlier · {date}", {"file": "key-sectors", "series": "Oil & Gas", "calc": "yoy_diff", "sign": True})],
+        body=[section("Price", "ANS is priced on delivery to West Coast refineries, so it trades against Pacific basin crudes and can sit above or below the two global benchmarks.",
+                      chart("Crude oil spot prices, daily", "line",
+                            [{"file": O, "id": "ANS-WC", "label": "ANS"}, {"file": O, "id": "BRENT", "label": "Brent"}, {"file": O, "id": "WTI", "label": "WTI"}],
+                            "Dollars per barrel. ANS: Alaska Department of Revenue via DNR, logged daily" + (f" since {month(log_start)}" if log_start else "")
+                            + ". Brent and WTI: EIA via FRED. Latest: {date}.", prefix="$", zero=False, **{"from": "2025-01-01"}),
+                      chart("ANS spread to the benchmarks", "line",
+                            [{"file": O, "id": "ANS-BRENT", "label": "ANS − Brent"}, {"file": O, "id": "ANS-WTI", "label": "ANS − WTI"}],
+                            "Dollars per barrel, days with prices for both. Fills in as the daily log grows.", dec=2, prefix="$"),
+                      chart("ANS first purchase price, monthly", "line", [{"file": O, "id": "ANS-FPP", "label": "ANS"}],
+                            "What first buyers paid for North Slope crude, dollars per barrel. Lower than the West Coast price by roughly the cost of shipping. Latest: {date}. Source: EIA, Petroleum Marketing Monthly.",
+                            prefix="$", zero=False, **{"from": "2005-01-01"})),
+              section("Production", "North Slope output, daily as reported to the state, weekly and monthly from EIA.",
+                      chart("North Slope production, daily", "line", [{"file": O, "id": "ANS-PROD", "label": "ANS", "scale": 0.001}],
+                            "Thousand barrels per day, as posted each day. Fills in as the daily log grows. Source: Alaska Department of Revenue via DNR.", dec=0, suffix="k", zero=False),
+                      chart("Alaska crude production, weekly", "line", [{"file": O, "id": "AK-PROD-W", "label": "Alaska"}],
+                            "Thousand barrels per day, EIA weekly estimate. Output dips each late summer for field maintenance. Latest: week ending {date}.", dec=0, suffix="k", zero=False, **{"from": "2022-01-01"}),
+                      chart("Alaska crude production, monthly", "line", [{"file": O, "id": "AK-PROD-M", "label": "Alaska"}],
+                            "Thousand barrels per day. Peak: 1988. Latest: {date}. Source: EIA.", dec=0, suffix="k", **{"from": "1977-01-01"})),
+              section("Jobs", "Oil and gas payroll jobs react to the price with a lag of months, as companies add or drop rigs and contractors.",
+                      chart("Oil and gas payroll jobs", "line", [{"file": "key-sectors", "id": "Oil & Gas", "label": "Oil and gas", "scale": 0.001}],
+                            "Thousands of jobs, not seasonally adjusted. Latest: {date}. Source: Alaska DOLWD.", dec=1, suffix="k", zero=False, **{"from": "2014-01-01"}),
+                      chart("Oil and gas jobs, change from a year earlier", "line", [{"file": "key-sectors", "id": "Oil & Gas", "label": "Oil and gas", "transform": "yoy_diff"}],
+                            "Jobs, against the same month a year earlier.", dec=0, **{"from": "2016-01-01"}))],
+        notes=["The West Coast price is the daily ANS spot assessment the Department of Revenue uses to value oil for production tax and royalties; the state publishes only the current day, so this page keeps its own log.",
+               "Weekly and monthly production from EIA covers all of Alaska; Cook Inlet adds only a small amount to the North Slope.",
+               "Spreads compare same-day spot prices. ANS has traded at a premium when Pacific basin supply is tight."],
+        sources=[src("Alaska DNR, Division of Oil and Gas, current numbers", "https://dog.dnr.alaska.gov/Newsroom/Index"),
+                 src("FRED, WTI spot price (DCOILWTICO)", "https://fred.stlouisfed.org/series/DCOILWTICO"),
+                 src("FRED, Brent spot price (DCOILBRENTEU)", "https://fred.stlouisfed.org/series/DCOILBRENTEU"),
+                 src("EIA, Weekly Petroleum Status Report, Alaska field production", "https://www.eia.gov/dnav/pet/PET_SUM_SNDW_A_EPC0_FPF_MBBLPD_W.htm"),
+                 src("EIA, Alaska field production of crude oil, monthly", "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=MCRFPAK2&f=M"),
+                 src("EIA, domestic crude oil first purchase prices", "https://www.eia.gov/dnav/pet/pet_pri_dfp1_k_m.htm")],
+        tile=tile({"file": O, "series": "ANS-WC", **usd}, {"file": O, "series": "ANS-BRENT", **usd, "sign": True, "after": " vs. Brent"}, unit="ANS crude, per barrel"))
+
+
 # (label, DOLWD key-sectors name or None, FRED payroll id in air-cargo.json, hours id in hours.json, hours label)
 CLAIMS_SECTORS = [
     ("Oil and gas", "Oil & Gas", None, "SMU02000001000000002", "mining and logging"),
@@ -863,6 +976,9 @@ def pages():
                  src("Alaska Marine Highway System, reports", "https://dot.alaska.gov/amhs/reports.shtml")],
         tile=tile(value=fnum(a_p[-1] / 1000, 0, suffix="K") if a_p else "—", change=f"{fnum(pct(a_p[-1], a_p[-2]), 1, suffix='%', sign=True)} y/y" if len(a_p) > 1 else "",
                   unit=f"ferry passengers, {a_y[-1] if a_y else ''}")))
+
+    P.append(oil_page(G, tile))
+    P.append(disruption_page(G, tile))
 
     # ======================= BUSINESS DYNAMISM =======================
     G = "Micro · Business dynamism"

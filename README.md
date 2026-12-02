@@ -49,6 +49,9 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Energy | Average electricity price, all sectors plus commercial and residential (EIA API; front-page tile) | All charts |
 | Connectivity | — | All charts |
 | Education | — (no charts) | — |
+| North Slope oil | ANS West Coast price and production logged daily from DNR (`fetch_oil.py`), WTI and Brent (FRED), Alaska production and ANS first purchase price (EIA API) | — |
+| Jobless claims | Weekly UI claims (DOL via FRED), sector jobs (DOLWD) and weekly hours (BLS via FRED) | — |
+| Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
 
 Payroll jobs come from DOLWD's own CSV, not FRED: for recent months the federal (BLS) numbers on FRED differ from DOLWD's monthly estimates, and DOLWD's are the ones Alaska news reports.

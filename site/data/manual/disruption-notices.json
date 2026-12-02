@@ -1,0 +1,4 @@
+{
+ "_about": "Hand-kept port, terminal, road and barge disruptions for the Weather and port disruptions page (/disruptions/). Weather alerts come in automatically; add anything else here: a Port of Alaska closure, a TOTE or Matson sailing delay, a Seward Highway avalanche closure, river ice ending barge season early. Newest first. Fields: date (YYYY-MM-DD), end (optional), place, what, source, url.",
+ "notices": []
+}

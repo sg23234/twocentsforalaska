@@ -1,0 +1,25 @@
+{
+ "_about": "Which National Weather Service alerts count as freight disruptions, and which freight hub each belongs to. Read by scripts/fetch_alerts.py (daily log) and site/js/alerts.js (live list on /disruptions/). Patterns are case-insensitive regular expressions matched against the alert's event name and area description. Edit freely; the next run picks it up.",
+ "categories": [
+  {"key": "winter", "label": "Snow and ice storms", "event": "Winter Storm|Blizzard|Ice Storm|Winter Weather|Heavy Snow|Snow Squall"},
+  {"key": "wind", "label": "Wind and seas", "event": "High Wind|Wind Advisory|Gale|Storm Warning|Storm Watch|Hurricane Force|Hazardous Seas|Freezing Spray|High Surf|Brisk Wind"},
+  {"key": "cold", "label": "Extreme cold", "event": "Extreme Cold|Cold Weather|Wind Chill"},
+  {"key": "flood", "label": "Flooding and ice jams", "event": "Flood|Ice Jam|Storm Surge"},
+  {"key": "visibility", "label": "Ash, fog and smoke", "event": "Ash|Volcan|Dense Fog|Dense Smoke"},
+  {"key": "avalanche", "label": "Avalanches", "event": "Avalanche"}
+ ],
+ "exclude": "Small Craft|Special Weather Statement|Marine Weather Statement|Test",
+ "hubs": [
+  {"key": "anchorage", "label": "Anchorage and the Port of Alaska", "area": "Anchorage|Turnagain|Knik Arm|Eagle River|Cook Inlet North|Upper Cook Inlet"},
+  {"key": "matsu", "label": "Mat-Su", "area": "Matanuska|Susitna|Mat-Su|Palmer|Wasilla|Talkeetna"},
+  {"key": "kenai", "label": "Kenai Peninsula, Seward and Whittier", "area": "Kenai|Seward|Whittier|Kachemak|Homer|Lower Cook Inlet|Resurrection Bay"},
+  {"key": "pws", "label": "Prince William Sound and Valdez", "area": "Prince William|Valdez|Thompson Pass|Cordova"},
+  {"key": "gulf", "label": "Kodiak and the Gulf of Alaska", "area": "Kodiak|Gulf of Alaska|Shelikof|Barren Islands|Chiniak|Marmot|Sitkinak"},
+  {"key": "aleutians", "label": "Dutch Harbor and the Aleutians", "area": "Aleutian|Unalaska|Dutch Harbor|Pribilof|Alaska Peninsula|Cold Bay|Sand Point"},
+  {"key": "western", "label": "Bering Sea, Nome and the northwest", "area": "Bering|Nome|Norton Sound|Seward Peninsula|Kotzebue|Chukchi|St\\. Lawrence|Kobuk|Noatak"},
+  {"key": "bethel", "label": "Bethel, Kuskokwim and the Yukon Delta", "area": "Bethel|Kuskokwim|Yukon Delta|Lower Yukon|Yukon-Kuskokwim|Bristol Bay|Dillingham"},
+  {"key": "interior", "label": "Fairbanks and the Interior", "area": "Fairbanks|Tanana|Delta Junction|Nenana|Denali|Upper Yukon|Middle Yukon|Eastern Alaska Range|Tok"},
+  {"key": "north", "label": "Dalton Highway and the North Slope", "area": "Dalton|North Slope|Prudhoe|Brooks Range|Arctic|Atigun|Utqiagvik|Beaufort"},
+  {"key": "southeast", "label": "Southeast and the Inside Passage", "area": "Juneau|Ketchikan|Sitka|Lynn Canal|Inner Channels|Clarence Strait|Dixon|Stephens Passage|Haines|Skagway|Petersburg|Wrangell|Icy Strait|Chatham|Frederick Sound|Yakutat|Prince of Wales|Misty Fjords|Admiralty"}
+ ]
+}
