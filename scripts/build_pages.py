@@ -754,15 +754,16 @@ def railroad_page(G, tile):
         rr = []
         for dd, vv in list(zip(d_, v_))[-12:][::-1]:
             ya = idx.get(year_ago(dd))
-            rr.append([month(dd), fnum(vv, 0 if vv >= 100 else 1), fnum(pct(vv, ya), 0, suffix="%", sign=True)])
+            rr.append([month(dd), fnum(vv, 1), fnum(pct(vv, ya), 0, suffix="%", sign=True)])
         return table(title, ["Month", unit, "vs. year earlier"], rr, "", right=(1, 2))
     coal_block = rec_table("coal", "Interior coal receipts at power plants", "Thousand tons")
     fuel_block = rec_table("petroleum", "Fuel-oil receipts at power plants", "Thousand barrels")
     track2 = ('<span class="track">Track 2 · High-frequency leading proxies</span>'
               f'<div class="two">{sail_block}<div class="sec" style="gap:18px">{coal_block}{fuel_block}</div></div>'
               '<p class="note">Receipts are EIA-923 monthly fuel deliveries to Alaska power plants, all sectors. Every coal plant in Alaska is in the Interior, '
-              'and coal for the Fairbanks-area plants comes from Usibelli at Healy by rail (Healy\'s own plant sits at the mine). Fuel oil is statewide, so it '
-              'includes rural diesel plants as well as Interior units; EIA posts each month about two months late and withholds some Alaska months.</p>')
+              'and coal for the Fairbanks-area plants comes from Usibelli at Healy by rail (Healy\'s own plant sits at the mine). EIA collects receipts only from '
+              'larger plants, so small rural diesel plants are not counted and fuel oil here is mostly Interior backup and peaking units. EIA posts each month '
+              'about two to three months late and withholds some Alaska months.</p>')
 
     howto = ('<div class="howto"><h3>How to read this</h3>'
              '<p>The railroad\'s numbers are driven by weather and by a few big projects. A single gravel contract or a North Slope pipe '
