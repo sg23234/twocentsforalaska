@@ -15,6 +15,15 @@
    "BABATOTALNSAUS": "2026-10-01"
   }
  },
+ "claims": {
+  "source": "fred",
+  "latest": {
+   "AKICLAIMS": "2026-11-21",
+   "AKCCLAIMS": "2026-11-14",
+   "AKINSUREDUR": "2026-11-14",
+   "ICNSA": "2026-11-21"
+  }
+ },
  "cost-of-living": {
   "source": "bls",
   "latest": {
@@ -172,6 +181,19 @@
    "AKMINRQGSP": "2026-04-01",
    "AKGOVRQGSP": "2026-04-01"
   }
+ },
+ "hours": {
+  "source": "fred",
+  "latest": {
+   "SMU02000000500000002": "2026-10-01",
+   "SMU02000002000000002": "2026-10-01",
+   "SMU02000004000000002": "2026-10-01",
+   "SMU02000007000000002": "2026-10-01"
+  },
+  "problems": [
+   "SMU02000001000000002: HTTP Error 404: Not Found (optional)",
+   "SMU02000006500000002: HTTP Error 404: Not Found (optional)"
+  ]
  },
  "housing": {
   "source": "fred",
