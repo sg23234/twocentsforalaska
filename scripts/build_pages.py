@@ -341,7 +341,78 @@ def qcew_stats():
 
 # ---------------------------------------------------------------- pages
 
-RENT_CHART_AREAS = ["anchorage", "fairbanks", "mat-su", "kenai-peninsula"]  # four lines max (chart palette)
+# (label, DOLWD key-sectors name or None, FRED payroll id in air-cargo.json, hours id in hours.json, hours label)
+CLAIMS_SECTORS = [
+    ("Oil and gas", "Oil & Gas", None, "SMU02000001000000002", "mining and logging"),
+    ("Construction", "Construction", None, "SMU02000002000000002", "construction"),
+    ("Health care", "Health Care", None, "SMU02000006500000002", "education and health"),
+    ("Leisure and hospitality", "Leisure & Hospitality", None, "SMU02000007000000002", "leisure and hospitality"),
+    ("Transportation and warehousing", None, "SMU02000004340008901", "SMU02000004000000002", "trade, transportation, utilities"),
+]
+
+
+def claims_page(G, tile):
+    """Weekly UI claims (claims.json) plus sector jobs (key-sectors, air-cargo) and hours (hours.json)."""
+    ks, ac, hr = load("key-sectors"), load("air-cargo"), load("hours")
+    d0, tot = last(ks, "Total Nonfarm")
+    rows = []
+    for lab, dname, fid, hid, hlab in CLAIMS_SECTORS:
+        src_d, sid, k = (ks, dname, 1) if dname else (ac, fid, 1000)
+        dd, v = last(src_d, sid)
+        p = at(src_d, sid, year_ago(dd)) if dd else None
+        hd, h = last(hr, hid)
+        hp = at(hr, hid, year_ago(hd)) if hd else None
+        rows.append((lab, v * k if v is not None else None, (v - p) * k if v is not None and p is not None else None,
+                     (v / p - 1) * 100 if v and p else None, dd, h, h - hp if h is not None and hp is not None else None, hlab, hd))
+    t_change = d0 and tot is not None and at(ks, "Total Nonfarm", year_ago(d0))
+    total_chg = tot - t_change if t_change else None
+    sector_tbl = table("Five sectors, change from a year earlier",
+                       ["Sector", "Jobs", "Change", "Percent", "Weekly hours", "Hours change", "Hours measure"],
+                       [(r[0], fnum(r[1]), fnum(r[2], sign=True), fnum(r[3], 1, suffix="%", sign=True),
+                         fnum(r[5], 1), fnum(r[6], 1, sign=True), r[7]) for r in rows],
+                       (f"Jobs: {month(d0)}, not seasonally adjusted" if d0 else "Jobs: latest month")
+                       + (f"; all industries {fnum(total_chg, sign=True)} from a year earlier" if total_chg is not None else "")
+                       + ". Oil and gas, construction, health care and leisure from Alaska DOLWD; transportation and warehousing from BLS. "
+                       + "Hours are average weekly hours of all employees in the broader sector BLS publishes for Alaska (BLS state CES via FRED).",
+                       right=(1, 2, 3, 4, 5)) if any(r[1] is not None for r in rows) else ""
+    share = ""
+    if total_chg and rows[0][2] is not None and total_chg > 0:
+        share = text("Where the year's job growth came from", [
+            f"Alaska had {fnum(total_chg)} more payroll jobs in {month(d0)} than a year earlier. By sector: "
+            + ", ".join(f"{r[0].lower()} {fnum(r[2], sign=True)}" + (f" ({month(r[4])})" if r[4] and r[4] != d0 else "") for r in rows if r[2] is not None)
+            + ". Other sectors account for the difference."])
+    CL = "claims"
+    return dict(slug="jobless-claims", group=G, title="Jobless claims", row="Labor market", status="live",
+        lead="Weekly unemployment insurance claims are the earliest read on layoffs: they come out every Thursday, weeks before the monthly payroll count. Below them, jobs and weekly hours in five sectors that swing the most, since employers often cut hours before they cut people.",
+        stats=[stat("Initial claims, week ending {date}", "New UI claims, not seasonally adjusted", {"file": CL, "series": "AKICLAIMS"}),
+               stat("vs. same week a year earlier", "Initial claims", {"file": CL, "series": "AKICLAIMS", "calc": "yoy_pct", "dec": 0, "suffix": "%", "sign": True}),
+               stat("Continued claims, {date}", "People drawing benefits", {"file": CL, "series": "AKCCLAIMS"}),
+               stat("Insured unemployment rate", "Share of covered jobs · {date}", {"file": CL, "series": "AKINSUREDUR", "dec": 1, "suffix": "%"})],
+        body=[section("Weekly claims", "Alaska's claims follow the seasons: they jump each fall and winter as seafood processing, construction and tourism wind down, so compare a week with the same week a year earlier.",
+                      chart("Initial claims, weekly", "line", [{"file": CL, "id": "AKICLAIMS", "label": "Alaska"}],
+                            "New unemployment insurance claims filed each week. Latest: week ending {date}. Source: U.S. Department of Labor via FRED.", dec=0, **{"from": "2023-01-01"}),
+                      chart("Continued claims, weekly", "line", [{"file": CL, "id": "AKCCLAIMS", "label": "Alaska"}],
+                            "People claiming benefits for a week of unemployment. Latest: week ending {date}.", dec=0, **{"from": "2023-01-01"}),
+                      chart("Initial claims, change from a year earlier", "line", [{"file": CL, "id": "AKICLAIMS", "label": "Alaska", "transform": "yoy_pct"}, {"file": CL, "id": "ICNSA", "label": "U.S.", "transform": "yoy_pct"}],
+                            "Percent change from the same week a year earlier. Single weeks are noisy; look for runs.", dec=0, suffix="%", zero=False, **{"from": "2024-01-01"})),
+              section("Sector hiring and hours", "Jobs and average weekly hours in oil and gas, construction, health care, leisure and hospitality, and transportation, against the same month a year earlier.",
+                      share, sector_tbl,
+                      chart("Average weekly hours", "line",
+                            [{"file": "hours", "id": "SMU02000000500000002", "label": "All private"}, {"file": "hours", "id": "SMU02000002000000002", "label": "Construction"},
+                             {"file": "hours", "id": "SMU02000007000000002", "label": "Leisure"}, {"file": "hours", "id": "SMU02000001000000002", "label": "Mining"}],
+                            "Average weekly hours of all employees, not seasonally adjusted. Latest: {date}. Source: BLS via FRED.", dec=1, zero=False, **{"from": "2019-01-01"}))],
+        notes=["Claims are counted where the claimant worked. Alaska's numbers are small, so a single plant closing or the end of a fishing season can move a week.",
+               "Continued claims lag initial claims by a week and count people, not new claims.",
+               "Sector job counts are not seasonally adjusted, so the comparison is with the same month a year earlier."],
+        sources=[src("U.S. Department of Labor, Unemployment Insurance Weekly Claims", "https://oui.doleta.gov/unemploy/claims.asp"),
+                 src("FRED, AKICLAIMS", "https://fred.stlouisfed.org/series/AKICLAIMS"),
+                 src("FRED, AKCCLAIMS", "https://fred.stlouisfed.org/series/AKCCLAIMS"),
+                 src("Alaska DOLWD, monthly employment by industry", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html"),
+                 src("BLS, State and Metro Area Employment, Hours and Earnings", "https://www.bls.gov/sae/")],
+        tile=tile({"file": CL, "series": "AKICLAIMS"}, {"file": CL, "series": "AKICLAIMS", "calc": "yoy_pct", "dec": 0, "suffix": "%", "sign": True, "after": " y/y"}, unit="initial claims, weekly"))
+
+
+RENT_CHART_AREAS =["anchorage", "fairbanks", "mat-su", "kenai-peninsula"]  # four lines max (chart palette)
 
 
 def rent_page(G, m_hou, tile):
@@ -1075,6 +1146,8 @@ def pages():
                "These are the state's own monthly estimates, which can differ from the federal (BLS) figures for recent months."],
         sources=[src("Alaska DOLWD, monthly employment by industry", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html")],
         tile=tile({"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}, {"file": "key-sectors", "series": "Total Nonfarm", "calc": "yoy_diff", "sign": True, "after": " y/y"}, unit="nonfarm")))
+
+    P.append(claims_page(G, tile))
 
     P.append(dict(slug="job-postings", group=G, title="Job postings", row="Labor market", status="live",
         lead="Online job postings show employers' demand for workers in close to real time. They lead official hiring data by weeks. Two measures here: Indeed's daily postings index, and the federal survey count of open jobs set against the number of people looking for work.",

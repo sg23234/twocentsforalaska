@@ -147,6 +147,25 @@ DASHBOARDS = {
         # BLS inbound air freight price index, Asia to the U.S. (U.S. and foreign carriers)
         "IC1312": s("Inbound air freight price index, Asia", "index", "monthly", "index", optional=True),
     }},
+    # Weekly unemployment insurance claims (DOL via FRED, not seasonally adjusted):
+    # the earliest read on layoffs, weeks ahead of the monthly payroll report.
+    "claims": {"source": "fred", "series": {
+        "AKICLAIMS": s("Initial unemployment insurance claims, Alaska, week ending", "claims", "weekly", "flow"),
+        "AKCCLAIMS": s("Continued claims (insured unemployment), Alaska, week ending", "people", "weekly", "level"),
+        "AKINSUREDUR": s("Insured unemployment rate, Alaska", "percent", "weekly", "rate", optional=True),
+        "ICNSA": s("Initial unemployment insurance claims, United States, not seasonally adjusted", "claims", "weekly", "flow", optional=True),
+    }},
+    # Average weekly hours of all employees by sector (BLS state CES via FRED,
+    # not seasonally adjusted). Hours move before headcount: employers cut shifts
+    # before they cut people. Optional: BLS doesn't publish every sector for Alaska.
+    "hours": {"source": "fred", "series": {
+        "SMU02000000500000002": s("Average weekly hours, all private employees, Alaska", "hours", "monthly", "level", optional=True),
+        "SMU02000001000000002": s("Average weekly hours, mining and logging, Alaska", "hours", "monthly", "level", optional=True),
+        "SMU02000002000000002": s("Average weekly hours, construction, Alaska", "hours", "monthly", "level", optional=True),
+        "SMU02000004000000002": s("Average weekly hours, trade, transportation and utilities, Alaska", "hours", "monthly", "level", optional=True),
+        "SMU02000006500000002": s("Average weekly hours, education and health services, Alaska", "hours", "monthly", "level", optional=True),
+        "SMU02000007000000002": s("Average weekly hours, leisure and hospitality, Alaska", "hours", "monthly", "level", optional=True),
+    }},
     "labor": {"source": "fred", "series": {
         "LBSSA02": s("Labor force participation rate, Alaska", "percent", "monthly", "rate"),
         "CIVPART": s("Labor force participation rate, United States", "percent", "monthly", "rate"),

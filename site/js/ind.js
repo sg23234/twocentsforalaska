@@ -36,7 +36,17 @@
     return MON[m - 1] + ' ' + y;
   }
   const yearAgo = d => (+d.slice(0, 4) - 1) + d.slice(4);
-  const xOf = d => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12;
+  // x position in years; the day matters for weekly and daily series
+  const xOf = d => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12 + ((+d.slice(8, 10) || 1) - 1) / 365;
+  // value a year before `d`: the same date, or for weekly/daily series the nearest
+  // date within 3 days of it (weeks don't land on the same calendar date each year)
+  const shiftDays = (d, n) => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)); return t.toISOString().slice(0, 10); };
+  function yearBefore(get, d, freq) {
+    const y = yearAgo(d), v = get(y);
+    if (v != null || (freq !== 'weekly' && freq !== 'daily')) return v;
+    for (const k of [-1, 1, -2, 2, -3, 3]) { const w = get(shiftDays(y, k)); if (w != null) return w; }
+    return null;
+  }
 
   /* ---------- numbers ---------- */
   function fmt(v, o = {}) {
@@ -69,7 +79,7 @@
         // Latest period that has a value a year earlier (a missing month, such as
         // October 2025 during the federal shutdown, falls back to the one before).
         for (let i = n; i >= Math.max(0, n - 6); i--) {
-          const p = at(yearAgo(s.dates[i]));
+          const p = yearBefore(at, s.dates[i], f);
           if (p != null && p !== 0) return { value: spec.calc === 'yoy_pct' ? (s.values[i] / p - 1) * 100 : s.values[i] - p, date: s.dates[i], freq: f };
         }
         return { value: null, date: d, freq: f };
@@ -153,9 +163,10 @@
     const by = new Map(s.dates.map((d, i) => [d, s.values[i]])), d = [], v = [];
     s.dates.forEach((x, i) => {
       let y = null;
-      if (t === 'yoy_pct') { const p = by.get(yearAgo(x)); if (p) y = (s.values[i] / p - 1) * 100; }
+      const g = k => (by.has(k) ? by.get(k) : null);
+      if (t === 'yoy_pct') { const p = yearBefore(g, x, s.freq); if (p) y = (s.values[i] / p - 1) * 100; }
       if (t === 'qgrowth' && i > 0) y = (Math.pow(s.values[i] / s.values[i - 1], 4) - 1) * 100;
-      if (t === 'yoy_diff') { const p = by.get(yearAgo(x)); if (p != null) y = s.values[i] - p; }
+      if (t === 'yoy_diff') { const p = yearBefore(g, x, s.freq); if (p != null) y = s.values[i] - p; }
       if (y != null) { d.push(x); v.push(y); }
     });
     return { ...s, dates: d, values: v };
