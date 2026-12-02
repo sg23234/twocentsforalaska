@@ -161,6 +161,10 @@ def main():
     out = {"checked": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "source": FLEET_URL,
            "fleet_updated": updated, "notices_note": notice_note, "vessels": vessels, "notices": notices, "series": series}
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+    for v in vessels:
+        print(f"  {v['name']}: {v['status']} ({v['kind']}){' DISRUPTED' if v['disrupted'] else ''} | {v['note'][:90]}")
+    for n in notices:
+        print(f"  notice: {n['title'][:80]} | vessels={n['vessels']} resumes={n['resumes']} active={n['active']}")
     print(f"AMHS: {counts['operating']} operating, {counts['in_service']} in service of {counts['fleet']}; "
           f"{sum(n['active'] for n in notices)} active notices; fleet page updated {updated}.")
 
