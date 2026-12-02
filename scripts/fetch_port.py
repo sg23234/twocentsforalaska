@@ -271,6 +271,7 @@ def main():
         problems.append(f"commission packets: {type(e).__name__}: {e}")
 
     # ---- 3. muni quarterly PVRs: this year and last
+    pvr_err = []
     if not loc:
         today = date.today()
         for y in (today.year, today.year - 1):
@@ -286,7 +287,7 @@ def main():
                         break
                     note(u, txt)
                 except Exception as e:
-                    debug.append(f"PVR Q{q} {y}: {type(e).__name__}: {e}")
+                    pvr_err.append(f"Q{q} {y} {getattr(e, 'code', type(e).__name__)}")
                     continue
             if any(x["source"].startswith("Municipality") for x in ytds):
                 break
@@ -307,6 +308,8 @@ def main():
         print(f"  port YTD: through {best['as_of']} ({best['source']}), total {best['total'][-1]:,.0f} vs {best['total'][-2]:,.0f} a year earlier")
     else:
         problems.append("year-to-date: no commission packet or PVR table could be read")
+    if pvr_err and not any(x["source"].startswith("Municipality") for x in ytds):
+        print(f"::notice::port: the city's quarterly PVR reports were not reachable from here ({', '.join(pvr_err[:4])}); using the port's own reports")
     for d in debug[:4]:
         print(f"::notice::port couldn't read: {d[:900]}")
 
