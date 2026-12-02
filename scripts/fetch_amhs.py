@@ -15,7 +15,7 @@ Writes site/data/amhs-fleet.json:
   fleet_updated  the fleet page's own "Last Update" date
   vessels        [{name, status, kind, note, disrupted}]  kind: service|shipyard|layup|out|other
   notices        [{title, text, vessels}]
-  series         operating, in_service, fleet: one value per day (for the stat boxes)
+  series         operating, in_service, active_fleet (not laid up), fleet: one value per day
 
 If the fleet page can't be read or parsed, the file is left as it was and the script
 exits with an error. If only the notices fail, last run's notices are kept.
@@ -41,6 +41,9 @@ UA = {"User-Agent": "twocentsforalaska.org data refresh (github.com/sg23234/twoc
 AKT = timezone(timedelta(hours=-9))
 MONTHS = {m: i + 1 for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
                                           "august", "september", "october", "november", "december"])}
+WHY = re.compile(r"out of service|lay ?up|laid up|overhaul|shipyard|dockside|dry ?dock|repair|crew quarters", re.I)
+MON3 = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+DATE = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:\s*[\u2013\u2014-]\s*(\d{1,2}))?(?:,?\s+(\d{4}))?", re.I)
 BAD = re.compile(r"cancel|repair|out of service|mechanical|delay|unavailable|not sail", re.I)
 
 
@@ -93,10 +96,15 @@ def parse_fleet(page):
         name = re.sub(r"^(M\s*/\s*V|MV|F\s*/\s*V)\s+", "", name, flags=re.I).strip()
         status = re.sub(r"^currently\s+", "", status, flags=re.I).strip()
         status = status[:1].upper() + status[1:]
-        li = re.search(r"<li\b[^>]*>(.*?)</li>", chunk, flags=re.S | re.I)
-        note = clean(li.group(1)) if li else ""
-        note = re.sub(r"^[–—\-\s]+", "", note)
-        vessels.append({"name": name, "status": status, "kind": kind_of(status), "note": note})
+        lis = [re.sub(r"^[–—\-\s]+", "", clean(x)) for x in re.findall(r"<li\b[^>]*>(.*?)</li>", chunk, flags=re.S | re.I)]
+        lis = [x for x in lis if x]
+        kind = kind_of(status)
+        # for a ship that isn't sailing, prefer the line that says why (the page keeps old route lines too)
+        why = [x for x in lis if WHY.search(x)] if kind != "service" else []
+        note = (why or lis or [""])[0]
+        note = re.sub(r"^currently providing services? to (the communities of )?", "Serves ", note, flags=re.I)
+        note = re.sub(r"^currently providing services? from ", "Runs from ", note, flags=re.I)
+        vessels.append({"name": name, "status": status, "kind": kind, "note": note})
     return updated, vessels
 
 
@@ -116,6 +124,22 @@ def resume_date(text):
     """The date a notice says service resumes, if it names one."""
     m = re.search(r"resum\w*[^.]{0,80}?(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})", text, re.I)
     return date(int(m.group(3)), MONTHS[m.group(1).lower()], int(m.group(2))) if m else None
+
+
+def dates_in(text, today):
+    """Every calendar date a notice mentions (a range counts by its last day); a missing year is the nearest one."""
+    out = []
+    for m in DATE.finditer(text):
+        mo, d = MON3[m.group(1).lower()[:3]], int(m.group(3) or m.group(2))
+        y = int(m.group(4)) if m.group(4) else today.year
+        try:
+            x = date(y, mo, d)
+        except ValueError:
+            continue
+        if not m.group(4) and (x - today).days < -180:
+            x = date(y + 1, mo, d)
+        out.append(x)
+    return out
 
 
 def main():
@@ -138,15 +162,22 @@ def main():
         blob = n["title"] + " " + n["text"]
         n["vessels"] = [x for x in names if re.search(r"\b" + re.escape(x) + r"\b", blob, re.I)]
         r = resume_date(blob)
+        ds = dates_in(blob, today)
         n["resumes"] = r.isoformat() if r else None
-        n["active"] = bool(BAD.search(blob)) and not (r and r <= today)
+        n["through"] = max(ds).isoformat() if ds else None
+        # a disruption notice counts while it names a vessel and hasn't run out: past its resume
+        # date, or (with no resume date) past the last date it mentions
+        expired = (r <= today) if r else bool(ds) and max(ds) < today
+        n["active"] = bool(n["vessels"]) and bool(BAD.search(blob)) and not expired
     for v in vessels:
         v["disrupted"] = v["kind"] == "service" and any(v["name"] in n["vessels"] and n["active"] for n in notices)
     counts = {"operating": sum(v["kind"] == "service" and not v["disrupted"] for v in vessels),
               "in_service": sum(v["kind"] == "service" for v in vessels),
+              "active_fleet": sum(v["kind"] != "layup" for v in vessels),
               "fleet": len(vessels)}
     labels = {"operating": "Vessels operating (in service, no active disruption notice)",
-              "in_service": "Vessels listed in service on the AMHS fleet page", "fleet": "Vessels on the AMHS fleet page"}
+              "in_service": "Vessels listed in service on the AMHS fleet page",
+              "active_fleet": "Vessels not laid up (in service, in the shipyard or out of service)", "fleet": "Vessels on the AMHS fleet page"}
     series = old.get("series", {})
     day = today.isoformat()
     for k, val in counts.items():
@@ -164,7 +195,7 @@ def main():
     for v in vessels:
         print(f"  {v['name']}: {v['status']} ({v['kind']}){' DISRUPTED' if v['disrupted'] else ''} | {v['note'][:90]}")
     for n in notices:
-        print(f"  notice: {n['title'][:80]} | vessels={n['vessels']} resumes={n['resumes']} active={n['active']}")
+        print(f"  notice: {n['title'][:80]} | vessels={n['vessels']} resumes={n['resumes']} through={n['through']} active={n['active']}")
     print(f"AMHS: {counts['operating']} operating, {counts['in_service']} in service of {counts['fleet']}; "
           f"{sum(n['active'] for n in notices)} active notices; fleet page updated {updated}.")
 

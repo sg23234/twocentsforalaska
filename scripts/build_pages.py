@@ -498,10 +498,11 @@ def amhs_page(G, tile):
 
     # 1. hero + supply counterweight
     vessels = fl.get("vessels", [])
-    nfleet = len(vessels)
+    nfleet = sum(v.get("kind") != "layup" for v in vessels)
+    laid = [v["name"] for v in vessels if v.get("kind") == "layup"]
     stats = [stat(f"Passengers, {last}", f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} from {y[-2] if len(y) > 1 else ''}",
                   value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—"),
-             stat("Vessels operating", f"Of {nfleet} on the AMHS fleet page · {{date}}", {"file": "amhs-fleet", "series": "operating"}),
+             stat("Vessels operating", f"Of {nfleet} not laid up · {{date}}", {"file": "amhs-fleet", "series": "operating"}),
              stat(f"Port departures, {last}", f"{fnum(pct(d_now, d_prev), 1, suffix='%', sign=True)} from {dy[-2] if len(dy) > 1 else ''} · {fnum(pct(d_now, val(dy, dt, '2015')), 0, suffix='%', sign=True)} since 2015",
                   value=fnum(d_now)),
              stat(f"Passengers vs. {p_peak_y} peak", f"Vehicles {fnum(pct(ve[-1], v_peak), 0, suffix='%', sign=True)} vs. {v_peak_y}" if ve else "",
@@ -585,7 +586,9 @@ def amhs_page(G, tile):
         stats=stats, body=[trend, corridors, fleet],
         notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels.",
                "Southwest includes Prince William Sound, Kodiak, the Kenai Peninsula and the Aleutian chain.",
-               "The fleet page lists nine vessels, including the Matanuska, which is laid up and no longer in revenue service."],
+               f"Vessels operating counts ships the AMHS fleet page lists in service, less any named in an active cancellation or repair notice, out of the {nfleet} ships not laid up"
+               + (f" (the page also lists {' and '.join(laid)}, laid up)." if laid else "."),
+               "AMHS's fleet page is updated irregularly; service notices on the AMHS home page are usually more current."],
         sources=srcs,
         tile=tile(value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—", change=f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} y/y" if p_prev else "",
                   unit=f"ferry passengers, {last}"))
