@@ -108,16 +108,47 @@ def nums(s):
     return out
 
 
+GOOD = re.compile(r"^(?:\d{1,3}(?:,\d{3})*|[-–—])$")
+
+
+def split_n(tokens, n):
+    """PDF text sometimes breaks a number with a stray space ("1 ,856,481", "1 99,526").
+    Rejoin adjacent pieces so the row has exactly n well-formed numbers, if possible."""
+    if len(tokens) < n:
+        return None
+    memo = {}
+
+    def go(i, k):
+        if (i, k) in memo:
+            return memo[(i, k)]
+        if k == 0:
+            return [] if i == len(tokens) else None
+        for j in range(i + 1, min(len(tokens), i + 4) + 1):
+            piece = "".join(tokens[i:j])
+            if GOOD.match(piece):
+                rest = go(j, k - 1)
+                if rest is not None:
+                    memo[(i, k)] = [piece] + rest
+                    return memo[(i, k)]
+        memo[(i, k)] = None
+        return None
+    return go(0, n)
+
+
 def rows_in(section, n):
     rows = {}
-    rx = re.compile(r"^\s*([A-Za-z][A-Za-z ,/&\-\.\(\)]*?)\s*:?\s+(" + NUM + r"(?:\s+" + NUM + r"){" + str(n - 1) + r"})\s*$")
+    rx = re.compile(r"^\s*([A-Za-z][A-Za-z ,/&\-\.\(\)]*?)\s*:?\s+([\d,\-–—()][\d,\-–—() ]*)$")
     for line in section.splitlines():
-        m = rx.match(line)
+        m = rx.match(line.strip())
         if not m:
             continue
         k = key_of(m.group(1))
-        if k and k not in rows:
-            rows[k] = nums(m.group(2))
+        if not k or k in rows:
+            continue
+        toks = [t.strip("()") for t in m.group(2).split() if t.strip("()")]
+        parts = split_n(toks, n)
+        if parts:
+            rows[k] = nums(" ".join(parts))
     return rows
 
 
@@ -167,8 +198,9 @@ def parse_annual(text):
     years = [int(x) for x in m.group(1).split()]
     sec = t[m.end(): m.end() + 5000]
     rows = rows_in(sec, 10)
-    tm = re.search(r"TOTAL TONS\s+(" + NUM + r"(?:\s+" + NUM + r"){9})", sec)
-    total = nums(tm.group(1)) if tm else rows.pop("total", None)
+    tm = re.search(r"TOTAL TONS\s+([\d,\- ]+)", sec)
+    tp = split_n(tm.group(1).split(), 10) if tm else None
+    total = nums(" ".join(tp)) if tp else rows.pop("total", None)
     rows.pop("total", None)
     if not total or "containers" not in rows:
         return None
@@ -251,7 +283,9 @@ def main():
                         ytds.append(dict(p, url=u, source=f"Municipality of Anchorage, port PVR report, Q{q} {y}"))
                         break
                     note(u, txt)
-                except Exception:
+                except Exception as e:
+                    if not (isinstance(e, urllib.error.HTTPError) and e.code == 404):
+                        debug.append(f"PVR Q{q} {y}: {type(e).__name__}: {e}")
                     continue
             if any(x["source"].startswith("Municipality") for x in ytds):
                 break
