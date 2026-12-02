@@ -25,7 +25,8 @@ scripts/
   refresh-data.yml           ← runs both scripts on the 2nd and 16th, and whenever scripts,
                                manual data or pages change; commits the results
   refresh-daily.yml          ← every morning: Cook Inlet gas storage and production (AOGCC)
-                               and Anchorage degree days for the Railbelt natural gas page
+                               and Anchorage degree days for the Railbelt natural gas page;
+                               AMHS fleet status for the ferry page
   refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges
 ```
 
@@ -52,6 +53,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | North Slope oil | ANS West Coast price and production logged daily from DNR (`fetch_oil.py`), WTI and Brent (FRED), Alaska production and ANS first purchase price (EIA API) | — |
 | Jobless claims | Weekly UI claims (DOL via FRED), sector jobs (DOLWD) and weekly hours (BLS via FRED) | — |
 | Port of Alaska tonnage | Found and read weekly by `fetch_port.py`: newest ten-year dock tonnage report (annual), Port Commission packets and the city's quarterly PVR reports (year to date by commodity) → `data/port.json` | Older years, Army Corps history and modernization facts (`manual/port-tonnage.json`) |
+| Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`) | Traffic by year, port departures, 2025 corridor split and the capital watchlist (`manual/amhs.json`) |
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
 

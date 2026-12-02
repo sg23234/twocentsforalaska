@@ -1,0 +1,129 @@
+{
+ "checked": "2026-12-02T03:52Z",
+ "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
+ "fleet_updated": "2026-05-14",
+ "notices_note": "",
+ "vessels": [
+  {
+   "name": "Lituya",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Provides service between Ketchikan and Annette Bay.",
+   "disrupted": false
+  },
+  {
+   "name": "LeConte",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Serves Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake, Skagway and Haines.",
+   "disrupted": true
+  },
+  {
+   "name": "Kennicott",
+   "status": "In Overhaul",
+   "kind": "shipyard",
+   "note": "The Kennicott is at Vigor Shipyard Ketchikan.",
+   "disrupted": false
+  },
+  {
+   "name": "Tustumena",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Serves Homer, Seldovia, Kodiak, Port Lions, False Pass, King Cove, Sand Point, Cold Bay, Akutan, Unalaska/Dutch Harbor and Chignik.",
+   "disrupted": false
+  },
+  {
+   "name": "Matanuska",
+   "status": "In Layup",
+   "kind": "layup",
+   "note": "The Matanuska is in layup in Ketchikan.",
+   "disrupted": false
+  },
+  {
+   "name": "Aurora",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Serves Whittier, Cordova, Valdez, Tatitlek and Chenega Bay in Prince William Sound.",
+   "disrupted": false
+  },
+  {
+   "name": "Tazlina",
+   "status": "Out of Service",
+   "kind": "out",
+   "note": "Vessel is currently dockside at Vigor in Ketchikan. Out of service for addition of crew quarters.",
+   "disrupted": false
+  },
+  {
+   "name": "Hubbard",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Serves the Northern Panhandle: Juneau, Haines, Skagway, Hoonah, Gustavus, Angoon, Tenakee and Kake.",
+   "disrupted": false
+  },
+  {
+   "name": "Columbia",
+   "status": "In Service",
+   "kind": "service",
+   "note": "Runs from Bellingham to Ketchikan, Wrangell, Petersburg, Sitka, Juneau, Haines and Skagway.",
+   "disrupted": false
+  }
+ ],
+ "notices": [
+  {
+   "title": "M/V LeConte Update",
+   "text": "AMHS has extended the M/V LeConte repair timeline, canceling the vessel's scheduled Lynn Canal sailings for Wednesday, December 2, 2026. Engineering crews are completing repairs to the vessel's main engine and oil-fired boiler in port. The M/V LeConte is currently scheduled to resume published service on Thursday, December 3, 2026.",
+   "vessels": [
+    "LeConte"
+   ],
+   "resumes": "2026-12-03",
+   "active": true
+  },
+  {
+   "title": "M/V LeConte Schedule Cancellation",
+   "text": "Taking the vessel out of service proactively allows engineering crews to complete necessary repairs.",
+   "vessels": [
+    "LeConte"
+   ],
+   "resumes": null,
+   "active": true
+  }
+ ],
+ "series": {
+  "operating": {
+   "label": "Vessels operating (in service, no active disruption notice)",
+   "units": "vessels",
+   "freq": "daily",
+   "kind": "level",
+   "dates": [
+    "2026-12-01"
+   ],
+   "values": [
+    5
+   ]
+  },
+  "in_service": {
+   "label": "Vessels listed in service on the AMHS fleet page",
+   "units": "vessels",
+   "freq": "daily",
+   "kind": "level",
+   "dates": [
+    "2026-12-01"
+   ],
+   "values": [
+    6
+   ]
+  },
+  "fleet": {
+   "label": "Vessels on the AMHS fleet page",
+   "units": "vessels",
+   "freq": "daily",
+   "kind": "level",
+   "dates": [
+    "2026-12-01"
+   ],
+   "values": [
+    9
+   ]
+  }
+ }
+}

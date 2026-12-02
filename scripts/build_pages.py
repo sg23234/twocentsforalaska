@@ -153,6 +153,44 @@ def vbars(title, labels, values, caption="", dec=0, prefix="", suffix="", partia
     return f'<figure class="chart"><h3>{E(title)}</h3><div class="plot">{s}{legend}</div><figcaption>{E(caption)}</figcaption></figure>'
 
 
+def lines(title, labels, sers, caption="", dec=0, base=None, end_labels=True):
+    """Static multi-line chart. sers: [(name, values, color)]. base: draw a dashed reference line at this value."""
+    allv = [v for _, vs, _ in sers for v in vs if v is not None] + ([base] if base is not None else [])
+    if not allv:
+        return ""
+    lo, hi = min(0, min(allv)), max(allv) * 1.06
+    W, H, L, R, T, B = 680, 260, 40, 64, 16, 30
+    X = lambda i: L + i * (W - L - R) / max(len(labels) - 1, 1)
+    Y = lambda v: T + (1 - (v - lo) / ((hi - lo) or 1)) * (H - T - B)
+    s = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(title)}">'
+    step = 25 if hi - lo <= 150 else 50
+    g = 0
+    while g <= hi:
+        s += (f'<line x1="{L}" x2="{W - R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" stroke="{RULE}" stroke-width="1"></line>'
+              f'<text x="{L - 6}" y="{Y(g) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUTED}">{g:g}</text>')
+        g += step
+    if base is not None:
+        s += f'<line x1="{L}" x2="{W - R}" y1="{Y(base):.1f}" y2="{Y(base):.1f}" stroke="{INK}" stroke-dasharray="4 4" stroke-width="1"></line>'
+    for i, lab in enumerate(labels):
+        s += f'<text x="{X(i):.1f}" y="{H - 9}" text-anchor="middle" font-size="11" fill="{MUTED}">{E(lab)}</text>'
+    ends = []
+    for name, vs, col in sers:
+        pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(vs) if v is not None)
+        s += f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.5" stroke-linejoin="round"></polyline>'
+        k = max(i for i, v in enumerate(vs) if v is not None)
+        s += f'<circle cx="{X(k):.1f}" cy="{Y(vs[k]):.1f}" r="3.5" fill="{col}"></circle>'
+        ends.append([Y(vs[k]), fnum(vs[k], dec), col])
+    if end_labels:  # nudge end labels apart so they don't overlap
+        ends.sort()
+        for j in range(1, len(ends)):
+            ends[j][0] = max(ends[j][0], ends[j - 1][0] + 14)
+        for y, txt, col in ends:
+            s += f'<text x="{W - R + 8}" y="{y + 4:.1f}" font-size="12" font-weight="600" fill="{col}">{E(txt)}</text>'
+    s += "</svg>"
+    legend = '<div class="legend">' + "".join(f'<span><i style="background:{c}"></i>{E(n)}</span>' for n, _, c in sers) + "</div>"
+    return f'<figure class="chart"><h3>{E(title)}</h3><div class="plot">{s}{legend}</div><figcaption>{E(caption)}</figcaption></figure>'
+
+
 def table(title, cols, rows, caption="", right=()):
     rc = lambda i: ' class="r"' if i in right else ""
     th = "".join(f'<th scope="col"{rc(i)}>{E(c)}</th>' for i, c in enumerate(cols))
@@ -417,6 +455,140 @@ def disruption_page(G, tile):
                  src("Port of Alaska", "https://www.portofalaska.com/"),
                  src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/")],
         tile=tile({"file": D, "series": "active"}, {"file": D, "series": "issued7:all", "after": " new in 7 days"}, unit="weather alerts at freight hubs"))
+
+
+AMHS_CSS = """<style>
+.fleetbox{border:2px solid var(--ink);background:var(--tile);padding:18px 20px;display:flex;flex-direction:column;gap:16px}
+.fleetbox .fbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.fleetbox .fbh h3{font-size:20px}
+.fleetbox .fbh span{font-size:13px;color:var(--muted)}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.vcard{border:1px solid var(--rule);border-left:5px solid var(--muted);padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--body)}
+.vcard b{font-family:var(--display);font-size:17px;color:var(--ink)}
+.vcard .st{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.vcard.service{border-left-color:#2E7D4F}.vcard.service .st{color:#2E7D4F}
+.vcard.disrupted{border-left-color:var(--accent)}.vcard.disrupted .st{color:var(--accent)}
+.vcard.shipyard{border-left-color:#C2610C}.vcard.shipyard .st{color:#C2610C}
+.vcard.layup .st,.vcard.out .st{color:var(--muted)}
+.vcard em{font-style:normal;font-size:12px;color:var(--muted)}
+.notices{margin:0;padding-left:18px;font-size:14px;color:var(--body);display:flex;flex-direction:column;gap:6px}
+.notices b{color:var(--ink)}
+</style>"""
+
+
+def amhs_page(G, tile):
+    """Alaska Marine Highway System: traffic vs. departures, corridors, live fleet status and capital watchlist."""
+    am = manual("amhs")
+    fl = load("amhs-fleet")
+    y, pa, ve = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
+    dp = am.get("departures", {})
+    dy = dp.get("years", [])
+    dt = [a + b for a, b in zip(dp.get("southeast", []), dp.get("southwest", []))]
+    pct = lambda a, b: (a / b - 1) * 100 if a and b else None
+    val = lambda ys, vs, yr: vs[ys.index(yr)] if yr in ys else None
+    last = y[-1] if y else ""
+    p_now, p_prev = (pa[-1], pa[-2]) if len(pa) > 1 else (None, None)
+    d_now, d_prev = (dt[-1], dt[-2]) if len(dt) > 1 else (None, None)
+    p_peak = max(pa) if pa else None
+    p_peak_y = y[pa.index(p_peak)] if pa else ""
+    v_peak = max(ve) if ve else None
+    v_peak_y = y[ve.index(v_peak)] if ve else ""
+    d_peak = max(dt) if dt else None
+    d_peak_y = dy[dt.index(d_peak)] if dt else ""
+
+    # 1. hero + supply counterweight
+    vessels = fl.get("vessels", [])
+    nfleet = len(vessels)
+    stats = [stat(f"Passengers, {last}", f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} from {y[-2] if len(y) > 1 else ''}",
+                  value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—"),
+             stat("Vessels operating", f"Of {nfleet} on the AMHS fleet page · {{date}}", {"file": "amhs-fleet", "series": "operating"}),
+             stat(f"Port departures, {last}", f"{fnum(pct(d_now, d_prev), 1, suffix='%', sign=True)} from {dy[-2] if len(dy) > 1 else ''} · {fnum(pct(d_now, val(dy, dt, '2015')), 0, suffix='%', sign=True)} since 2015",
+                  value=fnum(d_now)),
+             stat(f"Passengers vs. {p_peak_y} peak", f"Vehicles {fnum(pct(ve[-1], v_peak), 0, suffix='%', sign=True)} vs. {v_peak_y}" if ve else "",
+                  value=fnum(pct(p_now, p_peak), 0, suffix="%", sign=True))]
+
+    # 2. indexed trend, 2015 = 100
+    yrs = [str(x) for x in range(2015, int(last) + 1)] if last else []
+    idx = lambda ys, vs: [round(val(ys, vs, x) / val(ys, vs, "2015") * 100, 1) if val(ys, vs, x) and val(ys, vs, "2015") else None for x in yrs]
+    ip, iv, idp = idx(y, pa), idx(y, ve), idx(dy, dt)
+    ppd = lambda yr: val(y, pa, yr) / val(dy, dt, yr) if val(y, pa, yr) and val(dy, dt, yr) else None
+    trend = section("Traffic and the sailings behind it",
+        f"Passengers, vehicles and port departures, each indexed to 2015 = 100. Riders came back faster than sailings after 2020, "
+        f"from {fnum(ppd('2021'), 0)} passengers per departure in 2021 to {fnum(ppd(last), 0)} in {last}, but both have stalled: "
+        f"departures fell {fnum(-pct(d_now, d_prev) if d_prev else None, 1)}% in {last} and passengers slipped with them. "
+        f"The long slide is older and deeper: passengers are down {fnum(-pct(p_now, p_peak) if p_peak else None, 0)}% from {p_peak_y}, "
+        f"vehicles {fnum(-pct(ve[-1], v_peak) if v_peak else None, 0)}% from {v_peak_y} and departures {fnum(-pct(d_now, d_peak) if d_peak else None, 0)}% from {d_peak_y}.",
+        lines("Indexed traffic, 2015 = 100", yrs,
+              [("Passengers", ip, BLUE), ("Vehicles", iv, ORANGE), ("Port departures", idp, "#2E7D4F")],
+              f"Port departures are vessel departures from each port, Southeast and Southwest combined. "
+              f"Passengers per departure: {fnum(ppd('2015'), 0)} in 2015, {fnum(ppd('2019'), 0)} in 2019, {fnum(ppd(last), 0)} in {last}. "
+              f"Source: AMHS Annual Traffic Volume Reports.", dec=0, base=100),
+        vbars("Passengers since 1995, thousands", y, [round(x / 1000) for x in pa],
+              f"Calendar years. Source: {am.get('source', '')}.", dec=0, show_values=True))
+
+    # 3. corridors
+    cr = am.get("corridors", {})
+    rows = cr.get("rows", [])
+    tp = sum(r["passengers"] for r in rows) or 1
+    trows = [[r["name"], r["vessels"], fnum(r["passengers"]), f"{r['passengers'] / tp * 100:.0f}%", fnum(r["vehicles"]), fnum(r["sailings"]),
+              fnum(r["passengers"] / r["sailings"], 0) if r.get("sailings") else "—"] for r in rows]
+    if rows:
+        trows.append(["Total", "", fnum(tp), "100%", fnum(sum(r["vehicles"] for r in rows)), fnum(sum(r["sailings"] for r in rows)),
+                      fnum(tp / sum(r["sailings"] for r in rows), 0)])
+    corridors = section("Where the ferries run",
+        "Day boats and shuttles in northern Southeast carry most riders. The mainline Columbia makes the fewest, longest trips and is the only link to Bellingham; "
+        "no cross-Gulf trips ran in 2024 or 2025.",
+        table(f"Traffic by corridor, {cr.get('year', '')}", ["Corridor", "Vessels", "Passengers", "Share", "Vehicles", "Sailings", "Passengers per sailing"],
+              trows, "Built from each vessel's 2025 totals in the AMHS traffic report; the corridor sums match the system totals. Sailings are link-volume trips. "
+              "Commercial container vans by corridor: AMHS's recent traffic reports don't publish van counts, so this column is still to come.",
+              right=(2, 3, 4, 5, 6)))
+
+    # 4. live fleet + capital watchlist
+    def card(v):
+        k = "disrupted" if v.get("disrupted") else v.get("kind", "other")
+        st = "In service · disrupted" if v.get("disrupted") else v.get("status", "")
+        built = am.get("fleet_built", {}).get(v["name"])
+        return (f'<div class="vcard {k}"><span class="st">{E(st)}</span><b>{E(v["name"])}</b><span>{E(v.get("note", ""))}</span>'
+                + (f"<em>Built {built}</em>" if built else "") + "</div>")
+    order = {"disrupted": 0, "service": 1, "shipyard": 2, "out": 3, "layup": 4, "other": 5}
+    vs_sorted = sorted(vessels, key=lambda v: order["disrupted" if v.get("disrupted") else v.get("kind", "other")])
+    act = [n for n in fl.get("notices", []) if n.get("active")]
+    notices = ("<ul class=\"notices\">" + "".join(f"<li><b>{E(n['title'])}.</b> {E(n['text'][:260] + ('…' if len(n['text']) > 260 else ''))}</li>" for n in act[:5]) + "</ul>"
+               if act else '<p class="note">No AMHS service notices about cancellations or repairs at the last check.</p>')
+    op = (fl.get("series", {}).get("operating") or {}).get("dates") or [""]
+    day = lambda d: f"{MON[int(d[5:7]) - 1]} {int(d[8:10])}, {d[:4]}" if d and len(d) >= 10 else "—"
+    checked = day(op[-1])
+    fu = fl.get("fleet_updated")
+    box = (AMHS_CSS + '<div class="fleetbox"><div class="fbh"><h3>Fleet today</h3>'
+           f'<span>Checked {E(checked)} · AMHS fleet page last updated {E(day(fu))}</span></div>'
+           f'<div class="vlist">{"".join(card(v) for v in vs_sorted)}</div>'
+           f'<div><h3 style="font-size:17px;margin-bottom:6px">Service notices</h3>{notices}</div></div>')
+    cap = am.get("capital", [])
+    watch = table("Capital watchlist", ["Project", "Where it stands", "Next milestone"],
+                  [[c["project"], c["status"], c["next"]] for c in cap],
+                  "Kept by hand in data/manual/amhs.json; sources below.")
+    fleet = section("Fleet and capital watch",
+        "Which ships are sailing, from the AMHS fleet page and service notices, checked every morning. A ship listed in service counts as disrupted while a notice about cancellations or repairs names it.",
+        box, watch)
+
+    srcs = [src("Alaska Marine Highway System, Fleet Status", "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml"),
+            src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/index.shtml"),
+            src("Alaska Marine Highway System, Annual Traffic Volume Report 2025", "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
+            src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
+    seen = set()
+    for c in cap:
+        if c.get("source") and c["source"] not in seen and "atvr_2025" not in c["source"]:
+            seen.add(c["source"])
+            srcs.append(src(c.get("source_name") or c["project"], c["source"]))
+    return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
+        lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
+        stats=stats, body=[trend, corridors, fleet],
+        notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels.",
+               "Southwest includes Prince William Sound, Kodiak, the Kenai Peninsula and the Aleutian chain.",
+               "The fleet page lists nine vessels, including the Matanuska, which is laid up and no longer in revenue service."],
+        sources=srcs,
+        tile=tile(value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—", change=f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} y/y" if p_prev else "",
+                  unit=f"ferry passengers, {last}"))
 
 
 def oil_page(G, tile):
@@ -1082,35 +1254,7 @@ def pages():
 
     P.append(railroad_page(G, tile))
 
-    am = manual("amhs")
-    a_y, a_p, a_v = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
-    ar = am.get("regions", {})
-    se, sw = ar.get("southeast", {}), ar.get("southwest", {})
-    P.append(dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="static",
-        lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
-        stats=[stat("Ferry passengers, " + (a_y[-1] if a_y else ""), f"{fnum(pct(a_p[-1], a_p[-2]) if len(a_p) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(a_p[-1] if a_p else None)),
-               stat("Vehicles carried, " + (a_y[-1] if a_y else ""), f"{fnum(pct(a_v[-1], a_v[-2]) if len(a_v) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(a_v[-1] if a_v else None)),
-               stat("Passengers vs. 2019", "Last year before the pandemic", value=fnum(pct(a_p[-1], a_p[a_y.index("2019")]) if "2019" in a_y else None, 0, suffix="%", sign=True)),
-               stat("Ports served", f"{am.get('ports_with_traffic_2025', '')} had traffic in 2025", value=str(am.get("ports_served", "—")))],
-        body=[section("Ferry traffic", "Passengers and vehicles carried by the Alaska Marine Highway System each calendar year. Ridership was above 300,000 a year through 2014, fell steadily as the fleet aged and sailings were cut, collapsed in 2020, and has recovered to a little over half its 2000s level.",
-                      vbars("Passengers, thousands", a_y, [round(x / 1000) for x in a_p], f"Source: {am.get('source', '')}.", dec=0, show_values=True),
-                      vbars("Vehicles, thousands", a_y, [round(x / 1000) for x in a_v], "Includes cars, trucks, RVs and freight vans carried aboard.", dec=0, show_values=True)),
-              section("Where the ferries run", "Southeast routes carry about three-quarters of passengers; Southwest covers Kodiak, the Kenai Peninsula, Prince William Sound and the Aleutian chain.",
-                      table("Traffic by region", ["Region", "Passengers " + ar.get("years", ["", ""])[0], "Passengers " + ar.get("years", ["", ""])[-1], "Vehicles " + ar.get("years", ["", ""])[0], "Vehicles " + ar.get("years", ["", ""])[-1]],
-                            [["Southeast"] + [fnum(x) for x in se.get("passengers", [])] + [fnum(x) for x in se.get("vehicles", [])],
-                             ["Southwest"] + [fnum(x) for x in sw.get("passengers", [])] + [fnum(x) for x in sw.get("vehicles", [])]] if se else [],
-                            f"Source: {am.get('source', '')}.", right=(1, 2, 3, 4)),
-                      bullets("Service gaps", [
-                          "No cross-Gulf trips ran in 2024 or 2025 because of crew shortages and vessel availability.",
-                          "The Matanuska had no sailings in 2023 and 2024.",
-                          "The Kennicott was out of service for 10 months in 2025 for new generators."])),
-              plan(["Monthly traffic and on-time performance, if AMHS publishes them.",
-                    "State operating budget and farebox recovery (fare revenue as a share of operating cost)."], title="Still to add")],
-        notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels."],
-        sources=[src("Alaska Marine Highway System, Annual Traffic Volume Report 2025", "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
-                 src("Alaska Marine Highway System, reports", "https://dot.alaska.gov/amhs/reports.shtml")],
-        tile=tile(value=fnum(a_p[-1] / 1000, 0, suffix="K") if a_p else "—", change=f"{fnum(pct(a_p[-1], a_p[-2]), 1, suffix='%', sign=True)} y/y" if len(a_p) > 1 else "",
-                  unit=f"ferry passengers, {a_y[-1] if a_y else ''}")))
+    P.append(amhs_page(G, tile))
 
     P.append(dict(slug="barge", group=G, title="Barge volumes", row="Physical volumes", status="planned",
         lead="Barges supply most coastal and river communities: fuel, groceries, building materials and vehicles for towns off the road system, much of it in a short summer season on the Yukon, Kuskokwim and western coast.",

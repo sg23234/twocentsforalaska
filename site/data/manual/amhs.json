@@ -127,5 +127,144 @@
   }
  },
  "ports_served": 33,
- "ports_with_traffic_2025": 32
+ "ports_with_traffic_2025": 32,
+ "departures": {
+  "_about": "Port departures (vessel departures from each port), calendar years, summed from the Southeast and Southwest Port Departures tables in the Annual Traffic Volume Reports (2018, 2020, 2022, 2024 and 2025 editions).",
+  "years": [
+   "2009",
+   "2010",
+   "2011",
+   "2012",
+   "2013",
+   "2014",
+   "2015",
+   "2016",
+   "2017",
+   "2018",
+   "2019",
+   "2020",
+   "2021",
+   "2022",
+   "2023",
+   "2024",
+   "2025"
+  ],
+  "southeast": [
+   5000,
+   4918,
+   5290,
+   5225,
+   5260,
+   4903,
+   4519,
+   4235,
+   4305,
+   3964,
+   3718,
+   1945,
+   2636,
+   2740,
+   2911,
+   3233,
+   3094
+  ],
+  "southwest": [
+   2020,
+   1762,
+   2030,
+   1847,
+   1434,
+   1910,
+   1732,
+   1690,
+   1454,
+   1560,
+   1304,
+   406,
+   1065,
+   1174,
+   1448,
+   1344,
+   1319
+  ]
+ },
+ "corridors": {
+  "_about": "2025 traffic by corridor, built from the ATVR 2025 vessel tables (each vessel's TOTAL row) and link-volume trips. The Southwest region splits into Prince William Sound (Aurora; matches the sum of embarking passengers at Whittier, Valdez, Cordova, Tatitlek and Chenega Bay) and Southwest/Aleutians (Tustumena). Sailings are link-volume trips; they total 3,089 in Southeast and 1,323 in Southwest, vs. 3,094 and 1,319 port departures.",
+  "year": "2025",
+  "rows": [
+   {
+    "name": "Southeast mainline",
+    "vessels": "Columbia, Kennicott",
+    "passengers": 33881,
+    "vehicles": 15882,
+    "sailings": 642
+   },
+   {
+    "name": "Southeast day boats and shuttles",
+    "vessels": "Hubbard, Lituya, LeConte, contract vessel",
+    "passengers": 105438,
+    "vehicles": 31440,
+    "sailings": 2447
+   },
+   {
+    "name": "Prince William Sound",
+    "vessels": "Aurora",
+    "passengers": 24573,
+    "vehicles": 9928,
+    "sailings": 557
+   },
+   {
+    "name": "Southwest and Aleutians",
+    "vessels": "Tustumena",
+    "passengers": 20757,
+    "vehicles": 8601,
+    "sailings": 766
+   }
+  ]
+ },
+ "capital": [
+  {
+   "project": "Tustumena replacement vessel",
+   "status": "Under contract. Thoma-Sea Marine Constructors (Houma, La.) was awarded the $350 million build on Oct. 1, 2026 after clearing the FTA Buy America audit; now in detailed design.",
+   "next": "Delivery due Jan. 31, 2029. The 330-ft hybrid ferry carries 250 passengers and 58 vehicles (90 and 24 more than the 1964 Tustumena), which retires in 2029.",
+   "as_of": "2026-10-02",
+   "source": "https://www.marinelog.com/passenger/ferries/thoma-sea-awarded-350m-contract-to-build-amhs-tustamena-replacement-ferry/",
+   "source_name": "Marine Log, Thoma-Sea awarded $350M contract to build Tustumena replacement (Oct 2026)"
+  },
+  {
+   "project": "Tazlina crew quarters",
+   "status": "Out of service at Vigor, Ketchikan. Federally funded installation contract went to bid: 24 berths in 16 staterooms; bids were due Sept. 15, 2026.",
+   "next": "Contract award, then installation; AMHS expects completion in 2027. Quarters let the day boat run routes longer than 12 hours.",
+   "as_of": "2026-09-15",
+   "source": "https://aws.state.ak.us/OnlinePublicNotices/Notices/View.aspx?id=224632",
+   "source_name": "Alaska Online Public Notices, ITB AK-2026-101-00: M/V Tazlina Crew Quarters Installation"
+  },
+  {
+   "project": "Kennicott repower",
+   "status": "Done. The $27 million generator replacement at Everett Ship Repair kept the vessel out for 10 months of 2025; back in service early 2026.",
+   "next": "—",
+   "as_of": "2026-01",
+   "source": "https://www.workboat.com/kennicott-returns-to-alaska-marine-highway-service-following-generator-repower",
+   "source_name": "WorkBoat, Kennicott returns to service following generator repower"
+  },
+  {
+   "project": "Matanuska",
+   "status": "Removed from revenue service after no sailings in 2023 or 2024; laid up in Ketchikan and used for employee housing.",
+   "next": "No replacement or disposal decision published.",
+   "as_of": "2025",
+   "source": "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf",
+   "source_name": "AMHS Annual Traffic Volume Report 2025"
+  }
+ ],
+ "fleet_built": {
+  "Matanuska": 1963,
+  "Tustumena": 1964,
+  "LeConte": 1974,
+  "Columbia": 1974,
+  "Aurora": 1977,
+  "Kennicott": 1998,
+  "Lituya": 2004,
+  "Tazlina": 2019,
+  "Hubbard": 2019
+ }
 }
