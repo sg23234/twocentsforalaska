@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-02T04:17Z",
+ "checked": "2026-12-02T04:40Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -15,7 +15,7 @@
    "name": "LeConte",
    "status": "In Service",
    "kind": "service",
-   "note": "Currently providing services to the communities of Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake Skagway, and Haines.",
+   "note": "Serves Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake Skagway, and Haines.",
    "disrupted": true
   },
   {
@@ -29,7 +29,7 @@
    "name": "Tustumena",
    "status": "In Service",
    "kind": "service",
-   "note": "Currently providing services to the communities of Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
+   "note": "Serves Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
    "disrupted": true
   },
   {
@@ -43,28 +43,28 @@
    "name": "Aurora",
    "status": "In Service",
    "kind": "service",
-   "note": "Currently providing service to the communities of Whittier, Cordova, Valdez, Tatitlek and Chenega Bay in Prince William Sound. MV Aurora is in her annual overhaul at JAG Shipyard in Seward AK for the period of October 15, 2024 through December 2024. Performing permanent repairs to various systems as per regulatory requirements. Extensive preservation work throughout the vessel's internal structures and exterior superstructure. Required annual inspections, surveys, testing, and calibration of life-saving, fire-fighting, communications, power, control, and navigation systems. Repair, replace, refurbish, clean, and renew various areas, items, components, and systems as needed.",
+   "note": "Serves Whittier, Cordova, Valdez, Tatitlek and Chenega Bay in Prince William Sound. MV Aurora is in her annual overhaul at JAG Shipyard in Seward AK for the period of October 15, 2024 through December 2024. Performing permanent repairs to various systems as per regulatory requirements. Extensive preservation work throughout the vessel's internal structures and exterior superstructure. Required annual inspections, surveys, testing, and calibration of life-saving, fire-fighting, communications, power, control, and navigation systems. Repair, replace, refurbish, clean, and renew various areas, items, components, and systems as needed.",
    "disrupted": false
   },
   {
    "name": "Tazlina",
    "status": "Out of Service",
    "kind": "out",
-   "note": "Currently providing service to northern panhandle communities including Angoon, Gustavus, Hoonah, Juneau, Haines, and Skagway.",
+   "note": "Vessel is currently dockside at Vigor in Ketchikan. Out of service for addition of crew quarters.",
    "disrupted": false
   },
   {
    "name": "Hubbard",
    "status": "In Service",
    "kind": "service",
-   "note": "Currently providing service to the communities of Northern Panhandle including Juneau, Haines, Skagway, Hoonah, Gustavus, Angoon, Tenakee and Kake",
+   "note": "Serves Northern Panhandle including Juneau, Haines, Skagway, Hoonah, Gustavus, Angoon, Tenakee and Kake",
    "disrupted": false
   },
   {
    "name": "Columbia",
    "status": "In Service",
    "kind": "service",
-   "note": "Currently providing service from Bellingham to the communities of Ketchikan, Wrangell, Petersburg, Sitka, Juneau, Haines and Skagway.",
+   "note": "Runs from Bellingham to the communities of Ketchikan, Wrangell, Petersburg, Sitka, Juneau, Haines and Skagway.",
    "disrupted": false
   },
   {
@@ -83,6 +83,7 @@
     "Tustumena"
    ],
    "resumes": null,
+   "through": "2026-12-06",
    "active": true
   },
   {
@@ -92,6 +93,7 @@
     "LeConte"
    ],
    "resumes": "2026-12-03",
+   "through": "2026-12-06",
    "active": true
   },
   {
@@ -101,6 +103,7 @@
     "LeConte"
    ],
    "resumes": null,
+   "through": "2026-12-02",
    "active": true
   },
   {
@@ -110,6 +113,7 @@
     "LeConte"
    ],
    "resumes": null,
+   "through": "2026-12-20",
    "active": false
   },
   {
@@ -117,7 +121,8 @@
    "text": "Unavailable Route Bookings: Due to required generator upgrades to meet the emission standards for marine vessels, AMHS cross-gulf and Prince Rupert sailings are not available for booking the 2025 schedule. This will be a temporary measure while our certified ocean class vessel is in the shipyard undergoing these required upgrades.",
    "vessels": [],
    "resumes": null,
-   "active": true
+   "through": null,
+   "active": false
   }
  ],
  "series": {
@@ -155,6 +160,18 @@
    ],
    "values": [
     10
+   ]
+  },
+  "active_fleet": {
+   "label": "Vessels not laid up (in service, in the shipyard or out of service)",
+   "units": "vessels",
+   "freq": "daily",
+   "kind": "level",
+   "dates": [
+    "2026-12-01"
+   ],
+   "values": [
+    8
    ]
   }
  }
