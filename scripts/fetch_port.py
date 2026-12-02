@@ -284,8 +284,7 @@ def main():
                         break
                     note(u, txt)
                 except Exception as e:
-                    if not (isinstance(e, urllib.error.HTTPError) and e.code == 404):
-                        debug.append(f"PVR Q{q} {y}: {type(e).__name__}: {e}")
+                    debug.append(f"PVR Q{q} {y}: {type(e).__name__}: {e}")
                     continue
             if any(x["source"].startswith("Municipality") for x in ytds):
                 break
@@ -306,8 +305,8 @@ def main():
         print(f"  port YTD: through {best['as_of']} ({best['source']}), total {best['total'][-1]:,.0f} vs {best['total'][-2]:,.0f} a year earlier")
     else:
         problems.append("year-to-date: no commission packet or PVR table could be read")
-        for d in debug[:4]:
-            print(f"::warning::port debug {d[:900]}")
+    for d in debug[:4]:
+        print(f"::notice::port couldn't read: {d[:900]}")
 
     data["labels"] = LABELS
     data["checked"] = date.today().isoformat()
