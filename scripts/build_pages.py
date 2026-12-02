@@ -341,6 +341,142 @@ def qcew_stats():
 
 # ---------------------------------------------------------------- pages
 
+RENT_CHART_AREAS = ["anchorage", "fairbanks", "mat-su", "kenai-peninsula"]  # four lines max (chart palette)
+
+
+def rent_page(G, m_hou, tile):
+    """Median rent page. Uses data/rent.json (scripts/fetch_rent.py, the full DOLWD survey
+    since 2010) when present; otherwise the hand-kept two-year table in manual/housing.json."""
+    rd = load("rent")
+    live = bool(rd.get("detail"))
+    if live:
+        yr = rd["latest_year"]
+        py = yr - 1
+        det = rd["detail"]
+        cur, prev = det.get(str(yr), {}), det.get(str(py), {})
+
+        def cell(d, area, unit, br):
+            v = ((d.get(area) or {}).get(unit) or {}).get(br)
+            return v or [None, None, None]
+        rows = []
+        for a in rd["areas"]:
+            c2, p2 = cell(cur, a["name"], "Apartment", "2"), cell(prev, a["name"], "Apartment", "2")
+            rows.append((a["short"], c2[0], p2[0], c2[1], p2[1], a["slug"]))
+        source = rd.get("source", "Alaska Rental Market Survey")
+    else:
+        rents = m_hou.get("rents", {})
+        yr, py = 2026, 2025
+        short = {"Matanuska-Susitna": "Mat-Su", "Fairbanks North Star": "Fairbanks", "Ketchikan Gateway": "Ketchikan", "Kodiak Island": "Kodiak"}
+        rows = [(short.get(r[0], r[0]), r[1], r[2], r[3] if len(r) > 3 else None, r[4] if len(r) > 4 else None, "") for r in rents.get("rows", [])]
+        source = rents.get("source", "AK DOLWD rental market survey")
+    rows.sort(key=lambda r: -(r[1] or 0))
+    pct = lambda now, was: (now / was - 1) * 100 if now and was else None
+    by = {r[0]: r for r in rows}
+    anc, ms = by.get("Anchorage"), by.get("Mat-Su")
+    ranked = sorted([r for r in rows if pct(r[1], r[2]) is not None], key=lambda r: -pct(r[1], r[2]))
+
+    # ---- what changed: worked out from the numbers, so it rewrites itself each March
+    callout = ""
+    if ranked:
+        chs = sorted(pct(r[1], r[2]) for r in ranked)
+        med = chs[len(chs) // 2] if len(chs) % 2 else (chs[len(chs) // 2 - 1] + chs[len(chs) // 2]) / 2
+        lead_rows = [r for r in ranked if pct(r[1], r[2]) >= max(5, 2 * med)][:3] or ranked[:1]
+        names = [r[0] for r in lead_rows]
+        andjoin = lambda xs: xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+        joined = andjoin(names)
+        paras = [f"Two-bedroom apartment rents rose fastest in "
+                 + andjoin([f"{r[0]} ({fnum(pct(r[1], r[2]), 1, suffix='%', sign=True)}, to {fnum(r[1], prefix='$')})" for r in lead_rows])
+                 + f". Across all {len(ranked)} survey areas the median change was {fnum(med, 1, suffix='%', sign=True)}"
+                 + ((", the same as Anchorage." if round(pct(anc[1], anc[2]), 1) == round(med, 1) else f"; Anchorage's was {fnum(pct(anc[1], anc[2]), 1, suffix='%', sign=True)}.")
+                    if anc and anc[0] not in names and pct(anc[1], anc[2]) is not None else ".")]
+        vac = [(r[0], r[3], r[4]) for r in lead_rows if r[3] is not None and r[4] is not None]
+        if vac:
+            paras.append("Vacancy for two-bedroom apartments " + andjoin([
+                (f"{'fell' if v < w else 'rose'} from {w:.1f}% to {v:.1f}% in {n}" if v != w else f"held at {v:.1f}% in {n}")
+                for n, v, w in vac]) + f", March {py} to March {yr}.")
+        if live and anc and lead_rows[0][0] != "Anchorage":
+            s_l = rd["series"].get(f"apt2:{lead_rows[0][5]}", {})
+            s_a = rd["series"].get("apt2:anchorage", {})
+            both = sorted(set(s_l.get("dates", [])) & set(s_a.get("dates", [])))
+            if len(both) >= 3:
+                L = dict(zip(s_l["dates"], s_l["values"]))
+                A = dict(zip(s_a["dates"], s_a["values"]))
+                d0 = both[0]
+                gap = {d: A[d] - L[d] for d in both}
+                line = (f"Since {d0[:4]}, {lead_rows[0][0]}'s two-bedroom rent is up {fnum(pct(L[both[-1]], L[d0]), 0, suffix='%')}, "
+                        f"against {fnum(pct(A[both[-1]], A[d0]), 0, suffix='%')} in Anchorage.")
+                g_now = gap[both[-1]]
+                if g_now > 0 and g_now == min(gap.values()):
+                    line += f" It now rents for {fnum(g_now, prefix='$')} a month less than Anchorage, the smallest gap in the survey since {d0[:4]}."
+                elif g_now <= 0:
+                    line += f" It now rents for {fnum(-g_now, prefix='$')} a month more than Anchorage."
+                paras.append(line)
+        callout = section(f"What changed in the {yr} survey", "", text(f"{joined} lead{'s' if len(names) == 1 else ''} the increases", paras))
+
+    # ---- tables
+    t_area = table("Two-bedroom apartments by area", ["Area", f"Rent, {yr}", f"Rent, {py}", "Change", f"Vacancy, {yr}", f"Vacancy, {py}"],
+                   [(r[0], fnum(r[1], prefix="$"), fnum(r[2], prefix="$"), fnum(pct(r[1], r[2]), 1, suffix="%", sign=True),
+                     fnum(r[3], 1, suffix="%"), fnum(r[4], 1, suffix="%")) for r in rows],
+                   f"Median adjusted rent and March vacancy rate. Source: {source}. Next survey: March {yr + 1}.", right=(1, 2, 3, 4, 5))
+    size_blocks, small = [], False
+    if live:
+        def sized(unit, brs, lab):
+            nonlocal small
+            out = []
+            for a in rd["areas"]:
+                cells = []
+                for b in brs:
+                    v = cell(cur, a["name"], unit, b)
+                    if v[0] is None:
+                        cells.append("—")
+                    else:
+                        thin = v[2] is not None and v[2] < 10
+                        small = small or thin
+                        cells.append(fnum(v[0], prefix="$") + ("*" if thin else ""))
+                if any(c != "—" for c in cells):
+                    out.append((a["short"], *cells))
+            return table(lab, ["Area"] + [("Studio" if b == "0" else f"{b} BR") for b in brs], out,
+                         f"Median adjusted rent, March {yr}." + (" * Fewer than 10 units surveyed." if small else ""), right=tuple(range(1, len(brs) + 1)))
+        size_blocks = [sized("Apartment", ["0", "1", "2", "3", "4"], "Apartments"),
+                       sized("Single-Family", ["1", "2", "3", "4"], "Single-family homes")]
+
+    hist = []
+    if live:
+        have = [a for a in rd["areas"] if a["slug"] in RENT_CHART_AREAS and f"apt2:{a['slug']}" in rd["series"]]
+        have.sort(key=lambda a: RENT_CHART_AREAS.index(a["slug"]))
+        if have:
+            hist = [chart("Two-bedroom apartment rent", "line",
+                          [{"file": "rent", "id": f"apt2:{a['slug']}", "label": a["short"]} for a in have],
+                          f"Median adjusted rent, March of each year. Every area is in the table above. Source: {source}.", prefix="$", zero=False),
+                    chart("Two-bedroom apartment vacancy", "line",
+                          [{"file": "rent", "id": f"vac2:{a['slug']}", "label": a["short"]} for a in have],
+                          "Share of surveyed two-bedroom apartments empty in March.", dec=1, suffix="%")]
+
+    first = rd.get("first_year", 2010)
+    oth = [r for r in ranked if r[0] not in ("Anchorage", "Mat-Su")]
+    return dict(slug="rent", group=G, title="Median rent", row="Local cost of living", status="live" if live else "partial",
+        lead="What apartments and houses rent for across Alaska, with utilities included, from the state's rental market survey taken every March, plus the monthly rent index for urban Alaska.",
+        stats=[stat("Anchorage 2-bedroom", f"Median adjusted rent · Mar {yr}", value=fnum(anc[1] if anc else None, prefix="$")),
+               stat("Mat-Su 2-bedroom", f"Change from a year earlier: {fnum(pct(ms[1], ms[2]) if ms else None, 1, suffix='%', sign=True)}", value=fnum(ms[1] if ms else None, prefix="$")),
+               *([stat(f"{oth[0][0]} 2-bedroom", f"Largest rise among the other areas: {fnum(pct(oth[0][1], oth[0][2]), 1, suffix='%', sign=True)}", value=fnum(oth[0][1], prefix="$"))] if oth else []),
+               stat("Rent index, 12-month change", "Urban Alaska CPI, rent of primary residence · {date}", {"file": "cost-of-living", "series": "CUURS49GSEHA", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})],
+        body=[callout,
+              section("Rent by area", f"Two-bedroom apartments, March {yr}, highest rent first.", t_area),
+              section(f"Rent over time", f"Two-bedroom apartments in four areas since {first}.", *hist) if hist else "",
+              section("Rent by size", f"Median adjusted rent by number of bedrooms, March {yr}.", *size_blocks) if size_blocks else "",
+              section("Rent inflation", "Urban Alaska rent index, change from a year earlier.",
+                      chart("Rent of primary residence, change from a year earlier", "line", [{"file": "cost-of-living", "id": "CUURS49GSEHA", "label": "Urban Alaska", "transform": "yoy_pct"}],
+                            "Latest: {date}. Source: BLS CPI.", dec=1, suffix="%", zero=False, **{"from": "2018-01-01"}))],
+        notes=["Adjusted rent adds the cost of any utilities not included in the lease, so units that include them and units that don't can be compared.",
+               "Vacancy is the share of surveyed units of that type that were empty at the time of the March survey.",
+               "The survey covers selected areas only. Medians for small areas and less common unit sizes rest on few units and can jump from year to year.",
+               "October 2025 rent index prices were not collected during the federal shutdown, so the 12-month change falls back to the latest month with a comparison."],
+        sources=[src("Alaska DOLWD, Alaska Rental Market Survey results, 2010 on", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html"),
+                 src("Alaska DOLWD, survey results as CSV", "https://live.laborstats.alaska.gov/housing/csv/1/rentnumbedrms.csv"),
+                 src("BLS, CPI rent of primary residence, Urban Alaska", "https://data.bls.gov/timeseries/CUURS49GSEHA")],
+        tile=tile(value=fnum(anc[1] if anc else None, prefix="$"), change=f"Mar {yr}", unit="Anchorage 2BR"))
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -1139,23 +1275,7 @@ def pages():
                  src("Alaska DOLWD, CPI tables", "https://live.laborstats.alaska.gov/cpi/table")],
         tile=tile({"file": "cost-of-living", "series": "CUURS49GSA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "cost-of-living", "series": "CUUR0000SA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="12 months")))
 
-    rents = m_hou.get("rents", {})
-    rrows = rents.get("rows", [])
-    P.append(dict(slug="rent", group=G, title="Median rent", row="Local cost of living", status="partial",
-        lead="What a two-bedroom apartment rents for across Alaska, with utilities included, from the state's annual rental market survey, plus the monthly rent index for urban Alaska.",
-        stats=[stat("Anchorage 2-bedroom", f"Median adjusted rent · {rents.get('as_of', '')}", value=fnum(next((r[1] for r in rrows if r[0] == "Anchorage"), None), prefix="$")),
-               stat("Mat-Su 2-bedroom", f"Change from a year earlier: {fnum(next(((r[1] / r[2] - 1) * 100 for r in rrows if r[0] == 'Matanuska-Susitna'), None), 1, suffix='%', sign=True)}", value=fnum(next((r[1] for r in rrows if r[0] == "Matanuska-Susitna"), None), prefix="$")),
-               stat("Rent index, 12-month change", "Urban Alaska CPI, rent of primary residence · {date}", {"file": "cost-of-living", "series": "CUURS49GSEHA", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})],
-        body=[section("Rent by area", f"Median adjusted rent for a two-bedroom apartment, {rents.get('as_of', '')}.",
-                      table("Two-bedroom rent by area", ["Area", "Rent, 2026", "Rent, 2025", "Change", "Vacancy"],
-                            [(r[0], fnum(r[1], prefix="$"), fnum(r[2], prefix="$"), fnum((r[1] / r[2] - 1) * 100, 1, suffix="%", sign=True), fnum(r[3], 1, suffix="%")) for r in rrows],
-                            f"Source: {rents.get('source', '')}. Next: {rents.get('next_update', '')}.", right=(1, 2, 3, 4)) if rrows else ""),
-              section("Rent inflation", "Urban Alaska rent index, change from a year earlier.",
-                      chart("Rent of primary residence, change from a year earlier", "line", [{"file": "cost-of-living", "id": "CUURS49GSEHA", "label": "Urban Alaska", "transform": "yoy_pct"}],
-                            "Latest: {date}. Source: BLS CPI.", dec=1, suffix="%", zero=False, **{"from": "2018-01-01"}))],
-        notes=["Adjusted rent includes utilities so units that include them and units that don't can be compared."],
-        sources=[src("Alaska DOLWD, rental market survey", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html")],
-        tile=tile(value=fnum(next((r[1] for r in rrows if r[0] == "Anchorage"), None), prefix="$"), change=rents.get("as_of", ""), unit="Anchorage 2BR")))
+    P.append(rent_page(G, m_hou, tile))
 
     anc = m_hou.get("anchorage", {})
     P.append(dict(slug="home-prices", group=G, title="Home prices", row="Local cost of living", status="live",

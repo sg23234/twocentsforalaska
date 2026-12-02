@@ -38,7 +38,7 @@
   "vacancy_target_pct": 5
  },
  "rents": {
-  "label": "Median adjusted rent for a two-bedroom apartment (utilities included), March survey",
+  "label": "Median adjusted rent and March vacancy rate for 2-bedroom apartments (utilities included)",
   "source": "AK DOLWD rental market survey",
   "as_of": "Mar 2026",
   "next_update": "Mar 2027 survey",
@@ -46,74 +46,86 @@
    "area",
    "rent_2026",
    "rent_2025",
-   "vacancy_2026_pct"
+   "vacancy_2026_pct",
+   "vacancy_2025_pct"
   ],
   "rows": [
    [
     "Bethel",
     2030,
     2075,
-    8.0
+    10.2,
+    8.7
    ],
    [
     "Kodiak Island",
     1728,
     1713,
-    7.8
+    9.7,
+    4.5
    ],
    [
     "Anchorage",
     1720,
     1680,
-    4.9
+    4.5,
+    5.7
    ],
    [
     "Fairbanks North Star",
     1710,
     1676,
-    10.1
+    12.1,
+    16.7
    ],
    [
     "Juneau",
     1708,
     1661,
-    4.1
+    5.1,
+    1.8
    ],
    [
     "Ketchikan Gateway",
     1671,
     1600,
-    8.4
+    9.7,
+    6.3
    ],
    [
     "Sitka",
     1579,
     1564,
-    5.8
+    7.1,
+    3.6
    ],
    [
     "Matanuska-Susitna",
     1567,
     1389,
-    3.5
+    1.8,
+    3.1
    ],
    [
     "Valdez-Cordova",
     1393,
     1375,
-    4.2
+    4.3,
+    3.6
    ],
    [
     "Kenai Peninsula",
     1336,
     1203,
-    5.8
+    3.8,
+    5.4
    ],
    [
     "Wrangell-Petersburg",
     1288,
     1235,
-    1.1
+    1.2,
+    3.4
    ]
   ]
  }

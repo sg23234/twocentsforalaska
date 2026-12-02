@@ -24,6 +24,9 @@ scripts/
 .github/workflows/
   refresh-data.yml           ← runs both scripts on the 2nd and 16th, and whenever scripts,
                                manual data or pages change; commits the results
+  refresh-daily.yml          ← every morning: Cook Inlet gas storage and production (AOGCC)
+                               and Anchorage degree days for the Railbelt natural gas page
+  refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges
 ```
 
 The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare sees the push → site redeploys.**
@@ -34,7 +37,8 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 |---|---|---|
 | GDP | BEA via FRED, all charts | — |
 | Cost of living | Urban Alaska CPI by category (BLS API) | Annual inflation (official annual averages) |
-| Housing | Building permits, mortgage rate (FRED) | Anchorage prices and vacancy, rents by area |
+| Housing | Building permits, mortgage rate (FRED) | Anchorage prices and vacancy |
+| Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
 | Business formation | Business applications (Census via FRED) | Jobs at openings and closings (BLS BED) |
 | Firm entry rate | Census Business Dynamics Statistics CSV tables, 1978 on, Alaska vs. U.S. and by industry (`data/firm-dynamics.json`) | — |
 | Population | Census population since 1970 (FRED) | Components of change, boroughs |
@@ -109,7 +113,7 @@ The Current account page is an estimate built line by line from `site/data/manua
 
 `scripts/fetch_freight.py` reads each carrier's published rates and fuel surcharges and saves every value it sees, with the date it took effect, to `site/data/freight-observations.json`. That log is never overwritten, so the index can always be rebuilt and checked. From the log it builds `site/data/freight.json`: the monthly index (base month = 100), its gateway and last-mile parts, a Lower 48 benchmark from BLS producer price indexes, fuel-surcharge history and hub air rates.
 
-- Runs weekly (Mondays, with the gas and weather job) and in the twice-monthly refresh. Needs `pypdf`, which the workflows install.
+- Runs weekly (Mondays) and in the twice-monthly refresh. Needs `pypdf`, which the workflows install.
 - **When TOTE announces a rate increase** (usually October, effective early November) or the Port of Alaska sets next year's surcharge, add a row to `site/data/manual/freight.json`. The collector picks up TOTE's new tariff on its own; the manual rows carry rates back in time.
 - **Past rates:** Actions → *Freight backfill* → Run workflow reads archived copies of the Northern Air Cargo and Everts rate pages from the Wayback Machine. It's slow (20–40 minutes) and only adds what's missing, so run it rarely.
 - To rebuild the index from the log without fetching (after changing weights, say): `python3 scripts/fetch_freight.py --rebuild`.
