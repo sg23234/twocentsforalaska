@@ -28,7 +28,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "site" / "data" / "port.json"
-UA = {"User-Agent": "twocentsforalaska.org data refresh (github.com/sg23234/twocentsforalaska)"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; twocentsforalaska.org data refresh; +https://twocentsforalaska.org)",
+      "Accept": "text/html,application/pdf,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"}
 SUMMARY = "https://www.portofalaska.com/business/ten-year-tonnage-summary/"
 MEETINGS = "https://www.portofalaska.com/about-us/port-commission/commission-meeting-minutes/"
 PVR = "https://www.muni.org/Departments/Mayor/Documents/PVRs/{y}%20PVRs/{y}%20Q{q}%20PVRs/{y}%20{q}Q%20PVR%20Port%20for%20Web.pdf"
@@ -155,9 +156,10 @@ def rows_in(section, n):
 def parse_ytd(text):
     """Five-year year-to-date table from a commission packet or a PVR. Returns dict or None."""
     t = text.replace(" ", " ")
-    m = re.search(r"Annual Comparison\s*@\s*(\d{1,2})/(\d{1,2})/(\d{4})", t, re.I)
+    m = re.search(r"Annual Comparison\s*@\s*(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b", t, re.I)
     if m:
-        as_of = date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
+        yy = int(m.group(3))
+        as_of = date(yy + 2000 if yy < 100 else yy, int(m.group(1)), int(m.group(2)))
         start, order = m.start(), "desc"
     else:
         m = re.search(r"Tonnage[^\n]{0,80}\n?[^\n]{0,40}?(" + "|".join(MONTHS) + r")\s+(\d{4})\s*[-–]\s*(\d{4})", t, re.I)
