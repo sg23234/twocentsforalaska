@@ -973,8 +973,8 @@ def pages():
     a_y, a_p, a_v = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
     ar = am.get("regions", {})
     se, sw = ar.get("southeast", {}), ar.get("southwest", {})
-    P.append(dict(slug="barge-amhs", group=G, title="Barge & AMHS volumes", row="Physical volumes", status="static",
-        lead="Barges supply most coastal and river communities, and the Alaska Marine Highway System carries people and vehicles between Southeast, Southcentral and Southwest Alaska. Together they are the freight and transit backbone for places off the road system.",
+    P.append(dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="static",
+        lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
         stats=[stat("Ferry passengers, " + (a_y[-1] if a_y else ""), f"{fnum(pct(a_p[-1], a_p[-2]) if len(a_p) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(a_p[-1] if a_p else None)),
                stat("Vehicles carried, " + (a_y[-1] if a_y else ""), f"{fnum(pct(a_v[-1], a_v[-2]) if len(a_v) > 1 else None, 1, suffix='%', sign=True)} from a year earlier", value=fnum(a_v[-1] if a_v else None)),
                stat("Passengers vs. 2019", "Last year before the pandemic", value=fnum(pct(a_p[-1], a_p[a_y.index("2019")]) if "2019" in a_y else None, 0, suffix="%", sign=True)),
@@ -991,12 +991,19 @@ def pages():
                           "No cross-Gulf trips ran in 2024 or 2025 because of crew shortages and vessel availability.",
                           "The Matanuska had no sailings in 2023 and 2024.",
                           "The Kennicott was out of service for 10 months in 2025 for new generators."])),
-              plan(["Barge freight to coastal and river communities. Carriers don't publish volumes, and Army Corps harbor counts for recent years aren't loaded yet."], title="Still to add")],
+              plan(["Monthly traffic and on-time performance, if AMHS publishes them.",
+                    "State operating budget and farebox recovery (fare revenue as a share of operating cost)."], title="Still to add")],
         notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels."],
         sources=[src("Alaska Marine Highway System, Annual Traffic Volume Report 2025", "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
                  src("Alaska Marine Highway System, reports", "https://dot.alaska.gov/amhs/reports.shtml")],
         tile=tile(value=fnum(a_p[-1] / 1000, 0, suffix="K") if a_p else "—", change=f"{fnum(pct(a_p[-1], a_p[-2]), 1, suffix='%', sign=True)} y/y" if len(a_p) > 1 else "",
                   unit=f"ferry passengers, {a_y[-1] if a_y else ''}")))
+
+    P.append(dict(slug="barge", group=G, title="Barge volumes", row="Physical volumes", status="planned",
+        lead="Barges supply most coastal and river communities: fuel, groceries, building materials and vehicles for towns off the road system, much of it in a short summer season on the Yukon, Kuskokwim and western coast.",
+        body=[plan(["Barge freight to coastal and river communities. Carriers don't publish volumes, and Army Corps harbor counts for recent years aren't loaded yet."])],
+        sources=[src("U.S. Army Corps of Engineers, Waterborne Commerce Statistics", "https://www.iwr.usace.army.mil/About/Technical-Centers/WCSC-Waterborne-Commerce-Statistics-Center/")],
+        tile=tile(unit="tons to coastal and river towns")))
 
     P.append(oil_page(G, tile))
     P.append(disruption_page(G, tile))
