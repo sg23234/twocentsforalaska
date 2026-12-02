@@ -42,6 +42,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
 | Business formation | Business applications (Census via FRED) | Jobs at openings and closings (BLS BED) |
 | Firm entry rate | Census Business Dynamics Statistics CSV tables, 1978 on, Alaska vs. U.S. and by industry (`data/firm-dynamics.json`) | — |
+| New business licenses | — | New, renewed and active Alaska business licenses by state fiscal year since FY2013, and lines of business (DCCED annual reports, `manual/business-licenses.json`; add a year each fall) |
 | Population | Census population since 1970 (FRED) | Components of change, boroughs |
 | Productivity | BLS state productivity, output, hours (FRED) | — (comparison tables are in the page) |
 | Key sectors | Payroll jobs by industry (Alaska DOLWD) | Visitors, air cargo |

@@ -71,6 +71,8 @@ def latest_yoy(s, back=6):
 def period(d, freq):
     if freq == "annual":
         return d[:4]
+    if freq == "fiscal":  # Alaska state fiscal year, dated by the June it ends
+        return f"FY{d[:4]}"
     if freq == "quarterly":
         return f"Q{(int(d[5:7]) - 1) // 3 + 1} {d[:4]}"
     if freq in ("weekly", "daily"):
@@ -362,6 +364,23 @@ def firm_entry():
                 value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
 
 
+def business_licenses():
+    a = load("manual/business-licenses").get("annual") or {}
+    fy, new = a.get("fy") or [], a.get("new") or []
+    if len(new) < 2:
+        return None
+    v, p = new[-1], new[-2]
+    g = pct(v, p)
+    pre = [x for f, x in zip(fy, new) if f in ("FY2017", "FY2018", "FY2019")]
+    vs_pre = ""
+    if pre:
+        gp = pct(v, sum(pre) / len(pre))
+        vs_pre = f" That is {n(abs(gp), 0)}% {'above' if gp > 0 else 'below'} the FY2017–FY2019 average, before the pandemic fee waiver."
+    means = f"Alaska issued {n(v)} new business licenses in {fy[-1]}, {word(g, 'up', 'down')} {n(abs(g), 1)}% from {fy[-2]}.{vs_pre}"
+    return dict(key="licenses", slug="business-licenses", title="New business licenses", date=f"{fy[-1][2:]}-06-30", freq="fiscal",
+                value=n(v), change=f"{n(g, 1, sign=True, suffix='%')} vs {fy[-2]}", means=means)
+
+
 def firm_exit():
     s, us, en = ser("firm-dynamics", "FIRM_EXIT_RATE-AK"), ser("firm-dynamics", "FIRM_EXIT_RATE-US"), ser("firm-dynamics", "FIRM_ENTRY_RATE-AK")
     if not s:
@@ -469,13 +488,13 @@ def openings():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
-         home_prices, permits, gdp, air_freight_price, firm_entry, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings]
+         home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "bizapps": "business-formation", "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "airprice": "air-cargo", "prod": "productivity",
-           "entry": "firm-dynamics", "pop": "population", "postings": "job-postings",
+           "entry": "firm-dynamics", "licenses": "manual/business-licenses", "pop": "population", "postings": "job-postings",
            "netmig": "migration", "qcew": "qcew", "openings": "job-openings"}
 
 

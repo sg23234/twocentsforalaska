@@ -967,8 +967,8 @@ def pages():
         ["key-sectors", "business-formation", "cost-of-living", "housing", "labor", "population", "gdp", "energy", "electricity-utilities"])
     m_en, m_ks, m_bf, m_col, m_hou, m_pop = (manual(x) for x in ["energy", "key-sectors", "business-formation", "cost-of-living", "housing", "population"])
 
-    def tile(main=None, chg=None, value=None, change="", unit=""):
-        return {"main": main, "chg": chg, "value": value, "change": change, "unit": unit}
+    def tile(main=None, chg=None, value=None, change="", unit="", date=""):
+        return {"main": main, "chg": chg, "value": value, "change": change, "unit": unit, "date": date}
 
     # ======================= INPUT COSTS =======================
     G = "Micro · Input costs"
@@ -1393,6 +1393,57 @@ def pages():
                  src("BLS, Business Employment Dynamics", "https://www.bls.gov/bdm/")],
         tile=tile(E_AK, {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_ENTRY_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms") if ly else
              tile(value=fnum(op_[-1]) if op_ else None, change=f"jobs, {q[-1]}" if q else "", unit="jobs gained at openings")))
+
+    # ---- New business licenses: Alaska DCCED annual reports (data/manual/business-licenses.json)
+    m_bl = manual("business-licenses")
+    bla = m_bl.get("annual", {})
+    bl_fy, bl_new, bl_ren, bl_act = bla.get("fy", []), bla.get("new", []), bla.get("renewed", []), bla.get("active", [])
+    waive = set(m_bl.get("fee_waiver_years", []))
+    if bl_fy and bl_new:
+        b_fy, b_v = bl_fy[-1], bl_new[-1]
+        b_prev = bl_new[-2] if len(bl_new) > 1 else None
+        b_chg = (b_v / b_prev - 1) * 100 if b_prev else None
+        pre = [v for f, v in zip(bl_fy, bl_new) if f in ("FY2017", "FY2018", "FY2019")]
+        pre_avg = sum(pre) / len(pre) if pre else None
+        b_share = b_v / bl_act[-1] * 100 if bl_act and bl_act[-1] else None
+        fy_span = f"July {int(b_fy[2:]) - 1}–June {b_fy[2:]}"
+    else:
+        b_fy = b_v = b_prev = b_chg = pre_avg = b_share = None
+        fy_span = ""
+    lob = m_bl.get("lines_of_business", {})
+    P.append(dict(slug="business-licenses", group=G, title="New business licenses", row="Business dynamism", status="static",
+        lead="Alaska requires a state business license for almost any business activity in the state, from a sole proprietor to a national chain. New licenses are an Alaska-only count of people and companies setting up to do business here. They're broader and much more current than the firm entry rate, which counts only businesses with paid employees and runs about two years behind.",
+        stats=[stat(f"New business licenses, {b_fy}", f"State fiscal year, {fy_span}", value=fnum(b_v) if b_v else "—"),
+               stat(f"Change from {bl_fy[-2] if len(bl_fy) > 1 else 'prior year'}", "New licenses", value=fnum(b_chg, 1, suffix="%", sign=True) if b_chg is not None else "—"),
+               stat("vs. FY2017–FY2019 average", "Before the pandemic and the fee waiver", value=fnum((b_v / pre_avg - 1) * 100, 0, suffix="%", sign=True) if pre_avg and b_v else "—"),
+               stat(f"Active business licenses, {b_fy}", "New, renewed and mid-term", value=fnum(bl_act[-1]) if bl_act else "—"),
+               stat("New as a share of active", f"{b_fy}, a rough Alaska entry rate", value=fnum(b_share, 1, suffix="%") if b_share else "—")],
+        body=[section("New licenses by year", "State fiscal years, July to June. The jump in FY2021–FY2023 came while the state waived license fees during COVID-19, so the cleanest comparison for recent years is with FY2017–FY2019.",
+                      vbars("New Alaska business licenses", bl_fy, bl_new,
+                            f"Orange bars: years the state waived license fees for COVID-19. Source: {m_bl.get('source', 'Alaska DCCED')}.",
+                            bar_colors=[ORANGE if f in waive else BLUE for f in bl_fy],
+                            legend_items=[("New licenses", BLUE), ("Fee waiver years", ORANGE)]) if bl_new else "",
+                      table("Business licenses by fiscal year", ["Fiscal year", "New", "Renewed", "Active", "New as % of active"],
+                            [[f, fnum(nw), fnum(rn), fnum(ac), fnum(nw / ac * 100, 1, suffix="%")] for f, nw, rn, ac in reversed(list(zip(bl_fy, bl_new, bl_ren, bl_act)))],
+                            "Licenses run two years, so renewals rise and fall with the renewal cycle. Active = new + renewed + licenses in the middle of their two-year term.", right=(1, 2, 3, 4)) if bl_new else ""),
+              section("What Alaska's licensed businesses do", lob.get("note", ""),
+                      hbar(f"{lob.get('label', 'Lines of business')}, {lob.get('as_of', '')}", [(r[0], r[1]) for r in lob.get("rows", [])],
+                           f"Number of license entries listing each line of business, out of {fnum(lob['total_entries'])} in all." if lob.get("total_entries") else "", lw=300) if lob.get("rows") else ""),
+              text("How this differs from the firm entry rate", [
+                  "A business license is required for business activity in Alaska whether or not the business has an office or employees here. New licenses therefore include sole proprietors and side businesses, out-of-state contractors and companies starting work in Alaska, and existing businesses taking out a license for a new line of work.",
+                  "The firm entry rate counts only businesses in their first year with paid employees, and it's built so that Alaska can be compared with the U.S. New licenses can't be compared with other states, but they're Alaska's own count and they come out within months of the year closing."]),
+              plan(["Monthly counts of new licenses from the DCCED license database, refreshed automatically.",
+                    "New licenses by line of business and by community: Anchorage, Mat-Su, Fairbanks, Kenai, Southeast and rural Alaska.",
+                    "Separating licenses held by Alaska-based businesses from out-of-state ones."])],
+        notes=["Counts are for the state fiscal year, July 1 to June 30. FY2026 is July 2025 to June 2026.",
+               m_bl.get("fee_waiver_note", ""),
+               "A business with several locations or lines of work may hold more than one license, and a license isn't proof the business ever opened.",
+               "Figures are kept by hand in data/manual/business-licenses.json from DCCED's annual business license reports."],
+        sources=[src("Alaska DCCED, Business License Annual Report FY2026", "https://www.commerce.alaska.gov/web/Portals/5/pub/FY26BLAnnualReport.pdf"),
+                 src("Alaska DCCED, Business License Annual Report FY2022 (FY2013–FY2022)", "https://www.commerce.alaska.gov/web/Portals/5/pub/BLannualreport_2022.pdf"),
+                 src("Alaska DCCED, Business Licensing FAQs", "https://commerce.alaska.gov/web/cbpl/BusinessLicensing/BusinessLicensingFAQs"),
+                 src("Alaska DCCED, CBPL search and database download", "https://www.commerce.alaska.gov/cbp/main")],
+        tile=tile(value=fnum(b_v) if b_v else None, change=f"{fnum(b_chg, 1, suffix='%', sign=True)} vs. {bl_fy[-2]}" if b_chg is not None else "", unit="new business licenses", date=b_fy or "")))
 
     # ---- Firm exit rate and net business formation (BDS)
     ak_x, us_x = fser("FIRM_EXIT_RATE-AK"), fser("FIRM_EXIT_RATE-US")
@@ -2029,7 +2080,7 @@ def tile_html(p):
     na = "" if t.get("value") else " na"
     return (f'<a class="tile" href="/{p["slug"]}/"{attr}><span class="lbl">{E(p["title"])}</span>'
             f'<span class="val{na}" data-v>{val}</span><span class="cmp" data-c>{E(t.get("change") or "")}</span>'
-            f'<span class="meta"><span>{E(t.get("unit") or "")}</span><span data-d></span></span></a>')
+            f'<span class="meta"><span>{E(t.get("unit") or "")}</span><span data-d>{E(t.get("date") or "")}</span></span></a>')
 
 
 def micro_html(P):

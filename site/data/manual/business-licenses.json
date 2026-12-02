@@ -1,0 +1,25 @@
+{
+ "_about": "Hand-kept numbers for the New business licenses page. Annual counts come from the DCCED Division of Corporations, Business and Professional Licensing (CBPL) business license annual reports, which use the state fiscal year (July to June). A new report appears each summer or fall after the fiscal year closes: add the new year to the end of each list in 'annual' and replace 'lines_of_business'. Licenses run two years, so 'renewed' swings with the renewal cycle; 'active' is new + renewed + licenses in their non-renewal year.",
+ "source": "Alaska DCCED, CBPL, Business License Annual Reports (FY2022 report for FY2013-FY2016; FY2026 report for FY2017-FY2026)",
+ "fee_waiver_years": ["FY2021", "FY2022", "FY2023"],
+ "fee_waiver_note": "DCCED waived fees for new and renewed business licenses in 2021, 2022 and 2023 because of COVID-19, which pulled in licenses that otherwise might not have been bought.",
+ "annual": {
+  "fy":      ["FY2013", "FY2014", "FY2015", "FY2016", "FY2017", "FY2018", "FY2019", "FY2020", "FY2021", "FY2022", "FY2023", "FY2024", "FY2025", "FY2026"],
+  "new":     [15571, 15708, 15837, 15758, 16335, 16045, 17325, 19162, 26400, 24839, 22623, 17787, 18080, 19594],
+  "renewed": [35269, 26660, 36097, 33265, 36232, 34398, 37311, 35395, 34543, 30587, 33655, 33548, 32985, 39974],
+  "active":  [67074, 68503, 68935, 70263, 73085, 73952, 73468, 78263, 91114, 99554, 99599, 90882, 86828, 91533]
+ },
+ "lines_of_business": {
+  "as_of": "FY2026",
+  "label": "Lines of business on active Alaska business licenses, top five",
+  "total_entries": 117266,
+  "note": "Covers all active licenses, not only new ones. A license can list up to ten lines of business (NAICS codes), so entries outnumber licenses.",
+  "rows": [
+   ["Real estate, rental and leasing", 16697],
+   ["Professional, scientific and technical services", 13126],
+   ["Other services", 10824],
+   ["Retail trade", 10814],
+   ["Construction", 9131]
+  ]
+ }
+}
