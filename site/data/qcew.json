@@ -1,7 +1,7 @@
 {
  "source": "U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages (open data CSV)",
  "url": "https://www.bls.gov/cew/",
- "fetched": "2026-11-17",
+ "fetched": "2026-12-03",
  "annual": {
   "year": 2025,
   "total": {
@@ -321,128 +321,128 @@
  },
  "quarter": {
   "year": 2026,
-  "qtr": 1,
+  "qtr": 2,
   "total": {
-   "wage": 1519.0,
-   "jobs": 320096.0,
-   "chg_pct": 4.8
+   "wage": 1459.0,
+   "jobs": 348223.0,
+   "chg_pct": 4.4
   },
   "private": {
-   "wage": 1529.0,
-   "jobs": 245192.0,
+   "wage": 1440.0,
+   "jobs": 276531.0,
    "chg_pct": 4.6
   },
   "sectors": [
    {
     "name": "Mining, oil and gas",
     "naics": "21",
-    "wage": 4418.0,
-    "jobs": 13090.0,
-    "chg_pct": 17.2
+    "wage": 3064.0,
+    "jobs": 13619.0,
+    "chg_pct": 1.2
    },
    {
     "name": "Management of companies",
     "naics": "55",
-    "wage": 2713.0,
-    "jobs": 3130.0,
-    "chg_pct": 11.7
+    "wage": 2769.0,
+    "jobs": 3288.0,
+    "chg_pct": 10.6
    },
    {
     "name": "Utilities",
     "naics": "22",
-    "wage": 2395.0,
-    "jobs": 2535.0,
-    "chg_pct": 8.1
-   },
-   {
-    "name": "Transportation and warehousing",
-    "naics": "48-49",
-    "wage": 1859.0,
-    "jobs": 21273.0,
-    "chg_pct": 0.3
+    "wage": 2364.0,
+    "jobs": 2646.0,
+    "chg_pct": 5.9
    },
    {
     "name": "Professional and technical services",
     "naics": "54",
-    "wage": 1847.0,
-    "jobs": 13253.0,
-    "chg_pct": 1.9
+    "wage": 1859.0,
+    "jobs": 13851.0,
+    "chg_pct": 4.5
+   },
+   {
+    "name": "Finance and insurance",
+    "naics": "52",
+    "wage": 1717.0,
+    "jobs": 5968.0,
+    "chg_pct": 2.2
+   },
+   {
+    "name": "Transportation and warehousing",
+    "naics": "48-49",
+    "wage": 1699.0,
+    "jobs": 26303.0,
+    "chg_pct": 4.0
    },
    {
     "name": "Wholesale trade",
     "naics": "42",
-    "wage": 1553.0,
-    "jobs": 6348.0,
-    "chg_pct": 2.4
-   },
-   {
-    "name": "Health care and social assistance",
-    "naics": "62",
-    "wage": 1498.0,
-    "jobs": 50979.0,
-    "chg_pct": 3.8
+    "wage": 1524.0,
+    "jobs": 6482.0,
+    "chg_pct": 4.2
    },
    {
     "name": "Administrative and support",
     "naics": "56",
-    "wage": 1265.0,
-    "jobs": 11232.0,
-    "chg_pct": 1.1
+    "wage": 1237.0,
+    "jobs": 12632.0,
+    "chg_pct": 1.9
    },
    {
-    "name": "Other services",
-    "naics": "81",
-    "wage": 1101.0,
-    "jobs": 10212.0,
+    "name": "Real estate",
+    "naics": "53",
+    "wage": 1233.0,
+    "jobs": 4750.0,
+    "chg_pct": 10.2
+   },
+   {
+    "name": "Agriculture, forestry, fishing",
+    "naics": "11",
+    "wage": 948.0,
+    "jobs": 1709.0,
     "chg_pct": 0.0
-   },
-   {
-    "name": "Private education",
-    "naics": "61",
-    "wage": 871.0,
-    "jobs": 2647.0,
-    "chg_pct": 0.9
    },
    {
     "name": "Retail trade",
     "naics": "44-45",
-    "wage": 816.0,
-    "jobs": 33264.0,
-    "chg_pct": -0.1
+    "wage": 848.0,
+    "jobs": 35789.0,
+    "chg_pct": 5.6
    },
    {
     "name": "Accommodation and food",
     "naics": "72",
-    "wage": 637.0,
-    "jobs": 26720.0,
-    "chg_pct": 0.0
+    "wage": 683.0,
+    "jobs": 36184.0,
+    "chg_pct": 4.8
    },
    {
     "name": "Arts and recreation",
     "naics": "71",
-    "wage": 568.0,
-    "jobs": 4637.0,
-    "chg_pct": 0.0
+    "wage": 638.0,
+    "jobs": 6896.0,
+    "chg_pct": 9.6
    }
   ],
   "government": [
    {
     "name": "Federal government",
-    "wage": 2182.0,
-    "jobs": 13170.0,
-    "chg_pct": 12.6
+    "wage": 1906.0,
+    "jobs": 13950.0,
+    "chg_pct": 2.8
    },
    {
     "name": "State government",
-    "wage": 1569.0,
-    "jobs": 22330.0,
-    "chg_pct": 5.0
+    "wage": 1468.0,
+    "jobs": 22039.0,
+    "chg_pct": 5.2
    },
    {
     "name": "Local government",
-    "wage": 1206.0,
-    "jobs": 39404.0,
-    "chg_pct": 3.6
+    "wage": 1424.0,
+    "jobs": 35703.0,
+    "chg_pct": 4.7
    }
   ]
  },

@@ -1,7 +1,7 @@
 {
  "dashboard": "housing",
  "source": "FRED, Federal Reserve Bank of St. Louis",
- "fetched": "2026-12-02",
+ "fetched": "2026-12-03",
  "series": {
   "AKBPPRIV": {
    "label": "New private housing units authorized by building permits, Alaska",
@@ -3855,7 +3855,8 @@
     "2026-11-05",
     "2026-11-12",
     "2026-11-19",
-    "2026-11-25"
+    "2026-11-25",
+    "2026-12-03"
    ],
    "values": [
     7.33,
@@ -6762,6 +6763,7 @@
     7.18,
     7.11,
     7.28,
+    7.21,
     7.21
    ]
   },

@@ -21,7 +21,7 @@
    "AKICLAIMS": "2026-11-21",
    "AKCCLAIMS": "2026-11-14",
    "AKINSUREDUR": "2026-11-14",
-   "ICNSA": "2026-11-21"
+   "ICNSA": "2026-11-28"
   }
  },
  "cost-of-living": {
@@ -160,16 +160,15 @@
   "latest": {
    "tote": "2026-11-08",
    "arrc": "2026-12",
-   "carlile": "2026-11-11",
+   "carlile": "2026-11-25",
    "nac": "2026-12-01",
-   "everts": "2026-11-27",
+   "everts": "2026-12-02",
    "aac": "2026-10-01",
    "usps": "2026-10-04",
    "fred": "2026-11-30"
   },
   "problems": [],
   "notes": [
-   "Carlile's in-state air surcharge was last posted for Sep 15, 2026; its last rate (58%) is carried forward.",
    "Carlile's Central Alaska barge surcharge was last posted for Sep 22, 2026; its last rate (32%) is carried forward."
   ]
  },
@@ -195,7 +194,7 @@
   "source": "fred",
   "latest": {
    "AKBPPRIV": "2026-10-01",
-   "MORTGAGE30US": "2026-11-25",
+   "MORTGAGE30US": "2026-12-03",
    "AKSTHPI": "2026-07-01",
    "USSTHPI": "2026-07-01"
   }

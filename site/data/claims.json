@@ -1,7 +1,7 @@
 {
  "dashboard": "claims",
  "source": "FRED, Federal Reserve Bank of St. Louis",
- "fetched": "2026-12-02",
+ "fetched": "2026-12-03",
  "series": {
   "AKICLAIMS": {
    "label": "Initial unemployment insurance claims, Alaska, week ending",
@@ -15925,7 +15925,8 @@
     "2026-10-31",
     "2026-11-07",
     "2026-11-14",
-    "2026-11-21"
+    "2026-11-21",
+    "2026-11-28"
    ],
    "values": [
     346000.0,
@@ -19051,8 +19052,9 @@
     179649.0,
     178112.0,
     209433.0,
-    197051.0,
-    212945.0
+    197130.0,
+    214399.0,
+    182427.0
    ]
   }
  }
