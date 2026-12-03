@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-02T04:40Z",
+ "checked": "2026-12-03T19:00Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -16,7 +16,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Serves Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake Skagway, and Haines.",
-   "disrupted": true
+   "disrupted": false
   },
   {
    "name": "Kennicott",
@@ -94,7 +94,7 @@
    ],
    "resumes": "2026-12-03",
    "through": "2026-12-06",
-   "active": true
+   "active": false
   },
   {
    "title": "M/V LeConte Schedule Cancellation",
@@ -104,7 +104,7 @@
    ],
    "resumes": null,
    "through": "2026-12-02",
-   "active": true
+   "active": false
   },
   {
    "title": "M/V LeConte additional holiday run",
@@ -132,10 +132,12 @@
    "freq": "daily",
    "kind": "level",
    "dates": [
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-03"
    ],
    "values": [
-    4
+    4,
+    5
    ]
   },
   "in_service": {
@@ -144,9 +146,11 @@
    "freq": "daily",
    "kind": "level",
    "dates": [
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-03"
    ],
    "values": [
+    6,
     6
    ]
   },
@@ -156,9 +160,11 @@
    "freq": "daily",
    "kind": "level",
    "dates": [
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-03"
    ],
    "values": [
+    10,
     10
    ]
   },
@@ -168,9 +174,11 @@
    "freq": "daily",
    "kind": "level",
    "dates": [
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-03"
    ],
    "values": [
+    8,
     8
    ]
   }
