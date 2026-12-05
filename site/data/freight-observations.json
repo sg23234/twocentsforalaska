@@ -1930,6 +1930,14 @@
    "url": "https://www.alaskarailroad.com/freight/customer-tools"
   },
   {
+   "source": "arrc",
+   "key": "fsc",
+   "value": 31.0,
+   "effective": "2027-01-01",
+   "seen": "2026-12-05",
+   "url": "https://www.alaskarailroad.com/freight/customer-tools"
+  },
+  {
    "source": "carlile",
    "key": "air",
    "value": 7.0,

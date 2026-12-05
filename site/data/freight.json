@@ -1,7 +1,7 @@
 {
  "dashboard": "freight",
  "source": "carrier tariffs, fuel-surcharge pages, USPS, FRED",
- "fetched": "2026-12-03",
+ "fetched": "2026-12-05",
  "base_month": "2025-01",
  "weights": {
   "about": "Shares of each part in the index. Gateway parts are weighted roughly by how freight reaches Southcentral and the Interior; they are judgment calls, not measured tonnage. Change them here and the index is recomputed on the next run.",
@@ -43,9 +43,9 @@
   {
    "mode": "Rail",
    "label": "Alaska Railroad fuel surcharge",
-   "value": 47.0,
+   "value": 31.0,
    "unit": "%",
-   "effective": "2026-12-01",
+   "effective": "2027-01-01",
    "url": "https://www.alaskarailroad.com/freight/customer-tools"
   },
   {
