@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-04T23:59Z",
+ "checked": "2026-12-05T23:20Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -87,26 +87,6 @@
    "active": true
   },
   {
-   "title": "M/V LeConte Update",
-   "text": "The Alaska Marine Highway System (AMHS) has extended the M/V LeConte repair timeline, canceling the vessel's scheduled Lynn Canal sailings for Wednesday, December 2, 2026. Engineering crews are completing necessary repairs to the vessel's main engine and oil-fired boiler in port. The M/V LeConte is currently scheduled to resume published service on Thursday, December 3, 2026. AMHS reservations staff are actively contacting impacted passengers to assist with rebooking onto the Friday, December 4, or Sunday, December 6 Lynn Canal sailings. Passengers seeking updates or assistance with their rese",
-   "vessels": [
-    "LeConte"
-   ],
-   "resumes": "2026-12-03",
-   "through": "2026-12-06",
-   "active": false
-  },
-  {
-   "title": "M/V LeConte Schedule Cancellation",
-   "text": "The Alaska Marine Highway System (AMHS) has canceled the M/V LeConte’s scheduled sailings for tomorrow, Monday, November 30, 2026, due to a mechanical issue requiring immediate repair. Taking the vessel out of service proactively allows engineering crews to complete necessary repairs safely in port rather than risking an unplanned disruption while underway. Repairs will continue through the vessel’s scheduled Tuesday lay day. At this time, the Wednesday, December 2 Lynn Canal sailings remain on schedule. Thank you for your patience and understanding!",
-   "vessels": [
-    "LeConte"
-   ],
-   "resumes": null,
-   "through": "2026-12-02",
-   "active": false
-  },
-  {
    "title": "M/V LeConte additional holiday run",
    "text": "To accommodate holiday shoppers, the Alaska Marine Highway System (AMHS) has added a sailing aboard the M/V LeConte starting Saturday, December 19, 2026, serving Kake, Angoon, and Tenakee Springs. Added Sailing Schedule (Dec. 19–20, 2026): Reservations for this added sailing are now open. Passengers can book online at FerryAlaska.com or by calling the AMHS Reservations Call Center at 1-800-642-0066.",
    "vessels": [
@@ -134,10 +114,12 @@
    "dates": [
     "2026-12-01",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-05"
    ],
    "values": [
     4,
+    5,
     5,
     5
    ]
@@ -150,9 +132,11 @@
    "dates": [
     "2026-12-01",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-05"
    ],
    "values": [
+    6,
     6,
     6,
     6
@@ -166,9 +150,11 @@
    "dates": [
     "2026-12-01",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-05"
    ],
    "values": [
+    10,
     10,
     10,
     10
@@ -182,9 +168,11 @@
    "dates": [
     "2026-12-01",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-05"
    ],
    "values": [
+    8,
     8,
     8,
     8
