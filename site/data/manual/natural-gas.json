@@ -1,6 +1,6 @@
 {
  "_about": "Hand-maintained figures for the Railbelt natural gas page (/natural-gas/). Edit a value and commit; the page redraws from this file. EIA monthly prices come separately from data/natural-gas.json, written by scripts/fetch_data.py.",
- "as_of": "Nov 15, 2026",
+ "as_of": "Dec 5, 2026",
  "gca": {
   "_note": "Enstar's Gas Cost Adjustment: its average cost of gas, passed through to customers at cost. Reset each July for the year to June. Add the new year after Enstar's May filing.",
   "source": "Enstar tariff filings with the Regulatory Commission of Alaska (TA345-4, TA355-4) and Enstar's June 2026 bill insert",
@@ -65,9 +65,9 @@
   {
    "name": "Kenai LNG import terminal",
    "who": "Harvest (Hilcorp affiliate), with Chugach Electric",
-   "what": "Convert the idle Nikiski LNG export plant to receive imported LNG. Estimated $300–350 million; permits sought for about 20 billion cubic feet a year.",
-   "when": "2029 (pushed back from 2028)",
-   "status": "Investment decision pending"
+   "what": "Convert the idle Nikiski LNG export plant to receive imported LNG, up to about 20 billion cubic feet a year. In December 2026 Chugach Electric signed a 10-year deal to pay Harvest about $54 million a year to use it; state regulators must still review the deal.",
+   "when": "First LNG expected July 2029 (pushed back from 2028)",
+   "status": "Contract signed, approvals pending"
   },
   {
    "name": "Cook Inlet Gateway import terminal",
@@ -94,7 +94,7 @@
    "name": "Federal offshore lease sales",
    "who": "U.S. Interior Department",
    "what": "Congress requires annual Cook Inlet lease sales from 2026 to 2028 and 2030 to 2032. The first, in March 2026, drew no bids.",
-   "when": "Second sale planned",
+   "when": "Second sale proposed for March 2027",
    "status": "Mandated"
   }
  ],
@@ -162,6 +162,18 @@
   [
    "Alaska Journal of Commerce, South Korean official says Trump announcement on Alaska LNG went far beyond what was agreed, Oct 26, 2026",
    "https://www.adn.com/alaska-journal/news/2026/10/26/south-korean-official-says-trump-announcement-on-alaska-lng-went-far-beyond-what-was-agreed/"
+  ],
+  [
+   "Harvest Midstream, Harvest Midstream signs Kenai LNG terminal services agreement with Chugach Electric, Dec 3, 2026",
+   "https://www.prnewswire.com/news-releases/harvest-midstream-signs-kenai-lng-terminal-services-agreement-with-chugach-electric-302957362.html"
+  ],
+  [
+   "Alaska Public Media, Chugach Electric announces plan to extend gas supply for Southcentral Alaska, Dec 4, 2026",
+   "https://alaskapublic.org/news/alaska-desk/2026-12-04/chugach-electric-announces-plan-to-extend-gas-supply-for-southcentral-alaska"
+  ],
+  [
+   "World Oil, Cook Inlet offshore oil and gas lease sale proposed for March 2027, Oct 9, 2026",
+   "https://worldoil.com/news/2026/10/9/cook-inlet-offshore-oil-and-gas-lease-sale-proposed-for-march-2027/"
   ]
  ]
 }
