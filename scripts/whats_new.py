@@ -663,9 +663,33 @@ def anc_cargo():
                 value=f"{v / 1e6:.2f}M", change=f"{n(pct(v, p), 1, sign=True, suffix='%')} y/y", means=means)
 
 
+def infrastructure():
+    """ASCE Alaska Section's report card: one item per edition, dated by its year."""
+    m = load("manual/infrastructure")
+    eds, ov, cats = m.get("editions") or [], m.get("overall") or [], m.get("categories") or []
+    if not eds or len(ov) != len(eds) or not cats:
+        return None
+    pts = ["F", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"]
+    gd = lambda g: g.replace("-", "\u2212")
+    now = [c for c in cats if c["grades"][-1]]
+    hi = max(pts.index(c["grades"][-1]) for c in now)
+    lo = min(pts.index(c["grades"][-1]) for c in now)
+    top = [c["name"].lower() for c in now if pts.index(c["grades"][-1]) == hi]
+    bot = [c["name"].lower() for c in now if pts.index(c["grades"][-1]) == lo]
+    join = lambda xs: xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    g, p = ov[-1], (ov[-2] if len(ov) > 1 else None)
+    trend = ""
+    if p:
+        trend = (f", {'up from' if pts.index(g) > pts.index(p) else 'down from' if pts.index(g) < pts.index(p) else 'the same as'} {gd(p)} in {eds[-2]}")
+    means = (f"Alaska's civil engineers gave the state's infrastructure a {gd(g)} overall in their {eds[-1]} report card{trend}. "
+             f"{join(top).capitalize()} scored highest ({gd(pts[hi])}); {join(bot)} lowest ({gd(pts[lo])}).")
+    return dict(key="infra", slug="infrastructure", title="Infrastructure report card", date=f"{eds[-1]}-01-01", freq="annual",
+                value=gd(g), change=f"vs {gd(p)} in {eds[-2]}" if p else "", means=means)
+
+
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
          home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
-         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo]
+         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo, infrastructure]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
@@ -675,7 +699,7 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
-           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo"}
+           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo", "infra": "manual/infrastructure"}
 
 
 def first_seen(key, today):

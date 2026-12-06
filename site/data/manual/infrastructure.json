@@ -1,0 +1,82 @@
+{
+  "_about": "ASCE Alaska Section's Report Card for Alaska's Infrastructure, hand-kept. Three editions so far: 2017 (released Feb 7, 2017), 2021 (released Feb 23, 2022) and 2025 (released Feb 2025). They come every four years, so the next is likely the 2029 report card: add a fourth grade to each category, a new overall grade, and refresh the facts, price tags and funding lines from it. Grades are as printed (the 2021 grades appear only in the report's chapter graphics). Facts and dollar figures are as the 2025 report states them; their data years vary, mostly 2022 to 2024.",
+  "as_of": "2025-02-26",
+  "editions": ["2017", "2021", "2025"],
+  "released": {"2017": "February 7, 2017", "2021": "February 23, 2022", "2025": "February 2025"},
+  "overall": ["C-", "C-", "C"],
+  "categories": [
+    {"name": "Aviation", "grades": ["C", "C", "C-"],
+     "fact": "82% of Alaska's communities aren't on the road system. The state's airport database lists deficiencies at more than 200 airports costing close to $4 billion, and fatal accident rates run about twice the U.S. rate."},
+    {"name": "Bridges", "grades": ["B-", "B-", "B+"],
+     "fact": "6.4% of state and local bridges were in poor condition in 2024, down from 7% in 2020. The average Alaska bridge is 37 years old, against 44 nationally."},
+    {"name": "Dams", "grades": ["C+", "C", "C+"],
+     "fact": "183 dams; 12% of those in the national inventory are rated high hazard. One in five hasn't had a condition rating since it was built, and no state fund helps owners pay for repairs."},
+    {"name": "Drinking water", "grades": ["D", "D", "D+"],
+     "fact": "Residents of 32 rural communities have no piped water or watering point and haul their own. 43% of public water systems had a violation in 2023, mostly missed testing."},
+    {"name": "Energy", "grades": ["C-", "C-", "D+"],
+     "fact": "The Anchorage–Fairbanks intertie can carry only about 10% of the combined peak load. A fifth of rural powerhouses risk catastrophic failure within two years, and the rural fuel-tank backlog is $864 million."},
+    {"name": "Marine highways", "grades": ["D", "D", "D"],
+     "fact": "181,182 ferry passengers in 2023, up 17% but below pre-pandemic levels. Six of nine ferries were in service in winter 2024, and state money covers 50–70% of operating costs."},
+    {"name": "Ports and harbors", "grades": ["D", "D+", "C-"],
+     "fact": "The Port of Alaska handles 75% of inbound cargo for 90% of Alaskans. Its $2 billion rebuild is more than $800 million short; Nome's $548 million Arctic deep-water port is 90% federally funded."},
+    {"name": "Public parks", "grades": [null, null, "C-"],
+     "fact": "Graded for the first time. 3.3 million national park visits in 2023, Chugach State Park use up 47% from 2019 to 2021, and $206 million in National Park Service deferred maintenance."},
+    {"name": "Rail", "grades": [null, "C", "C"],
+     "fact": "The Alaska Railroad hauled 3.5 million tons in 2023. It plans to rebuild or replace more than 50 bridges by 2034, and its locomotives average over 30 years in service."},
+    {"name": "Roads", "grades": ["C-", "C", "C"],
+     "fact": "Alaska's 8¢ motor fuel tax is the lowest in the nation and hasn't changed since 1970. Road maintenance costs $22,572 a mile here, against $14,546 nationally."},
+    {"name": "Solid waste", "grades": ["C", "C", "C"],
+     "fact": "Nine lined Class I landfills serve more than 80% of Alaskans. 183 small Class III landfills, a category unique to Alaska, serve rural communities."},
+    {"name": "Transit", "grades": [null, "B-", "C"],
+     "fact": "Driver shortages cut service: Fairbanks' MACS runs with a 30% staff vacancy rate, and Anchorage's People Mover cut frequency 20%. People Mover carried 2.7 million trips in 2023."},
+    {"name": "Wastewater", "grades": ["D", "D", "D"],
+     "fact": "Homes in 32 communities still use honey buckets. The CDC finds Alaskans without plumbing up to 11 times more likely to get pneumococcal infections."}
+  ],
+  "category_notes": {
+    "2017": "The 2017 report card graded nine categories. Drinking water and wastewater were one category (Water & Wastewater, D); the D is shown on both rows.",
+    "2021": "The 2021 report card added Rail, Transit and Schools and split water from wastewater. The Schools chapter carried no grade.",
+    "2025": "The 2025 report card dropped Schools and added Public Parks, for 13 graded categories."
+  },
+  "needs": {
+    "_note": "Price tags the 2025 report names. They are not additive: horizons differ (a year's backlog, a 20-year or 50-year need, one project's shortfall) and some overlap.",
+    "rows": [
+      {"item": "Drinking water upgrades", "billions": 4.5, "detail": "More than $4.5 billion: rural needs of $3.45 billion over 50 years (ANTHC) plus about $1 billion in urban and mid-sized cities", "chapter": "Drinking water"},
+      {"item": "Airport deficiencies", "billions": 4.0, "detail": "Approaching $4 billion across more than 200 airports, from DOT&PF's Alaska Aviation database (2024)", "chapter": "Aviation"},
+      {"item": "Railbelt transmission upgrades", "billions": 0.9, "detail": "About $900 million identified; AEA's 2017 study put it at $939 million in 2017 dollars, and one of its 13 projects was complete by 2023", "chapter": "Energy"},
+      {"item": "Rural bulk fuel tank farms", "billions": 0.864, "detail": "AEA's FY2024 bulk fuel upgrade backlog", "chapter": "Energy"},
+      {"item": "Port of Alaska rebuild, unfunded", "billions": 0.8, "detail": "More than $800 million still needed for the $2 billion modernization program", "chapter": "Ports"},
+      {"item": "Rural powerhouses", "billions": 0.327, "detail": "AEA's FY2024 rural power system deferred maintenance backlog", "chapter": "Energy"},
+      {"item": "Interties between rural communities", "billions": 0.25, "detail": "Alaska Village Electric Cooperative estimate, 2018", "chapter": "Energy"},
+      {"item": "National park deferred maintenance", "billions": 0.206, "detail": "National Park Service units in Alaska, October 2023", "chapter": "Public parks"},
+      {"item": "State park deferred maintenance", "billions": 0.065, "detail": "Alaska State Parks, September 2020", "chapter": "Public parks"}
+    ],
+    "water_sewer_combined": {"billions": 10, "detail": "Combined capital and operating need across drinking water and wastewater, from the 2025 wastewater chapter (its summary calls the same $10 billion the wastewater capital need)."}
+  },
+  "funding": [
+    ["Motor fuel tax", "8¢ a gallon, the lowest in the U.S. and unchanged since 1970. It raises about $30 million a year and covers about a third of road maintenance."],
+    ["Aviation fuel tax", "4.7¢ a gallon for avgas and 3.2¢ for jet fuel, unchanged since 1994."],
+    ["Rural airports", "$41.5 million a year to run against $6.8 million in revenue; DOT&PF's operating budget covers the $34.7 million gap."],
+    ["Road operations and maintenance", "Funding down 20–30% over five years while labor and material costs rose (DOT&PF 2050 Long Range Transportation Plan)."],
+    ["Alaska Marine Highway", "FY2023 operating costs of $127.5 million against $39.7 million in unrestricted revenue; fares cover about 30% of operating costs."],
+    ["Municipal Matching Grant", "No state funding since 2017, so community water and sewer grants come only through legislative appropriation."],
+    ["Harbor Facility Grant", "Created in 2006 to pay half of harbor projects (up to $5 million); fully funded three times since."],
+    ["Rural bulk fuel", "The Denali Commission had $2.2 million for bulk fuel projects in FY2024, against the $864 million backlog."],
+    ["Transit", "State money was 1% of transit operating funds in 2019; local governments paid 56%, federal 25%, fares and other sources 18%."],
+    ["Federal infrastructure law (IIJA)", "$10.3 billion distributed across 4,143 Alaska projects as of January 2025 (ASCE 2026 fact sheet)."]
+  ],
+  "recommendations": [
+    "Dedicated and sustainable funding: new dedicated sources, given a gas tax unchanged since 1970 and reliance on federal money.",
+    "Long-term planning rules: asset management plans for every infrastructure category, including assets outside federal programs.",
+    "Resilience: build risk and resilience planning into projects, maintenance and operations, including transportation that provides access in emergencies.",
+    "Interagency coordination: line up federal, state and local money and leadership so multi-jurisdiction projects get funded and delivered on time.",
+    "Workforce: hiring, retention and training for operations and technical jobs, with community engagement."
+  ],
+  "sources": [
+    ["ASCE Alaska Section, 2025 Report Card for Alaska's Infrastructure (full report)", "https://infrastructurereportcard.org/wp-content/uploads/2025/03/2025-alaska-report-card-full-report.pdf.pdf"],
+    ["ASCE Alaska Section, 2025 Report Card brochure", "https://infrastructurereportcard.org/wp-content/uploads/2025/03/2025-alaska-report-card-brochure.pdf"],
+    ["ASCE Alaska Section, 2021 Report Card for Alaska's Infrastructure", "https://infrastructurereportcard.org/wp-content/uploads/2016/10/2021-Alaska-Report-Card_Final.pdf"],
+    ["ASCE Alaska Section, 2017 Report Card for Alaska's Infrastructure", "https://www.infrastructurereportcard.org/wp-content/uploads/2017/02/Alaska-RC.pdf"],
+    ["ASCE, Alaska Infrastructure Facts, 2026 fact sheet", "https://infrastructurereportcard.org/wp-content/uploads/2026/03/alaska-2026-fact-sheet-1.pdf"],
+    ["ASCE, Alaska state page", "https://infrastructurereportcard.org/state-item/alaska/"]
+  ]
+}
