@@ -194,6 +194,7 @@
   "source": "fred",
   "latest": {
    "AKBPPRIV": "2026-10-01",
+   "PERMITNSA": "2026-10-01",
    "MORTGAGE30US": "2026-12-03",
    "AKSTHPI": "2026-07-01",
    "USSTHPI": "2026-07-01"
@@ -261,7 +262,8 @@
  "population": {
   "source": "fred",
   "latest": {
-   "AKPOP": "2025-01-01"
+   "AKPOP": "2025-01-01",
+   "B230RC0A052NBEA": "2025-01-01"
   }
  },
  "productivity": {
