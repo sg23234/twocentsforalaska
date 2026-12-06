@@ -479,7 +479,7 @@ AMHS_CSS = """<style>
 
 
 def amhs_page(G, tile):
-    """Alaska Marine Highway System: traffic vs. departures, corridors, live fleet status and capital watchlist."""
+    """Alaska Marine Highway System: traffic vs. departures, corridors, live fleet status."""
     am = manual("amhs")
     fl = load("amhs-fleet")
     y, pa, ve = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
@@ -546,7 +546,7 @@ def amhs_page(G, tile):
               "Commercial container vans by corridor: AMHS's recent traffic reports don't publish van counts, so this column is still to come.",
               right=(2, 3, 4, 5, 6)))
 
-    # 4. live fleet + capital watchlist
+    # 4. live fleet
     def card(v):
         k = "disrupted" if v.get("disrupted") else v.get("kind", "other")
         st = "In service · disrupted" if v.get("disrupted") else v.get("status", "")
@@ -566,23 +566,14 @@ def amhs_page(G, tile):
            f'<span>Checked {E(checked)} · AMHS fleet page last updated {E(day(fu))}</span></div>'
            f'<div class="vlist">{"".join(card(v) for v in vs_sorted)}</div>'
            f'<div><h3 style="font-size:17px;margin-bottom:6px">Service notices</h3>{notices}</div></div>')
-    cap = am.get("capital", [])
-    watch = table("Capital watchlist", ["Project", "Where it stands", "Next milestone"],
-                  [[c["project"], c["status"], c["next"]] for c in cap],
-                  "Kept by hand in data/manual/amhs.json; sources below.")
-    fleet = section("Fleet and capital watch",
+    fleet = section("Fleet status",
         "Which ships are sailing, from the AMHS fleet page and service notices, checked every morning. A ship listed in service counts as disrupted while a notice about cancellations or repairs names it.",
-        box, watch)
+        box)
 
     srcs = [src("Alaska Marine Highway System, Fleet Status", "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml"),
             src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/index.shtml"),
             src("Alaska Marine Highway System, Annual Traffic Volume Report 2025", "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
             src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
-    seen = set()
-    for c in cap:
-        if c.get("source") and c["source"] not in seen and "atvr_2025" not in c["source"]:
-            seen.add(c["source"])
-            srcs.append(src(c.get("source_name") or c["project"], c["source"]))
     return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
         lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
         stats=stats, body=[trend, corridors, fleet],
