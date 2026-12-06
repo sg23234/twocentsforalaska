@@ -1263,7 +1263,7 @@ def pages():
 
     # ======================= BUSINESS DYNAMISM =======================
     G = "Micro · Business dynamism"
-    P.append(dict(slug="business-applications", group=G, title="Business applications", row="Business dynamism", status="live",
+    P.append(dict(slug="business-applications", group=G, title="Business applications", row="Business dynamism", status="live", front=False,
         lead="Applications for a federal employer ID number with signs of a real business, from the Census Bureau. They are an early, monthly signal of entrepreneurship: intent to start, not openings or jobs.",
         stats=[stat("Applications, {date}", "Not seasonally adjusted", {"file": "business-formation", "series": "BABATOTALNSAAK"}),
                stat("Year to date, {year}", "Through {date}", {"file": "business-formation", "series": "BABATOTALNSAAK", "calc": "ytd_sum"}),
