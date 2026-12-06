@@ -47,57 +47,6 @@
   ],
   "source": "Alaska Department of Natural Resources, Division of Oil and Gas, legislative presentations Jan 2026"
  },
- "projects": [
-  {
-   "name": "More wells in existing fields",
-   "who": "Hilcorp; HEX / Furie",
-   "what": "Hilcorp has drilled 192 Cook Inlet wells since 2011, 27 of them in 2026. Furie doubled Kitchen Lights output in 2025 and plans up to nine more wells; HEX says it will deliver 26 million cubic feet a day firm to Enstar by April 2027.",
-   "when": "Ongoing",
-   "status": "Under way"
-  },
-  {
-   "name": "Cosmopolitan gas",
-   "who": "BlueCrest Energy",
-   "what": "A new well near Anchor Point, about 25 million cubic feet a day. The state has warned BlueCrest it could lose the unit for missing deadlines.",
-   "when": "2027 at the earliest",
-   "status": "Funded, not yet drilled"
-  },
-  {
-   "name": "Kenai LNG import terminal",
-   "who": "Harvest (Hilcorp affiliate), with Chugach Electric",
-   "what": "Convert the idle Nikiski LNG export plant to receive imported LNG, up to about 20 billion cubic feet a year. In December 2026 Chugach Electric signed a 10-year deal to pay Harvest about $54 million a year to use it; state regulators must still review the deal.",
-   "when": "First LNG expected July 2029 (pushed back from 2028)",
-   "status": "Contract signed, approvals pending"
-  },
-  {
-   "name": "Cook Inlet Gateway import terminal",
-   "who": "Glenfarne, with Enstar",
-   "what": "A new terminal at Nikiski, about 300 million cubic feet a day, designed to become part of an Alaska LNG export plant later.",
-   "when": "2029 at the earliest; Enstar expects to need imports by 2033",
-   "status": "Under study"
-  },
-  {
-   "name": "Floating import terminal",
-   "who": "Cook Inlet LNG (Glacier)",
-   "what": "Moor a floating storage and regasification ship at the Osprey platform on the west side of the inlet.",
-   "when": "Not announced",
-   "status": "Proposed Jan 2026"
-  },
-  {
-   "name": "Alaska LNG pipeline, phase one",
-   "who": "Glenfarne",
-   "what": "A 739-mile, 42-inch pipeline from the North Slope to Southcentral. North Slope producers have signed supply agreements. In September 2026 the White House said South Korea would invest about $54 billion; South Korean officials say their participation is still under review and has not been finalized.",
-   "when": "First gas targeted for 2029",
-   "status": "No final investment decision yet"
-  },
-  {
-   "name": "Federal offshore lease sales",
-   "who": "U.S. Interior Department",
-   "what": "Congress requires annual Cook Inlet lease sales from 2026 to 2028 and 2030 to 2032. The first, in March 2026, drew no bids.",
-   "when": "Second sale proposed for March 2027",
-   "status": "Mandated"
-  }
- ],
  "sources": [
   [
    "Enstar, Gas Cost Adjustment filing TA355-4, May 2025",
@@ -126,54 +75,6 @@
   [
    "Brett Watson, ISER, Demand for Natural Gas in Southcentral Alaska, Feb 2026",
    "https://scholarworks.alaska.edu/handle/11122/16309"
-  ],
-  [
-   "Petroleum News, House Energy hears plans for Cook Inlet LNG import terminals, Feb 15, 2026",
-   "https://www.petroleumnews.com/pnads/814978922.shtml"
-  ],
-  [
-   "Anchorage Daily News, Alaska threatens Cook Inlet producer with loss of gas field, Aug 21, 2026",
-   "https://www.adn.com/business-economy/energy/2026/08/21/facing-natural-gas-crisis-alaska-threatens-cook-inlet-producer-with-loss-of-gas-field-for-not-meeting-timelines/"
-  ],
-  [
-   "Anchorage Daily News, Enstar, Chugach Electric make case to regulators on dueling LNG import projects, Mar 11, 2026",
-   "https://www.adn.com/business-economy/energy/2026/03/11/enstar-chugach-electric-make-case-to-alaska-regulators-on-dueling-lng-import-projects/"
-  ],
-  [
-   "Alaska Journal of Commerce, Alaska LNG project signs preliminary deal to sell gas to Chugach Electric, Jun 28, 2026",
-   "https://www.adn.com/alaska-journal/news/2026/06/28/alaska-lng-project-signs-preliminary-deal-to-sell-gas-to-chugach-electric/"
-  ],
-  [
-   "Pipeline & Gas Journal, Harvest Midstream continues to advance LNG energy solutions across Alaska, Sep 2026",
-   "https://pgjonline.com/news/2026/september/harvest-midstream-continues-to-advance-lng-energy-solutions-across-alaska"
-  ],
-  [
-   "U.S. DOE, Alaska LNG Project semi-annual report, Oct 1, 2026",
-   "https://www.energy.gov/sites/default/files/2026-10/Alaska%20LNG%20Project%20October%201%202026.pdf"
-  ],
-  [
-   "Alaska Beacon, Second Cook Inlet lease sale planned after first sale flops, Oct 12, 2026",
-   "https://alaskabeacon.com/2026/10/12/second-big-beautiful-lease-sale-in-alaskas-cook-inlet-planned-after-first-sale-flops/"
-  ],
-  [
-   "Alaska Public Media, Trump claims South Korea will invest $50B in Alaska gas pipeline. Not so fast, Korean officials say, Sep 30, 2026",
-   "https://alaskapublic.org/news/politics/2026-09-30/trump-claims-south-korea-will-invest-50-billion-in-alaska-gas-pipeline-but-offers-few-details"
-  ],
-  [
-   "Alaska Journal of Commerce, South Korean official says Trump announcement on Alaska LNG went far beyond what was agreed, Oct 26, 2026",
-   "https://www.adn.com/alaska-journal/news/2026/10/26/south-korean-official-says-trump-announcement-on-alaska-lng-went-far-beyond-what-was-agreed/"
-  ],
-  [
-   "Harvest Midstream, Harvest Midstream signs Kenai LNG terminal services agreement with Chugach Electric, Dec 3, 2026",
-   "https://www.prnewswire.com/news-releases/harvest-midstream-signs-kenai-lng-terminal-services-agreement-with-chugach-electric-302957362.html"
-  ],
-  [
-   "Alaska Public Media, Chugach Electric announces plan to extend gas supply for Southcentral Alaska, Dec 4, 2026",
-   "https://alaskapublic.org/news/alaska-desk/2026-12-04/chugach-electric-announces-plan-to-extend-gas-supply-for-southcentral-alaska"
-  ],
-  [
-   "World Oil, Cook Inlet offshore oil and gas lease sale proposed for March 2027, Oct 9, 2026",
-   "https://worldoil.com/news/2026/10/9/cook-inlet-offshore-oil-and-gas-lease-sale-proposed-for-march-2027/"
   ]
  ]
 }

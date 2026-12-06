@@ -972,7 +972,7 @@ def pages():
         tile=tile({"file": "energy", "series": "AK-ALL", "dec": 1, "suffix": "¢"}, {"file": "energy", "series": "AK-ALL", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="avg price, ¢/kWh")))
 
     # Hand-built page (site/natural-gas/index.html), like Electricity. Its figures live in
-    # data/manual/natural-gas.json (Enstar cost of gas, supply, projects) and data/natural-gas.json (EIA).
+    # data/manual/natural-gas.json (Enstar cost of gas, supply) and data/natural-gas.json (EIA).
     gca = manual("natural-gas").get("gca", {}).get("rows", [])
     g_now, g_prev = (gca[-1], gca[-2]) if len(gca) >= 2 else (None, None)
     P.append(dict(slug="natural-gas", group=G, title="Railbelt natural gas", custom=True, row="Input costs",

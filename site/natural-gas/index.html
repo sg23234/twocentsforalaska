@@ -109,10 +109,6 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
   .tm{height:360px}
   .slab{grid-template-columns:minmax(0,1fr)}
   .cols{height:190px}.col b{font-size:16px}
-  #projects thead{display:none}
-  #projects tr{display:grid;padding:10px 0;border-bottom:1px solid var(--rule)}
-  #projects td{border:0;padding:3px 0}
-  #projects td.r{text-align:left;white-space:normal}
 }
 </style>
 </head>
@@ -210,22 +206,13 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
   </figure>
 </section>
 
-<section class="sec" aria-labelledby="h-proj">
-  <div class="sech"><span class="kick">What's coming</span><h2 id="h-proj">What could add supply</h2>
-    <p>Projects that could bring more gas to Southcentral, roughly in order of how soon.</p></div>
-  <div class="tbl"><table id="projects">
-    <thead><tr><th scope="col">Project</th><th scope="col">What it is</th><th scope="col">Earliest</th><th scope="col">Status</th></tr></thead>
-    <tbody id="proj"></tbody>
-  </table></div>
-</section>
-
 <section class="sec" aria-labelledby="h-notes">
   <div class="sech"><h2 id="h-notes" style="font-size:22px">Notes</h2></div>
   <ul class="notes">
     <li>Mcf is a thousand cubic feet of gas. Bcf is a billion cubic feet, a million Mcf.</li>
     <li>EIA's city gate price for Alaska is close to what Enstar pays producers, including storage. Customer prices add delivery charges and are averages of all bills in a month, so they swing with the season.</li>
     <li>The Gas Cost Adjustment is Enstar's own figure for the year ahead, filed each May and in effect from July, subject to review by the Regulatory Commission of Alaska.</li>
-    <li>Contract, production and project details are kept by hand. <span id="asof"></span></li>
+    <li>Contract and production details are kept by hand. <span id="asof"></span></li>
   </ul>
 </section>
 
@@ -323,9 +310,6 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
     $('dem').setAttribute('aria-label', P.demand.map(r => `${r.label} ${r.value} billion cubic feet`).join(', '));
     $('dem').innerHTML = P.demand.map((r, i) => `<div style="width:${r.value / dTot * 100}%;background:${DC[i]}">${fmt(r.value / dTot * 100)}%</div>`).join('');
     $('demlab').innerHTML = P.demand.map((r, i) => `<span><b style="color:${DC[i]}">~${r.value} Bcf</b>${esc(r.label)}</span>`).join('');
-
-    // ----- projects -----
-    $('proj').innerHTML = M.projects.map(p => `<tr><td class="n">${esc(p.name)}<small>${esc(p.who)}</small></td><td>${esc(p.what)}</td><td>${esc(p.when)}</td><td><span class="badge">${esc(p.status)}</span></td></tr>`).join('');
 
     $('asof').textContent = `Hand-kept figures last checked ${M.as_of}.`;
     $('srcs').innerHTML += M.sources.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
