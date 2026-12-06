@@ -304,7 +304,7 @@ def permits():
     g = pct(a, b)
     means = (f"Builders were authorized to start {n(a)} new housing units through {FULL[int(mm) - 1]}, "
              f"{n(abs(g), 1)}% {'more' if g >= 0 else 'fewer'} than the same months last year. Permits are the earliest sign of how much new housing supply is coming.")
-    return dict(key="permits", slug="home-prices", title="Housing permits", date=d, freq="monthly",
+    return dict(key="permits", slug="new-housing", title="New housing supply", date=d, freq="monthly",
                 value=n(a), change=f"{n(g, 1, sign=True, suffix='%')} YTD", means=means)
 
 
@@ -663,9 +663,83 @@ def anc_cargo():
                 value=f"{v / 1e6:.2f}M", change=f"{n(pct(v, p), 1, sign=True, suffix='%')} y/y", means=means)
 
 
+def airfare():
+    m = load("manual/airfare")
+    q = m.get("latest_quarter") or {}
+    f = q.get("fares") or {}
+    anc, us = f.get("ANC"), f.get("US")
+    if not anc or not us or not q.get("date"):
+        return None
+    g = pct(anc, us)
+    means = (f"The average domestic trip starting in Anchorage cost {n(anc, 0, '$')} in {q['period']}, "
+             f"{n(abs(g), 0)}% {'more' if g >= 0 else 'less'} than the U.S. average of {n(us, 0, '$')}."
+             + (f" From Seattle it was {n(f['SEA'], 0, '$')}." if f.get("SEA") else ""))
+    return dict(key="airfare", slug="airfare", title="Anchorage airfare", date=q["date"], freq="quarterly",
+                value=n(anc, 0, "$"), change=f"{n(g, 0, sign=True, suffix='%')} vs U.S.", means=means)
+
+
+def nonresident():
+    m = load("manual/nonresident-workers")
+    h = m.get("history") or {}
+    ys, ps = h.get("years") or [], h.get("pct_workers") or []
+    if len(ps) < 2:
+        return None
+    v, p = ps[-1], ps[-2]
+    t = (m.get("totals") or {}).get(str(ys[-1])) or {}
+    means = (f"{v:.1f}% of the people who worked in Alaska in {ys[-1]} were nonresidents, "
+             f"{word(v - p, 'up', 'down')} from {p:.1f}% the year before."
+             + (f" They numbered {n(t['nonresidents'])} and earned {t['pct_wages']:.1f}% of all wages." if t.get("nonresidents") and t.get("pct_wages") else ""))
+    return dict(key="nonres", slug="nonresident-workers", title="Nonresident worker share", date=f"{ys[-1]}-01-01", freq="annual",
+                value=f"{v:.1f}%", change=f"{n(v - p, 1, sign=True)} pts vs {ys[-2]}", means=means)
+
+
+def young_costs():
+    """Monthly cost for a young worker by area: one-bedroom rent (data/rent.json) + toddler care
+    + two trips home a year (data/manual/airfare.json, latest full year), with average pay (QCEW).
+    Shared with build_pages.py. Returns (rows, info); rows is empty if an input is missing."""
+    m, r, af, qc = load("manual/young-worker"), load("rent"), load("manual/airfare"), load("qcew")
+    ly = str(r.get("latest_year") or "")
+    det = (r.get("detail") or {}).get(ly) or {}
+    a = af.get("annual") or {}
+    yrs, nom = a.get("years") or [], a.get("nominal") or {}
+    cc = (m.get("childcare") or {}).get("price") or {}
+    k = m.get("flights_per_year", 2)
+    wages = {b["fips"]: b["wage"] for b in ((qc.get("annual") or {}).get("boroughs") or [])}
+    rows = []
+    for ar in m.get("areas") or []:
+        rent = (((det.get(ar["rent_area"]) or {}).get("Apartment") or {}).get("1") or [None])[0]
+        fare = (nom.get(ar["airport"]) or [None])[-1] if yrs else None
+        care = cc.get(ar["slug"])
+        if not rent or not fare or not care:
+            continue
+        fl = k * fare / 12
+        pay = wages.get(ar["fips"])
+        pay_m = pay * 52 / 12 if pay else None
+        tot = rent + care + fl
+        rows.append(dict(slug=ar["slug"], name=ar["name"], airport=ar["airport"], rent=rent, care=care, fare=fare, flights=fl,
+                         total=tot, no_care=rent + fl, pay=pay_m, share=tot / pay_m * 100 if pay_m else None))
+    info = dict(rent_year=ly, fare_year=yrs[-1] if yrs else None, care_year=(m.get("childcare") or {}).get("year"),
+                pay_year=(qc.get("annual") or {}).get("year"), flights=k)
+    return rows, info
+
+
+def young_worker():
+    rows, info = young_costs()
+    a = next((x for x in rows if x["slug"] == "anchorage"), None)
+    if not a:
+        return None
+    ms = next((x for x in rows if x["slug"] == "mat-su"), None)
+    means = (f"A one-bedroom apartment, full-time toddler care and two trips home a year add up to about {n(a['total'], 0, '$')} a month in Anchorage"
+             + (f", or {n(a['share'], 0)}% of the area's average pay" if a.get("share") else "")
+             + (f". In Mat-Su it's about {n(ms['total'], 0, '$')}." if ms else "."))
+    return dict(key="youngcost", slug="young-worker-costs", title="Young-worker cost of living", date=f"{info['rent_year']}-01-01", freq="annual",
+                value=n(a["total"], 0, "$"), change=f"{n(a['no_care'], 0, '$')} without childcare", means=means)
+
+
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
          home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
-         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo]
+         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo,
+         airfare, nonresident, young_worker]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
@@ -675,7 +749,8 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
-           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo"}
+           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo",
+           "airfare": "manual/airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker"}
 
 
 def first_seen(key, today):

@@ -1,0 +1,24 @@
+{
+ "_about": "Assumptions and hand-kept inputs for the Young-worker cost of living page. The monthly cost for each area = median adjusted rent for a one-bedroom apartment (data/rent.json, from the DOLWD/AHFC rental survey, refreshed automatically) + full-month toddler care (below) + two trips home a year at the average itinerary fare from the nearest airport (data/manual/airfare.json, latest full year), spread over 12 months. Average pay is the QCEW average weekly wage for the borough (data/qcew.json) times 52/12. Childcare comes from the state's Child Care Market Price Survey, run every two to three years; when a new survey report is published, replace 'childcare'.",
+ "household": "One adult renting a one-bedroom apartment, with one toddler in full-time licensed care, flying home to visit family twice a year.",
+ "flights_per_year": 2,
+ "areas": [
+  {"slug": "anchorage", "name": "Anchorage", "rent_area": "Municipality of Anchorage", "airport": "ANC", "fips": "02020"},
+  {"slug": "mat-su", "name": "Mat-Su", "rent_area": "Matanuska-Susitna Borough", "airport": "ANC", "fips": "02170"},
+  {"slug": "fairbanks", "name": "Fairbanks", "rent_area": "Fairbanks North Star Borough", "airport": "FAI", "fips": "02090"},
+  {"slug": "juneau", "name": "Juneau", "rent_area": "City and Borough of Juneau", "airport": "JNU", "fips": "02110"},
+  {"slug": "kenai-peninsula", "name": "Kenai Peninsula", "rent_area": "Kenai Peninsula Borough", "airport": "ANC", "fips": "02122"}
+ ],
+ "childcare": {
+  "label": "Full-month toddler care (13 to 35 months), licensed centers and group homes, 75th-percentile price",
+  "survey": "October–November 2023",
+  "year": 2023,
+  "source": "2023 Alaska Child Care Market Price Survey Report, Table 102 (UAA Institute of Social and Economic Research for the Alaska Child Care Program Office, May 2024)",
+  "url": "https://ddaalaska.com/wp-content/uploads/2024/08/2023-Alaska-Child-Care-Market-Price-Survey-Report.pdf",
+  "release": "https://www.threadalaska.org/learn-and-grow/blog/alaska-child-care-program-office-releases-2023-market-price-survey-report",
+  "price": {"anchorage": 1367, "mat-su": 900, "fairbanks": 1100, "juneau": 1175, "kenai-peninsula": 1150},
+  "providers": {"anchorage": 23, "mat-su": 10, "fairbanks": 14, "juneau": 12, "kenai-peninsula": 10},
+  "statewide_typical_toddler": 950,
+  "note": "The 75th percentile is the price at or below which three of every four surveyed slots are offered. It is the only toddler figure the survey report gives for Anchorage, so it is used for every area to keep them comparable. The state also uses it to set child care assistance rates. The survey's typical statewide toddler price was $950 a month."
+ }
+}

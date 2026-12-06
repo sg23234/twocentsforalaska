@@ -83,6 +83,7 @@ DASHBOARDS = {
     }},
     "population": {"source": "fred", "series": {
         "AKPOP": s("Resident population (Census Bureau estimate, July 1)", "thousands of people", "annual", "level"),
+        "B230RC0A052NBEA": s("Resident population, United States (BEA, midyear)", "thousands of people", "annual", "level", optional=True),
     }},
     "business-formation": {"source": "fred", "series": {
         "BABATOTALNSAAK": s("Business applications, Alaska", "applications", "monthly", "flow"),
@@ -91,6 +92,7 @@ DASHBOARDS = {
     }},
     "housing": {"source": "fred", "series": {
         "AKBPPRIV": s("New private housing units authorized by building permits, Alaska", "units", "monthly", "flow"),
+        "PERMITNSA": s("New private housing units authorized by building permits, United States", "thousands of units", "monthly", "flow", optional=True),
         "MORTGAGE30US": s("30-year fixed mortgage rate, U.S. average (Freddie Mac)", "percent", "weekly", "rate"),
         "AKSTHPI": s("All-transactions house price index, Alaska (FHFA)", "index 1980Q1=100", "quarterly", "index", optional=True),
         "USSTHPI": s("All-transactions house price index, United States (FHFA)", "index 1980Q1=100", "quarterly", "index", optional=True),

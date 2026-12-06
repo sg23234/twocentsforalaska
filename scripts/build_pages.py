@@ -154,8 +154,9 @@ def vbars(title, labels, values, caption="", dec=0, prefix="", suffix="", partia
     return f'<figure class="chart"><h3>{E(title)}</h3><div class="plot">{s}{legend}</div><figcaption>{E(caption)}</figcaption></figure>'
 
 
-def lines(title, labels, sers, caption="", dec=0, base=None, end_labels=True):
-    """Static multi-line chart. sers: [(name, values, color)]. base: draw a dashed reference line at this value."""
+def lines(title, labels, sers, caption="", dec=0, base=None, end_labels=True, step=None):
+    """Static multi-line chart. sers: [(name, values, color)]. base: draw a dashed reference line at this value.
+    step: gridline spacing (default 25, or 50 for wide ranges); labels may be "" to skip a tick."""
     allv = [v for _, vs, _ in sers for v in vs if v is not None] + ([base] if base is not None else [])
     if not allv:
         return ""
@@ -164,7 +165,7 @@ def lines(title, labels, sers, caption="", dec=0, base=None, end_labels=True):
     X = lambda i: L + i * (W - L - R) / max(len(labels) - 1, 1)
     Y = lambda v: T + (1 - (v - lo) / ((hi - lo) or 1)) * (H - T - B)
     s = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(title)}">'
-    step = 25 if hi - lo <= 150 else 50
+    step = step or (25 if hi - lo <= 150 else 50)
     g = 0
     while g <= hi:
         s += (f'<line x1="{L}" x2="{W - R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" stroke="{RULE}" stroke-width="1"></line>'
@@ -957,6 +958,254 @@ def railroad_page(G, tile):
         tile=tile(value=f"{t / 1000:.1f}M", change=f"{fnum(chg, 0, suffix='%', sign=True)} vs {yrs[-2]}", unit=f"tons, {y}"))
 
 
+# ---------------------------------------------------------------- Dec 2026 tiles: airfare, nonresident workers,
+# new housing supply, young-worker cost of living
+
+def receipt_html(kick, lines_, total, note):
+    rows = "".join(f'<div class="rl"><span>{E(a)}</span><span>{E(b)}</span></div>' for a, b in lines_)
+    return (f'<div class="receipt"><span class="kick">{E(kick)}</span>{rows}'
+            f'<div class="rt"><span>Total</span><span>{E(total)}</span></div><p>{E(note)}</p></div>')
+
+
+def airfare_page(G, tile):
+    """Average domestic itinerary fare from Anchorage (BTS), with Fairbanks, Juneau, Seattle and
+    the U.S. average. Hand-kept in data/manual/airfare.json."""
+    m = manual("airfare")
+    a, q = m.get("annual") or {}, m.get("latest_quarter") or {}
+    yrs, nom, real = a.get("years") or [], a.get("nominal") or {}, a.get("real") or {}
+    f, per = q.get("fares") or {}, q.get("period", "")
+    anc, us, sea = f.get("ANC"), f.get("US"), f.get("SEA")
+    prem = (anc / us - 1) * 100 if anc and us else None
+    ly = yrs[-1] if yrs else None
+    ya, yu = (nom["ANC"][-1], nom["US"][-1]) if yrs else (None, None)
+    yprem = (ya / yu - 1) * 100 if ya and yu else None
+    base = a.get("real_base", "")
+    r0, r1 = (real["ANC"][0], real["ANC"][-1]) if yrs and real.get("ANC") else (None, None)
+    rchg = (r1 / r0 - 1) * 100 if r0 and r1 else None
+    prem_s = [(x / u - 1) * 100 for x, u in zip(nom.get("ANC", []), nom.get("US", []))]
+    labs = [str(y) for y in yrs]
+    rec_p = [x for y, x in zip(yrs, prem_s) if y >= 2015]
+    prem_intro = ("Anchorage's average fare compared with the U.S. average each year."
+                  + (f" In {yrs[0]}–{yrs[2]} Anchorage fares ran {min(prem_s[:3]):.0f}% to {max(prem_s[:3]):.0f}% above the U.S. average; since 2015 the gap has ranged from {min(rec_p):.0f}% to {max(rec_p):.0f}%." if len(prem_s) > 3 and rec_p else ""))
+    trows = ([[per] + [fnum(f.get(k), 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")]] if f else []) + \
+            [[str(y)] + [fnum(nom[k][i], 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")] for i, y in reversed(list(enumerate(yrs)))]
+    return dict(slug="airfare", group=G, title="Anchorage airfare", row="Input costs", status="static",
+        lead="What it costs to fly out of Anchorage. For Alaskans, a plane ticket is a basic cost of doing business and of keeping family ties: many trips Outside start with a flight to Seattle. This page tracks the average fare paid for domestic trips starting in Anchorage, against Seattle and the U.S. average.",
+        stats=[stat(f"Average fare from Anchorage, {per}", "Domestic trips, mostly round trips", value=fnum(anc, 0, "$")),
+               stat("Above the U.S. average", f"{per} · U.S. average {fnum(us, 0, '$')}", value=fnum(prem, 0, suffix="%", sign=True)),
+               stat(f"Seattle, {per}", "Same measure", value=fnum(sea, 0, "$")),
+               stat(f"Anchorage, {ly} average", f"{fnum(yprem, 0, suffix='%', sign=True)} vs. the U.S." if yprem is not None else "", value=fnum(ya, 0, "$")),
+               stat(f"Change since {yrs[0] if yrs else ''}, after inflation", f"Anchorage, in {base} dollars", value=fnum(rchg, 0, suffix="%", sign=True))],
+        body=[section("Fares since 2010, after inflation", f"Average domestic itinerary fare by origin airport, in {base} dollars.",
+                      lines("Average fare, inflation-adjusted", labs,
+                            [("Anchorage", real.get("ANC", []), ACC), ("Seattle", real.get("SEA", []), BLUE), ("U.S. average", real.get("US", []), ORANGE)],
+                            f"Dollars per itinerary, adjusted by BTS to {base} dollars. Source: BTS.", step=100) if yrs else ""),
+              section("How much more Anchorage pays", prem_intro,
+                      vbars("Anchorage fare premium over the U.S. average", labs, prem_s,
+                            "Percent above the U.S. average fare, calendar years. Source: BTS.", dec=0, suffix="%",
+                            bar_colors=[ACC if i == len(prem_s) - 1 else BLUE for i in range(len(prem_s))]) if prem_s else ""),
+              section("Alaska's three biggest airports", "Fairbanks and Juneau fares run close to Anchorage's.",
+                      table("Average domestic fare by origin airport", ["Period", "Anchorage", "Fairbanks", "Juneau", "Seattle", "U.S."], trows,
+                            "Current dollars, not adjusted for inflation. Years are calendar years. Source: BTS.", right=(1, 2, 3, 4, 5)) if trows else ""),
+              text("What this measures", [
+                  "BTS averages the fare paid for every domestic itinerary that starts at an airport, using a sample of tickets. An itinerary counts as a round trip unless the traveler bought only a one-way ticket. The averages leave out bag fees and other extras, and free frequent-flyer tickets.",
+                  "Most trips out of Anchorage connect through or end in Seattle, but the government doesn't publish a fare for the Anchorage–Seattle route by itself. Its city-pair fare report covers only the 48 contiguous states. So this page compares Anchorage's average fare with Seattle's and the nation's."])],
+        notes=[m.get("sample_change", ""),
+               "Inflation-adjusted fares are BTS's own, in the base year BTS uses for its current release.",
+               f"Next update: {m.get('next_update', '')}. Figures are kept by hand in data/manual/airfare.json."],
+        sources=[src("BTS TransStats, Average Domestic Airline Itinerary Fares by origin airport", "https://transtats.bts.gov/AverageFare/"),
+                 src("BTS, Air fares", "https://www.bts.gov/airfares"),
+                 src("U.S. DOT, Domestic Airline Consumer Airfare Report (48 contiguous states only)", "https://www.transportation.gov/policy/aviation-policy/domestic-airline-consumer-airfare-report")],
+        tile=tile(value=fnum(anc, 0, "$") if anc else None, change=f"{fnum(prem, 0, suffix='%', sign=True)} vs U.S." if prem is not None else "",
+                  unit="avg fare from ANC", date=per))
+
+
+def nonresident_page(G, tile):
+    """Nonresident share of Alaska workers, from DOLWD's annual report. Hand-kept in
+    data/manual/nonresident-workers.json."""
+    m = manual("nonresident-workers")
+    h = m.get("history") or {}
+    ys, pw = h.get("years") or [], h.get("pct_workers") or []
+    ly = str(ys[-1]) if ys else ""
+    t, tp = (m.get("totals") or {}).get(ly) or {}, (m.get("totals") or {}).get(str(int(ly) - 1) if ly else "") or {}
+    v, p = (pw[-1], pw[-2]) if len(pw) >= 2 else (None, None)
+    ind, ars, hv, wa, rec = m.get("industries") or {}, m.get("areas") or {}, m.get("harvesting") or {}, m.get("working_age") or {}, m.get("record") or {}
+    sea = next((r for r in ind.get("rows", []) if r[0].startswith("Seafood")), None)
+    top = sorted(ind.get("rows", []), key=lambda r: -r[2])[:10]
+    wages_bn = t.get("nonres_wages", 0) / 1e9 if t.get("nonres_wages") else None
+    return dict(slug="nonresident-workers", group=G, title="Nonresident worker share", row="Labor market", status="static",
+        lead="How many of the people working in Alaska don't live here. Nonresidents fill seasonal jobs in seafood processing and tourism, rotational jobs on the North Slope, and specialized construction and health care work. Alaska can measure this unusually precisely, because it can check every worker against Permanent Fund Dividend applications.",
+        stats=[stat(f"Nonresident share of workers, {ly}", "People who worked in Alaska at any point in the year", value=fnum(v, 1, suffix="%")),
+               stat(f"Change from {int(ly) - 1 if ly else ''}", "Percentage points", value=f"{fnum(v - p, 1, sign=True)} pts" if v is not None else "—"),
+               stat(f"Nonresident workers, {ly}", f"Most since the series began in 1990 · {fnum(t.get('nonresidents', 0) - tp.get('nonresidents', 0), 0, sign=True)} from a year earlier" if tp else "", value=fnum(t.get("nonresidents"))),
+               stat("Wages paid to nonresidents", f"{ly} · {fnum(t.get('pct_wages'), 1, suffix='%')} of all wages", value=f"${wages_bn:.1f}B" if wages_bn else "—"),
+               stat("Seafood processing", f"Share of workers who were nonresidents, {ly}", value=fnum(sea[3], 1, suffix="%") if sea else "—")],
+        body=[section("Share of workers who were nonresidents", f"Each year since {ys[0] if ys else ''}. The share dipped in 2020, when the pandemic shut down much of the seasonal economy, and has since climbed to near the record of {rec.get('pct', '')}% set in {rec.get('year', '')}.",
+                      vbars("Nonresident share of Alaska workers", [str(y) for y in ys], pw,
+                            "Percent of everyone who worked in Alaska during the year. Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%",
+                            bar_colors=[ACC if i == len(pw) - 1 else BLUE for i in range(len(pw))]) if pw else ""),
+              section("By industry", f"Percent of each industry's workers who were nonresidents, {ind.get('year', '')}. {ind.get('note', '')}",
+                      hbar(f"Nonresident share of workers by industry, {ind.get('year', '')}", [(r[0], r[3]) for r in ind.get("rows", [])],
+                           "Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%", highlight="Seafood", lw=330) if ind.get("rows") else "",
+                      table(f"Industries with the most nonresident workers, {ind.get('year', '')}", ["Industry", "Workers", "Nonresidents", "Share"],
+                            [(r[0], fnum(r[1]), fnum(r[2]), fnum(r[3], 1, suffix="%")) for r in top],
+                            "Some rows are parts of others: oilfield services is part of mining, quarrying, oil and gas.", right=(1, 2, 3)) if top else ""),
+              section("By area", f"Percent of workers in each area who were nonresidents, {ars.get('year', '')}. {ars.get('note', '')}",
+                      hbar(f"Nonresident share of workers by area, {ars.get('year', '')}", [(r[0], r[2]) for r in ars.get("rows", [])],
+                           "Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%", highlight="^Anchorage$|Matanuska", lw=260) if ars.get("rows") else ""),
+              text("Context", [
+                  f"Alaska's working-age population (ages 18 to 64) fell to {fnum(wa.get('value'))} in {wa.get('year', '')}, the lowest since 2008 and about {fnum(round((wa.get('peak', 0) - wa.get('value', 0)) / 1000))},000 below its {wa.get('peak_year', '')} peak, after more than a decade of net out-migration. With fewer residents of working age, employers have hired more workers from outside the state." if wa else "",
+                  f"Commercial fishing isn't in these counts, because most fishermen are self-employed. The department estimates nonresidents were {hv.get('pct_workers')}% of the harvesting workforce in {hv.get('year')} and took in {hv.get('pct_earnings')}% of gross harvesting earnings." if hv else ""])],
+        notes=["A worker counts as a resident if they applied for a Permanent Fund Dividend in either of the two most recent years. Because dividend eligibility takes a full calendar year in the state, some recent movers are counted as nonresidents at first.",
+               "The counts come from state unemployment insurance wage records, so they leave out federal workers, the military and the self-employed.",
+               h.get("note", ""),
+               "Figures are kept by hand in data/manual/nonresident-workers.json; a new edition of the report comes out each winter."],
+        sources=[src("Alaska DOLWD, Nonresidents Working in Alaska 2024 (Feb 2026)", m.get("url", "https://live.laborstats.alaska.gov/reshire/nonres.pdf")),
+                 src("Alaska DOLWD, Alaska Worker Residency Information", "https://live.laborstats.alaska.gov/node/9177"),
+                 src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf"),
+                 src("Alaska DOLWD, Nonresidents Working in Alaska 2019 (for 2009–2014)", "https://live.laborstats.alaska.gov/reshire/historical/nonres19.pdf")],
+        tile=tile(value=fnum(v, 1, suffix="%") if v is not None else None, change=f"{fnum(v - p, 1, sign=True)} pts vs {int(ly) - 1}" if v is not None else "",
+                  unit="of Alaska workers", date=ly))
+
+
+def housing_supply_page(G, tile):
+    """New homes authorized by building permits, per 1,000 residents, Alaska vs. U.S.
+    Live: data/housing.json (AKBPPRIV, PERMITNSA) and data/population.json (AKPOP, B230RC0A052NBEA)."""
+    hou, pop = load("housing"), load("population")
+    sr = (hou.get("series") or {})
+    ak, us = sr.get("AKBPPRIV"), sr.get("PERMITNSA")
+    akp = {d[:4]: v for d, v in zip(*(((pop.get("series") or {}).get("AKPOP") or {}).get(k, []) for k in ("dates", "values")))}
+    usp = {d[:4]: v for d, v in zip(*(((pop.get("series") or {}).get("B230RC0A052NBEA") or {}).get(k, []) for k in ("dates", "values")))}
+
+    def annual(s):
+        out, cnt = {}, {}
+        for d, v in zip(s["dates"], s["values"]):
+            if v is None:
+                continue
+            out[d[:4]] = out.get(d[:4], 0) + v
+            cnt[d[:4]] = cnt.get(d[:4], 0) + 1
+        return out, cnt
+
+    if not ak or not ak.get("dates"):
+        return None
+    a_ak, c_ak = annual(ak)
+    full = [y for y in sorted(a_ak) if c_ak[y] == 12]
+    lf = full[-1]
+    d = ak["dates"][-1]
+    yy, mm = d[:4], d[5:7]
+    last12 = sum(ak["values"][-12:])
+    p_last = akp.get(lf) or (akp[max(akp)] if akp else None)
+    p_now = akp[max(akp)] if akp else None
+    r12 = last12 / p_now if p_now else None
+    ytd = sum(v for dd, v in zip(ak["dates"], ak["values"]) if dd[:4] == yy and dd[5:7] <= mm)
+    ytd0 = sum(v for dd, v in zip(ak["dates"], ak["values"]) if dd[:4] == str(int(yy) - 1) and dd[5:7] <= mm)
+    ytd_chg = (ytd / ytd0 - 1) * 100 if ytd0 else None
+    ten = [a_ak[y] for y in full[-10:]]
+    vs10 = (a_ak[lf] / (sum(ten) / len(ten)) - 1) * 100 if ten else None
+    pk = max(full, key=lambda y: a_ak[y])
+    per_ak = {y: a_ak[y] / akp[y] for y in full if akp.get(y)}
+    per_us, us12 = {}, None
+    if us and us.get("dates"):
+        a_us, c_us = annual(us)
+        per_us = {y: a_us[y] * 1000 / usp[y] for y in a_us if c_us[y] == 12 and usp.get(y)}
+        if usp and us["dates"][-1] >= d[:7]:
+            ui = us["dates"].index(d) if d in us["dates"] else None
+            if ui is not None and ui >= 11:
+                us12 = sum(us["values"][ui - 11:ui + 1]) * 1000 / usp[max(usp)]
+    yrs = [y for y in full if int(y) >= 1990 and y in per_ak]
+    labs = [y if int(y) % 5 == 0 else "" for y in yrs]
+    sers = [("Alaska", [per_ak[y] for y in yrs], ACC)]
+    if per_us:
+        sers.append(("U.S.", [per_us.get(y) for y in yrs], BLUE))
+    bar_yrs = [y for y in sorted(a_ak) if int(y) >= 2010]
+    MONF = MONTHS_FULL[int(mm) - 1]
+    return dict(slug="new-housing", group=G, title="New housing supply", row="Local cost of living", status="live",
+        lead="How many new homes Alaska is starting to build, measured by building permits and scaled to the population. Permits are the first official sign of new supply, months before a home is finished, and supply is what eventually decides whether rents and home prices keep climbing.",
+        stats=[stat("Homes permitted, past 12 months", f"Housing units authorized, through {month(d)}", value=fnum(last12)),
+               stat("Per 1,000 residents", "Past 12 months, Alaska", value=fnum(r12, 1)),
+               stat("U.S., per 1,000 residents", "Past 12 months", value=fnum(us12, 1)) if us12 else stat(f"Alaska, {lf}", "Per 1,000 residents", value=fnum(per_ak.get(lf), 1)),
+               stat(f"{yy} so far vs. last year", f"Units authorized, January–{MONF}", value=fnum(ytd_chg, 1, suffix="%", sign=True)),
+               stat(f"Homes permitted, {lf}", f"{fnum(vs10, 0, suffix='%', sign=True)} vs. the 10-year average · peak since 1988: {fnum(a_ak[pk])} in {pk}", value=fnum(a_ak[lf]))],
+        body=[section("New homes per 1,000 residents", "Housing units authorized by building permits each year, divided by the July 1 population.",
+                      lines("Housing units permitted per 1,000 residents", labs, sers,
+                            "Calendar years. Sources: Census Bureau building permits and population estimates via FRED.", dec=1, step=2)),
+              section("Homes permitted each year", f"Total housing units authorized statewide since 2010. A single-family house is one unit; a 20-unit apartment building is 20. The peak since 1988 was {fnum(a_ak[pk])} in {pk}.",
+                      vbars("Housing units authorized, Alaska", bar_yrs, [a_ak[y] for y in bar_yrs],
+                            f"Faded bar: {yy} through {MONF}. Source: Census Building Permits Survey via FRED (AKBPPRIV).", partial_last=c_ak[bar_yrs[-1]] < 12, show_values=True),
+                      chart("Units authorized each month", "bars", [{"file": "housing", "id": "AKBPPRIV", "label": "Alaska"}],
+                            "Not seasonally adjusted: winter months are always low. Latest: {date}. Source: Census via FRED.", **{"from": f"{int(yy) - 2}-01-01"})),
+              text("What permits miss", [
+                  "The Census Bureau counts permits only in places that issue them. Much of the Mat-Su Borough and most of rural Alaska don't issue residential building permits, so homes built there never show up in these numbers. The Mat-Su has been one of the fastest-growing parts of the state, so permits probably understate how much housing Alaska is adding.",
+                  "A permit is also a plan, not a finished home. Some permitted projects are delayed or never built."]),
+              plan(["Homes finished where no permits are issued, estimated from new utility hookups and borough assessor records, starting with the Mat-Su.",
+                    "Permits by borough and by building type: single-family homes vs. apartments."])],
+        notes=["Population is the Census Bureau's July 1 estimate. The past-12-months rate uses the latest estimate.",
+               "Permits are reported by the month they were issued, not seasonally adjusted."],
+        sources=[src("Census Bureau, Building Permits Survey", "https://www.census.gov/construction/bps/"),
+                 src("FRED, AKBPPRIV (Alaska housing units authorized)", "https://fred.stlouisfed.org/series/AKBPPRIV"),
+                 src("FRED, PERMITNSA (U.S. housing units authorized)", "https://fred.stlouisfed.org/series/PERMITNSA"),
+                 src("FRED, AKPOP (Alaska population)", "https://fred.stlouisfed.org/series/AKPOP"),
+                 src("FRED, B230RC0A052NBEA (U.S. population)", "https://fred.stlouisfed.org/series/B230RC0A052NBEA")],
+        tile=tile(value=fnum(r12, 1) if r12 else None,
+                  change=f"vs {fnum(us12, 1)} U.S." if us12 else (f"{fnum(ytd_chg, 1, suffix='%', sign=True)} YTD" if ytd_chg is not None else ""),
+                  unit="homes per 1,000 residents, 12 mo", date=month(d)))
+
+
+def young_worker_page(G, tile):
+    """Monthly cost of a one-bedroom apartment, toddler care and two trips home a year, by area.
+    Rent is live (data/rent.json); childcare and assumptions in data/manual/young-worker.json;
+    fares in data/manual/airfare.json. The arithmetic lives in whats_new.young_costs()."""
+    m = manual("young-worker")
+    rows, info = whats_new.young_costs()
+    if not rows:
+        return None
+    by = {r["slug"]: r for r in rows}
+    a, ms = by.get("anchorage"), by.get("mat-su")
+    cc = m.get("childcare") or {}
+    k = info["flights"]
+    lo = min(rows, key=lambda r: r["total"])
+
+    def rec(r):
+        return receipt_html(r["name"], [("One-bedroom apartment", fnum(r["rent"], 0, "$")),
+                                        ("Full-time toddler care", fnum(r["care"], 0, "$")),
+                                        (f"{k} trips home a year, per month", fnum(r["flights"], 0, "$"))],
+                            fnum(r["total"], 0, "$") + " a month",
+                            f"Without childcare: {fnum(r['no_care'], 0, '$')}." + (f" Average pay in the area: {fnum(r['pay'], 0, '$')} a month." if r.get("pay") else ""))
+
+    return dict(slug="young-worker-costs", group=G, title="Young-worker cost of living", row="Local cost of living", status="partial",
+        lead="A custom measure of what it costs to start out in Alaska: rent for a one-bedroom apartment, full-time care for a toddler, and two trips home a year to see family Outside. Alaska's working-age population has shrunk for more than a decade as more people leave than arrive, and these are some of the bills that shape whether young workers stay.",
+        stats=[stat("Anchorage, per month", "Rent + toddler care + two trips home", value=fnum(a["total"], 0, "$")) if a else "",
+               stat("Anchorage, without childcare", "Rent + two trips home", value=fnum(a["no_care"], 0, "$")) if a else "",
+               stat("Mat-Su, per month", "Same budget", value=fnum(ms["total"], 0, "$")) if ms else "",
+               stat("Share of average Anchorage pay", f"Average monthly wage for jobs in Anchorage, {info['pay_year']}", value=fnum(a["share"], 0, suffix="%")) if a and a.get("share") else "",
+               stat("Toddler care's share of the bill", f"Anchorage · lowest total of five areas: {lo['name']}, {fnum(lo['total'], 0, '$')}", value=fnum(a["care"] / a["total"] * 100, 0, suffix="%")) if a else ""],
+        body=[section("The monthly bill", "Two of the five areas, item by item.",
+                      '<div class="receipts">' + "".join(rec(r) for r in (a, ms) if r) + "</div>"),
+              section("Five areas compared", "Total monthly cost for the same budget in each area.",
+                      hbar("Rent + toddler care + two trips home, per month", [(r["name"], round(r["total"])) for r in sorted(rows, key=lambda r: -r["total"])],
+                           f"Rent: {info['rent_year']} survey. Childcare: {cc.get('survey', '')} survey. Fares: {info['fare_year']} average.", prefix="$", highlight="^Anchorage$"),
+                      table("What goes into each total", ["Area", "Rent (1BR)", "Toddler care", "Trips home", "Total", "Avg. pay", "Share of pay"],
+                            [(r["name"], fnum(r["rent"], 0, "$"), fnum(r["care"], 0, "$"), fnum(r["flights"], 0, "$"), fnum(r["total"], 0, "$"),
+                              fnum(r["pay"], 0, "$") if r.get("pay") else "—", fnum(r["share"], 0, suffix="%") if r.get("share") else "—") for r in rows],
+                            f"All figures per month. Trips home use the average fare from the nearest airport ({', '.join(sorted(set(r['airport'] for r in rows)))}), times {k}, spread over 12 months. Average pay is for jobs located in the area ({info['pay_year']}).", right=(1, 2, 3, 4, 5, 6))),
+              text("How it's built", [
+                  m.get("household", ""),
+                  f"Rent is the median adjusted rent for a one-bedroom apartment in the state's {info['rent_year']} rental survey, which includes utilities. It updates automatically each year.",
+                  f"Childcare is the {cc.get('label', '').lower()}, from the state's {cc.get('year', '')} market price survey. {cc.get('note', '')}",
+                  f"Trips home are the average domestic itinerary fare from Anchorage, Fairbanks or Juneau in {info['fare_year']}. Most itineraries are round trips.",
+                  "Average pay covers workers of every age. Workers in their twenties usually earn less than the average, so this budget would take a larger share of a typical young worker's paycheck."])],
+        notes=["The inputs come from different years because each is surveyed on its own schedule: rent every year, childcare every two to three years, fares every quarter.",
+               "Mat-Su pay is for jobs in the Mat-Su. Many Mat-Su residents commute to higher-paying jobs in Anchorage.",
+               "Assumptions are kept in data/manual/young-worker.json."],
+        sources=[src("Alaska DOLWD and AHFC, Alaska Rental Market Survey", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html"),
+                 src("2023 Alaska Child Care Market Price Survey Report (ISER for the Child Care Program Office)", cc.get("url", "")),
+                 src("thread Alaska, release of the 2023 Market Price Survey", cc.get("release", "")),
+                 src("BTS TransStats, Average Domestic Airline Itinerary Fares", "https://transtats.bts.gov/AverageFare/"),
+                 src("BLS, Quarterly Census of Employment and Wages", "https://www.bls.gov/cew/")],
+        tile=tile(value=fnum(a["total"], 0, "$") if a else None, change=f"{fnum(a['no_care'], 0, '$')} without childcare" if a else "",
+                  unit="a month in Anchorage", date=info["rent_year"]))
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -1045,6 +1294,8 @@ def pages():
                  src("Port of Alaska, modernization program surcharge", "https://www.portofalaska.com/port-of-alaska-modernization-program/"),
                  src("Internet Archive Wayback Machine (past rate pages)", "https://web.archive.org/")],
         tile=tile({**FS, "series": "ocean:container", "prefix": "$"}, {**FS, "series": "ocean:container", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="groceries trailer, Tacoma to Anchorage")))
+
+    P.append(airfare_page(G, tile))
 
     # ======================= PHYSICAL VOLUMES =======================
     G = "Micro · Physical volumes"
@@ -1760,6 +2011,8 @@ def pages():
                  src("FRED, AKPOP", "https://fred.stlouisfed.org/series/AKPOP")],
         tile=tile(value=fnum(net_v, sign=True), change=f"{streak}th year negative", unit=f"people, to Jul {int(last_c[0][:4]) + 1 if last_c else 2025}")))
 
+    P.append(nonresident_page(G, tile))
+
     # ======================= COST OF LIVING =======================
     G = "Micro · Local cost of living"
     cat = []
@@ -1797,6 +2050,9 @@ def pages():
         tile=tile({"file": "cost-of-living", "series": "CUURS49GSA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "cost-of-living", "series": "CUUR0000SA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="12 months")))
 
     P.append(rent_page(G, m_hou, tile))
+    yw = young_worker_page(G, tile)
+    if yw:
+        P.append(yw)
 
     anc = m_hou.get("anchorage", {})
     P.append(dict(slug="home-prices", group=G, title="Home prices", row="Local cost of living", status="live",
@@ -1823,6 +2079,10 @@ def pages():
                  src("FRED, AKBPPRIV", "https://fred.stlouisfed.org/series/AKBPPRIV"),
                  src("Municipality of Anchorage, Housing Action Plan 2026 progress report", "https://www.muni.org/Departments/Assembly/Documents/Assembly%20Housing%20Action%20Plan_2026%20Progress%20Report.pdf")],
         tile=tile({"file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "housing", "series": "USSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="FHFA index, y/y")))
+
+    hs = housing_supply_page(G, tile)
+    if hs:
+        P.append(hs)
 
     P.append(dict(slug="grocery-basket", group=G, title="Grocery basket", row="Local cost of living", status="partial",
         lead="What groceries cost in Anchorage compared with rural hubs. Until the community survey is added, this page tracks food price inflation for urban Alaska.",

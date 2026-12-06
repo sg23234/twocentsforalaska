@@ -61,6 +61,10 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`) | Traffic by year, port departures, 2025 corridor split (`manual/amhs.json`) |
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
+| Anchorage airfare | — | Average domestic itinerary fare from ANC, FAI, JNU, SEA and the U.S., yearly since 2010 and the latest quarter (BTS TransStats, `manual/airfare.json`; new quarter about five months after it ends) |
+| Nonresident worker share | — | Share of workers who were nonresidents since 2009, by industry and area (DOLWD's annual Nonresidents Working in Alaska report, `manual/nonresident-workers.json`; new edition each winter) |
+| New housing supply | Housing units permitted, Alaska and U.S. (Census via FRED), divided by population (FRED) | — |
+| Young-worker cost of living | One-bedroom rent (`data/rent.json`) and average pay (`data/qcew.json`) | Toddler care prices and the budget's assumptions (`manual/young-worker.json`); fares from `manual/airfare.json` |
 
 Payroll jobs come from DOLWD's own CSV, not FRED: for recent months the federal (BLS) numbers on FRED differ from DOLWD's monthly estimates, and DOLWD's are the ones Alaska news reports.
 
