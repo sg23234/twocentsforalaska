@@ -6,9 +6,13 @@ Source for **twocentsforalaska.org**, a monthly read on Alaska's economy.
 
 ```
 site/                        ← everything the public sees (Cloudflare Pages serves this folder)
-  index.html                 ← front page (Micro matrix + Macro); the matrix and Macro panels are built by build_pages.py
+  index.html                 ← front page (Latest tile feed + Macro), both built by build_pages.py
   <slug>/index.html …        ← one page per front-page box (built by build_pages.py; electricity/ is hand-written)
   js/ind.js                  ← fills live numbers and charts on those pages and the front-page tiles
+  js/feed.js                 ← orders and lights the front-page tiles per visitor (browser storage only):
+                               new since last visit → past 7 days newest first → the rest by topic;
+                               a tile fades once opened until its data changes again
+  data/updates.json          ← when each tile's data last changed; kept by scripts/whats_new.py on every build
   sources/index.html         ← where each front-page number comes from; add an entry when a tile goes live
   gdp/index.html …           ← one folder per dashboard → twocentsforalaska.org/gdp/ (12 total)
   js/tc.js                   ← shared page code: loads data, draws simple charts, shows the AI summary

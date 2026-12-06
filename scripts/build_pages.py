@@ -16,6 +16,7 @@ import html
 import json
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -319,7 +320,7 @@ def page_html(p):
 <!-- Built by scripts/build_pages.py. Edit the PAGES entry there, not this file. -->
 <div class="wrap">
 <header class="mast">
-  <nav aria-label="Sections"><a href="/#micro">Micro</a><a href="/#macro">Macro</a><a href="/sources/">Sources</a></nav>
+  <nav aria-label="Sections"><a href="/#latest">Latest</a><a href="/#macro">Macro</a><a href="/sources/">Sources</a></nav>
   <a class="name" href="/">Two Cents for Alaska</a>
 </header>
 <div class="head">
@@ -335,6 +336,7 @@ def page_html(p):
 <footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
 </div>
 <script src="/js/ind.js"></script>
+<script>try{{var o=JSON.parse(localStorage.getItem("tc_opened")||"{{}}");o[{json.dumps(p["slug"])}]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}}catch(e){{}}</script>
 </body>
 </html>
 """
@@ -2075,25 +2077,55 @@ ROW_INTRO = {
 }
 
 
-def tile_html(p):
+def tile_html(p, it=None, order=0, now=None):
+    """One front-page tile. data-at is when its data last changed (from whats_new);
+    site/js/feed.js uses it, with the visitor's own history, to order and light tiles."""
     t = p["tile"]
     data = {k: t[k] for k in ("main", "chg") if t.get(k)}
     attr = f' data-tile="{spec_attr(data)}"' if t.get("main") else ""
     val = E(t["value"]) if t.get("value") else "—"
     na = "" if t.get("value") else " na"
-    return (f'<a class="tile" href="/{p["slug"]}/"{attr}><span class="lbl">{E(p["title"])}</span>'
+    at_ = it["at"] if it else ""
+    means = ""
+    if it:
+        means = it["means"] if it["title"] == p["title"] else f'{it["title"]}: {it["means"]}'
+    fresh, when = "", ""
+    if at_ and now:
+        t_at = datetime.strptime(at_, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+        if now - t_at < timedelta(days=7):
+            fresh, when = " fresh", f"Updated {t_at.strftime('%b')} {t_at.day}"
+    return (f'<a class="tile{fresh}" href="/{p["slug"]}/"{attr} data-slug="{E(p["slug"])}" data-at="{E(at_)}" data-ord="{order}">'
+            f'<span class="top"><span class="topic">{E(p["row"])}</span><span class="when" data-when>{E(when)}</span></span>'
+            f'<span class="lbl">{E(p["title"])}</span>'
             f'<span class="val{na}" data-v>{val}</span><span class="cmp" data-c>{E(t.get("change") or "")}</span>'
-            f'<span class="meta"><span>{E(t.get("unit") or "")}</span><span data-d>{E(t.get("date") or "")}</span></span></a>')
+            + (f'<span class="means">{E(means)}</span>' if means else "")
+            + f'<span class="meta"><span>{E(t.get("unit") or "")}</span><span data-d>{E(t.get("date") or "")}</span></span></a>')
 
 
-def micro_html(P):
-    rows = []
-    for row, intro in ROW_INTRO.items():
-        tiles = "".join(tile_html(p) for p in P if p.get("row") == row and p.get("front", True))
-        rows.append(f'<div class="row"><div class="row-head"><h3>{E(row)}</h3><span>{E(intro)}</span></div><div class="tiles">{tiles}</div></div>')
-    return ('<section id="micro" aria-labelledby="h-micro">\n  <div class="sec-head"><h2 id="h-micro">Micro</h2>'
-            '<p>The prices, volumes and decisions that sit underneath the headline numbers.</p></div>\n'
-            '  <div class="matrix">\n' + "\n".join(rows) + "\n  </div>\n</section>")
+def latest_html(P):
+    """Every tile in one filled grid. Built in topic order with this week's updates
+    first; feed.js then reorders per visitor: new since their last visit, then the
+    past seven days newest first, then the rest in topic order."""
+    now = datetime.now(timezone.utc)
+    tiles = [p for row in ROW_INTRO for p in P if p.get("row") == row and p.get("front", True)]
+    newest = {}
+    for it in whats_new.build():  # newest first; ties go to the item named like the tile
+        cur = newest.get(it["slug"])
+        if cur is None or (it["at"] == cur["at"] and cur["title"] != it["title"] and it["title"] in [p["title"] for p in tiles if p["slug"] == it["slug"]]):
+            newest[it["slug"]] = it
+    week = lambda p: (newest.get(p["slug"]) or {}).get("at", "")
+    cut = (now - timedelta(days=7)).strftime("%Y-%m-%dT%H:%MZ")
+    order = {p["slug"]: i for i, p in enumerate(tiles)}
+    recent = sorted([p for p in tiles if week(p) > cut], key=week, reverse=True)
+    rest = [p for p in tiles if week(p) <= cut]
+    body = "".join(tile_html(p, newest.get(p["slug"]), order[p["slug"]], now) for p in recent + rest)
+    return ('<section id="latest" aria-labelledby="h-latest">\n  <div class="sec-head"><h2 id="h-latest">Latest</h2>'
+            '<p>What changed since your last visit comes first, then the rest of the past week, newest first, then everything else by topic. '
+            'A tile fades once you open it, until its data changes again.</p></div>\n'
+            '  <p class="feed-key"><span class="ki"><span class="nb">New for you</span> changed since your last visit</span>'
+            '<span class="ki"><span class="sw fresh-sw"></span> updated this week, not yet opened</span>'
+            '<span class="ki"><span class="sw dim-sw"></span> opened, or older than a week</span><span id="feed-note"></span></p>\n'
+            '  <div class="feed" id="feed">' + body + "</div>\n</section>")
 
 
 def macro_html():
@@ -2148,24 +2180,52 @@ a.tile{text-decoration:none;color:inherit}
 .panel figure.chart{margin:0;height:auto;border:0;background:none;display:block} figure.chart h3{display:none} figure.chart svg{width:100%;height:auto;display:block}
 .sub .stat b{color:var(--ink)}
 figure.chart figcaption{font-size:12px;color:var(--muted)}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:row dense;gap:10px;margin-top:14px}
+.feed .tile{background:rgba(255,255,255,.38);border-color:#D6DDE6;transition:background .2s,border-color .2s}
+.feed .tile .lbl{color:var(--muted)} .feed .tile .val{color:#6B7690} .feed .tile .cmp,.feed .tile .meta{color:#8A93A8}
+.feed .tile.fresh{background:var(--tile);border-color:#AEB9C8}
+.feed .tile.fresh .lbl{color:var(--ink)} .feed .tile.fresh .val{color:var(--ink)} .feed .tile.fresh .cmp,.feed .tile.fresh .meta{color:var(--muted)}
+.feed .tile.opened{background:rgba(255,255,255,.38);border-color:#D6DDE6}
+.feed .tile.opened .lbl,.feed .tile.opened .val{color:#6B7690}
+.tile .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:11px;line-height:1.4;color:#8A93A8;margin-bottom:2px}
+.tile .topic{letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile .when{white-space:nowrap}
+.feed .tile.fresh .when{color:var(--ink)}
+.tile .means{display:none;font-size:14px;line-height:1.45;color:var(--body);margin:4px 0 2px}
+.feed .tile.new{border:2px solid var(--accent);background:var(--tile);padding:11px 13px}
+.feed .tile.new .means{display:block}
+.feed .tile.new .when{background:var(--accent);color:#fff;font-weight:600;letter-spacing:.04em;padding:1px 7px;border-radius:3px}
+.feed .tile.new.opened{border:1px solid #D6DDE6;padding:12px 14px;background:rgba(255,255,255,.38)}
+.feed .tile.new.opened .when{background:none;color:#8A93A8}
+@media (min-width:600px){.feed .tile.new{grid-column:span 2}}
+@media (max-width:599px){.feed .tile.new{grid-column:1/-1}}
+.feed-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+.feed-key .nb{background:var(--accent);color:#fff;font-weight:600;font-size:11px;letter-spacing:.04em;padding:1px 7px;border-radius:3px}
+.feed-key .ki{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:14px}
+.feed-key .sw{display:inline-block;width:22px;height:14px;border-radius:3px;border:1px solid #AEB9C8}
+.feed-key .fresh-sw{background:var(--tile)} .feed-key .dim-sw{background:rgba(255,255,255,.38);border-color:#D6DDE6}
+#feed-note{flex-basis:100%;color:var(--ink);font-weight:500}
+#feed-note:empty{display:none}
 """
 
 
 def build_front(P):
     p = SITE / "index.html"
     s = p.read_text()
-    wn = whats_new.html_block(whats_new.build())
-    if '<section id="new"' in s:
-        s = re.sub(r'<section id="new".*?</section>', lambda m: wn, s, count=1, flags=re.S)
-    else:
-        s = s.replace('<!-- MICRO -->', '<!-- WHATS NEW (built by scripts/whats_new.py) -->\n' + wn + '\n\n<!-- MICRO -->', 1)
-    s = s.replace('<nav aria-label="Sections"><a href="#micro">', '<nav aria-label="Sections"><a href="#new">What\'s new</a><a href="#micro">', 1)
-    s = re.sub(r'<section id="micro".*?</section>', lambda m: micro_html(P), s, count=1, flags=re.S)
+    # the separate "What's new" list is gone: its job is done by the tile feed
+    s = re.sub(r'<!-- WHATS NEW[^>]*-->\s*', "", s)
+    s = re.sub(r'<section id="new".*?</section>\s*', "", s, count=1, flags=re.S)
+    s = s.replace("<!-- MICRO -->", "<!-- LATEST (built by scripts/build_pages.py; ordered per visitor by site/js/feed.js) -->")
+    s = re.sub(r'<section id="(?:micro|latest)".*?</section>', lambda m: latest_html(P), s, count=1, flags=re.S)
     s = re.sub(r'<section id="macro".*?</section>', lambda m: macro_html(), s, count=1, flags=re.S)
+    s = re.sub(r'<nav aria-label="Sections">.*?</nav>',
+               '<nav aria-label="Sections"><a href="#latest">Latest</a><a href="#macro">Macro</a><a href="/sources/">Sources</a></nav>', s, count=1, flags=re.S)
     s = re.sub(r"<script>\s*/\* Electricity tile.*?</script>\s*", "", s, flags=re.S)
     if "/js/ind.js" not in s:
         s = s.replace("</body>", '<script src="/js/ind.js"></script>\n</body>')
-    block = "/* front-page tiles (build_pages) */" + FRONT_CSS + whats_new.CSS + "/* end build_pages */"
+    if 'src="/js/feed.js"' not in s:
+        s = s.replace('<script src="/js/ind.js"></script>', '<script src="/js/ind.js"></script>\n<script src="/js/feed.js"></script>', 1)
+    block = "/* front-page tiles (build_pages) */" + FRONT_CSS + "/* end build_pages */"
     if "/* front-page tiles (build_pages) */" in s:
         s = re.sub(r"/\* front-page tiles \(build_pages\) \*/.*?(/\* end build_pages \*/|(?=</style>))", lambda m: block, s, count=1, flags=re.S)
     else:

@@ -1,12 +1,13 @@
-"""The front page's "What's new" list: the ten most recent data updates across the
-site, each with its headline number and a sentence on what it means.
+"""When each front-page tile last changed, and a sentence on what its newest number
+means. The front page orders its tiles by this (see site/js/feed.js).
 
 How "new" is decided
   Every item below watches one series (or one hand-kept figure). The script keeps
   a log in site/data/updates.json of the latest period it has seen for each item
   and the day that period first appeared. When a refresh brings a newer period,
-  that day becomes the item's "updated" date. The list shows the ten items with
-  the most recent updated dates (ties broken by the data's own period).
+  that moment becomes the item's "updated" time. A tile's updated time is that of
+  the newest item pointing at its page (items carry the page's slug). Daily tiles
+  (oil, weather alerts, AMHS fleet, Anchorage heating demand) update every day.
 
   On the first run there is no log, so the updated date is taken from the date
   the data file last changed (its "fetched" field), or the hand-kept file's
@@ -20,7 +21,8 @@ Called by build_pages.py, which reruns after every data refresh.
 """
 import html
 import json
-from datetime import date
+import subprocess
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,7 +31,6 @@ LOG = DATA / "updates.json"
 E = html.escape
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-SHOW = 10
 
 _cache = {}
 
@@ -487,80 +488,259 @@ def openings():
     return None
 
 
+# ---- tiles that were not tracked before the front page became a feed (Dec 2026).
+# Daily tiles (oil, weather alerts, AMHS fleet, Anchorage heating demand) count as
+# updated whenever a new day's data lands.
+
+def day_before(s, d, days):
+    """Value of the latest observation at least `days` before d."""
+    t = date.fromisoformat(d)
+    for dd, vv in zip(reversed(s["dates"]), reversed(s["values"])):
+        if (t - date.fromisoformat(dd)).days >= days:
+            return vv
+    return None
+
+
+def oil():
+    s, b = ser("oil", "ANS-WC"), ser("oil", "ANS-BRENT")
+    if not s:
+        return None
+    d, v = s["dates"][-1], s["values"][-1]
+    wk = day_before(s, d, 7)
+    sp = b["values"][-1] if b else None
+    means = (f"Alaska North Slope crude sold for {n(v, 2, '$')} a barrel on {period(d, 'daily')[:-6]}"
+             + (f", {word(v - wk, tol=0.005)} {n(abs(v - wk), 2, '$')} from a week earlier" if wk else "")
+             + (f", and {n(abs(sp), 2, '$')} {'above' if sp >= 0 else 'below'} Brent." if sp is not None else ".")
+             + " The ANS price sets the value of the state's oil royalties and production taxes.")
+    return dict(key="oil", slug="north-slope-oil", title="North Slope oil", date=d, freq="daily",
+                value=n(v, 2, "$"), change=f"{n(sp, 2, '$', sign=True)} vs. Brent" if sp is not None else "", means=means)
+
+
+def weather_alerts():
+    d = load("disruptions")
+    act, s7 = (d.get("active") or {}).get("alerts"), ser("disruptions", "issued7:all")
+    if act is None or not s7:
+        return None
+    k, w = len(act), s7["values"][-1]
+    rank = {"Extreme": 0, "Severe": 1, "Moderate": 2}
+    worst = sorted(act, key=lambda a: rank.get(a.get("severity"), 3))[:1]
+    means = (f"{k} weather alert{'' if k == 1 else 's'} {'is' if k == 1 else 'are'} active at Alaska freight hubs, "
+             f"and {w:.0f} {'was' if w == 1 else 'were'} issued in the past seven days."
+             + (f" The most serious is a {worst[0]['event'].lower()} for {worst[0]['area']}." if worst and worst[0].get("area") else ""))
+    return dict(key="alerts", slug="disruptions", title="Weather and port disruptions", date=s7["dates"][-1], freq="daily",
+                value=str(k), change=f"{w:.0f} new in 7 days", means=means)
+
+
+def amhs_fleet():
+    op, ins, act = ser("amhs-fleet", "operating"), ser("amhs-fleet", "in_service"), ser("amhs-fleet", "active_fleet")
+    if not op or not act:
+        return None
+    d, o, a = op["dates"][-1], op["values"][-1], act["values"][-1]
+    i = ins["values"][-1] if ins else None
+    hit = f" {i - o:.0f} in-service ferr{'y has' if i - o == 1 else 'ies have'} an active disruption notice." if i and i > o else ""
+    means = (f"{o:.0f} of the {a:.0f} Alaska Marine Highway ferries that aren't laid up are running today; "
+             f"the rest are in the shipyard or out of service." + hit)
+    return dict(key="amhs", slug="amhs", title="AMHS fleet", date=d, freq="daily",
+                value=f"{o:.0f} of {a:.0f}", change="vessels operating", means=means)
+
+
+def heating():
+    h = load("anchorage-hdd")
+    ds, hdd, nm, start = h.get("dates"), h.get("hdd"), h.get("normal"), h.get("season_start")
+    if not ds or not hdd or not start:
+        return None
+    got = [(x, y) for d, x, y in zip(ds, hdd, nm or [None] * len(ds)) if d >= start and x is not None]
+    tot = sum(x for x, _ in got)
+    norm = sum(y for _, y in got if y is not None)
+    rel = pct(tot, norm) if norm else None
+    means = (f"Anchorage has logged {n(tot)} heating degree days since July 1"
+             + (f", {n(abs(rel), 0)}% {'more' if rel >= 0 else 'fewer'} than normal." if rel is not None else ".")
+             + " Colder weather draws more Cook Inlet gas for heat and power.")
+    return dict(key="hdd", slug="natural-gas", title="Anchorage heating demand", date=ds[-1], freq="daily",
+                value=n(tot), change=f"{n(rel, 0, sign=True, suffix='%')} vs. normal" if rel is not None else "", means=means)
+
+
+def jobless_claims():
+    s = ser("claims", "AKICLAIMS")
+    if not s:
+        return None
+    d, v = s["dates"][-1], s["values"][-1]
+    p = day_before(s, d, 364)
+    means = (f"Alaskans filed {n(v)} initial unemployment claims in the week ending {period(d, 'weekly')[:-6]}"
+             + (f", {word(pct(v, p), tol=0.5)} {n(abs(pct(v, p)), 0)}% from the same week a year earlier." if p else ".")
+             + " New claims are the quickest read on layoffs.")
+    return dict(key="claims", slug="jobless-claims", title="Jobless claims", date=d, freq="weekly",
+                value=n(v), change=f"{n(pct(v, p), 0, sign=True, suffix='%')} y/y" if p else "", means=means)
+
+
+def rent():
+    s, ms = ser("rent", "apt2:anchorage"), ser("rent", "apt2:mat-su")
+    if not s:
+        return None
+    d, v = s["dates"][-1], s["values"][-1]
+    p = at(s, yago(d))
+    m = at(ms, d) if ms else None
+    means = (f"The median two-bedroom apartment in Anchorage rented for {n(v, 0, '$')} in the {d[:4]} survey"
+             + (f", {word(pct(v, p))} {n(abs(pct(v, p)), 1)}% from a year earlier." if p else ".")
+             + (f" In Mat-Su it was {n(m, 0, '$')}." if m else ""))
+    return dict(key="rent", slug="rent", title="Median rent", date=d, freq="annual",
+                value=n(v, 0, "$"), change=f"{n(pct(v, p), 1, sign=True, suffix='%')} y/y" if p else "", means=means)
+
+
+def port_tonnage():
+    y = load("port").get("ytd") or {}
+    rows, yrs, asof = y.get("rows"), y.get("years"), y.get("as_of")
+    if not rows or not yrs or not asof or len(yrs) < 2:
+        return None
+    cur, prv = sum(r[-1] or 0 for r in rows.values()), sum(r[-2] or 0 for r in rows.values())
+    mon = int(asof[5:7])
+    span = FULL[0] if mon == 1 else f"January to {FULL[mon - 1]}"
+    means = (f"The Port of Alaska handled {n(cur / 1000, 0)} thousand tons in {span} {yrs[-1]}"
+             + (f", {word(pct(cur, prv))} {n(abs(pct(cur, prv)), 1)}% from the same months of {yrs[-2]}." if prv else ".")
+             + " Most of the state's groceries and goods cross this dock.")
+    return dict(key="port", slug="port-tonnage", title="Port of Alaska tonnage", date=asof, freq="monthly",
+                value=f"{cur / 1000:,.0f}k", change=f"{n(pct(cur, prv), 1, sign=True, suffix='%')} y/y" if prv else "", means=means)
+
+
+def railroad():
+    r = load("manual/railroad")
+    yrs, tons = r.get("years"), r.get("tons")
+    if not yrs or not tons:
+        return None
+    v, p = tons[-1], tons[-2] if len(tons) > 1 else None
+    means = (f"The Alaska Railroad hauled {v / 1000:.1f} million tons of freight in {yrs[-1]}"
+             + (f", {word(pct(v, p))} {n(abs(pct(v, p)), 0)}% from {yrs[-2]}." if p else "."))
+    return dict(key="rail", slug="railroad-freight", title="Alaska Railroad freight", date=f"{yrs[-1]}-01-01", freq="annual",
+                value=f"{v / 1000:.1f}M", change=f"{n(pct(v, p), 0, sign=True, suffix='%')} y/y" if p else "", means=means)
+
+
+def grocery():
+    s, al = ser("cost-of-living", "CUURS49GSAF11"), ser("cost-of-living", "CUURS49GSA0")
+    if not s:
+        return None
+    d, v, p = latest_yoy(s)
+    if p is None:
+        return None
+    g = pct(v, p)
+    a, ap = (at(al, d), at(al, yago(d))) if al else (None, None)
+    means = (f"Grocery prices in urban Alaska were {word(g, 'up', 'down')} {n(abs(g), 1)}% over the 12 months to {period(d, 'monthly')}"
+             + (f", against {n(pct(a, ap), 1, sign=True)}% for all prices." if a and ap else "."))
+    return dict(key="grocery", slug="grocery-basket", title="Grocery basket", date=d, freq="monthly",
+                value=n(g, 1, sign=True, suffix="%"), change="12 months", means=means)
+
+
+def month_label(s):
+    """'Jul 2026' -> '2026-07-01'."""
+    try:
+        m, y = s.split()[-2:]
+        return f"{int(y)}-{MON.index(m[:3]) + 1:02d}-01"
+    except (ValueError, AttributeError):
+        return None
+
+
+def food_trucks():
+    f = (load("manual/food-trucks").get("dec_permits") or {})
+    d = month_label(f.get("as_of"))
+    if not d or not f.get("value"):
+        return None
+    means = f"Alaska DEC counts {f['value']} permitted food trucks outside Anchorage, as of {f['as_of']}."
+    return dict(key="trucks", slug="food-trucks", title="Food trucks", date=d, freq="monthly",
+                value=f["value"], change=f"DEC permits, {f['as_of']}", means=means)
+
+
+def anc_cargo():
+    h = load("manual/air-cargo").get("half_year") or {}
+    per, anc = h.get("periods"), h.get("anc")
+    if not per or not anc or len(anc) < 2:
+        return None
+    v, p, lab = anc[-1], anc[-2], per[-1]
+    end = month_label(lab.replace("–", " ").split()[-2] + " " + lab.split()[-1])
+    if not end:
+        return None
+    means = (f"Anchorage's airport handled {v / 1e6:.2f} million metric tons of cargo in {lab}, "
+             f"{word(pct(v, p))} {n(abs(pct(v, p)), 1)}% from a year earlier.")
+    return dict(key="anccargo", slug="air-cargo", title="ANC air cargo", date=end, freq="monthly",
+                value=f"{v / 1e6:.2f}M", change=f"{n(pct(v, p), 1, sign=True, suffix='%')} y/y", means=means)
+
+
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
-         home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings]
+         home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
+         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "bizapps": "business-formation", "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "airprice": "air-cargo", "prod": "productivity",
            "entry": "firm-dynamics", "licenses": "manual/business-licenses", "pop": "population", "postings": "job-postings",
-           "netmig": "migration", "qcew": "qcew", "openings": "job-openings"}
+           "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
+           "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
+           "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
+           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo"}
 
 
-def build(today=None, write=True):
-    """Return the ten newest items, updating the log."""
-    today = today or date.today().isoformat()
+def first_seen(key, today):
+    f = load(FILE_OF.get(key, ""))
+    for k in ("fetched", "updated", "checked", "as_of"):
+        v = f.get(k)
+        if isinstance(v, str) and len(v) >= 10 and v[:4].isdigit():
+            return v[:10]
+    try:  # hand-kept files carry no fetch date: use the day the file last changed
+        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", f"site/data/{FILE_OF.get(key, '')}.json"],
+                             cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()
+        if len(out) == 10:
+            return out
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return today
+
+
+def build(now=None, write=True):
+    """Every item, newest first, updating the log.
+
+    The log keeps, per item, the data period last seen ("period"), the UTC day it
+    first appeared ("seen") and the moment the build noticed it ("at", ISO UTC).
+    The front page uses "at" to order tiles and to tell a returning visitor what
+    changed since they were last here."""
+    now = now or datetime.now(timezone.utc)
+    today, stamp = now.date().isoformat(), now.strftime("%Y-%m-%dT%H:%MZ")
     log = json.loads(LOG.read_text()) if LOG.exists() else {}
     items = []
     for f in ITEMS:
         try:
             it = f()
         except Exception as e:  # one broken item shouldn't take down the front page
-            print(f"  what's new: {f.__name__} skipped ({e})")
+            print(f"  updates: {f.__name__} skipped ({e})")
             it = None
         if not it:
             continue
         prev = log.get(it["key"])
         if prev and prev.get("period") == it["date"]:
-            seen = prev["seen"]
+            seen, at_ = prev["seen"], prev.get("at") or f"{prev['seen']}T12:00Z"
         elif prev:
-            seen = today
+            seen, at_ = today, stamp
         else:
-            seen = load(FILE_OF.get(it["key"], "")).get("fetched") or today
-        log[it["key"]] = {"period": it["date"], "seen": seen}
-        it["seen"] = seen
+            seen = first_seen(it["key"], today)
+            at_ = stamp if seen == today else f"{seen}T12:00Z"
+        log[it["key"]] = {"period": it["date"], "seen": seen, "at": at_}
+        it["seen"], it["at"] = seen, at_
         items.append(it)
     if write:
         new = json.dumps(dict(sorted(log.items())), indent=1) + "\n"
         if not LOG.exists() or LOG.read_text() != new:
             LOG.write_text(new)
-    items.sort(key=lambda x: (x["seen"], x["date"]), reverse=True)
-    return items[:SHOW]
+    items.sort(key=lambda x: (x["at"], x["date"]), reverse=True)
+    return items
 
 
-def seen_label(iso):
-    return f"{MON[int(iso[5:7]) - 1]} {int(iso[8:10])}"
-
-
-def html_block(items):
-    lis = []
+def by_tile(items):
+    """slug -> the newest item on that tile's page (items arrive newest first)."""
+    out = {}
     for it in items:
-        lis.append(
-            f'<li class="wn-item"><div class="wn-when"><span class="wn-per">{E(period(it["date"], it["freq"]))}</span>'
-            f'<span class="wn-seen">Updated {E(seen_label(it["seen"]))}</span></div>'
-            f'<div class="wn-body"><h3><a href="/{it["slug"]}/">{E(it["title"])}</a></h3>'
-            f'<p class="wn-num"><b>{E(it["value"])}</b> <span>{E(it["change"])}</span></p>'
-            f'<p class="wn-means">{E(it["means"])}</p></div></li>')
-    return ('<section id="new" aria-labelledby="h-new">\n  <div class="sec-head"><h2 id="h-new">What\'s new</h2>'
-            '<p>The latest data to land on the site, newest first, and what each number means.</p></div>\n'
-            '  <ol class="wn">' + "".join(lis) + "</ol>\n</section>")
+        out.setdefault(it["slug"], it)
+    return out
 
-
-CSS = """
-.wn{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:0 36px}
-.wn-item{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--rule)}
-.wn-when{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
-.wn-per{font-weight:600;color:var(--ink);font-size:13px}
-.wn-body{display:flex;flex-direction:column;gap:4px;min-width:0}
-.wn-body h3{font-size:18px;line-height:1.2} .wn-body h3 a{color:var(--ink);text-decoration:none} .wn-body h3 a:hover{text-decoration:underline}
-.wn-num{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.wn-num b{font-family:var(--display);font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.wn-num span{font-size:13px;font-weight:600;color:var(--muted)}
-.wn-means{margin:0;font-size:14.5px;color:var(--body)}
-"""
 
 if __name__ == "__main__":
     for it in build(write=False):
-        print(it["seen"], period(it["date"], it["freq"]), it["title"], it["value"], it["change"])
+        print(it["at"], it["slug"], "|", it["title"], it["value"], it["change"])
         print("   ", it["means"])

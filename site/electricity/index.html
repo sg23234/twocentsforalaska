@@ -144,7 +144,7 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
 <div class="wrap">
 
 <header class="mast">
-  <nav aria-label="Sections"><a href="/#micro">Micro</a><a href="/#macro">Macro</a><a href="/sources/">Sources</a></nav>
+  <nav aria-label="Sections"><a href="/#latest">Latest</a><a href="/#macro">Macro</a><a href="/sources/">Sources</a></nav>
   <a class="name" href="/">Two Cents for Alaska</a>
 </header>
 
@@ -527,5 +527,6 @@ window.SNAPSHOT = {"energy":{"series":{"AK-ALL":{"dates":["2001-01-01","2001-02-
   }).catch(() => {});
 })();
 </script>
+<script>try{var o=JSON.parse(localStorage.getItem("tc_opened")||"{}");o["electricity"]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}catch(e){}</script>
 </body>
 </html>
