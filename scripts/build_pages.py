@@ -2120,8 +2120,7 @@ def latest_html(P):
     rest = [p for p in tiles if week(p) <= cut]
     body = "".join(tile_html(p, newest.get(p["slug"]), order[p["slug"]], now) for p in recent + rest)
     return ('<section id="latest" aria-labelledby="h-latest">\n  <div class="sec-head"><h2 id="h-latest">Latest</h2>'
-            '<p>What changed since your last visit comes first, then the rest of the past week, newest first, then everything else by topic. '
-            'A tile fades once you open it, until its data changes again.</p></div>\n'
+            '<p>What changed since your last visit comes first, then the rest of the past week, newest first, then everything else by topic.</p></div>\n'
             '  <p class="feed-key"><span class="ki"><span class="nb">New for you</span> changed since your last visit</span>'
             '<span class="ki"><span class="sw fresh-sw"></span> updated this week, not yet opened</span>'
             '<span class="ki"><span class="sw dim-sw"></span> opened, or older than a week</span><span id="feed-note"></span></p>\n'
