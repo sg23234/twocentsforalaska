@@ -61,6 +61,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`) | Traffic by year, port departures, 2025 corridor split (`manual/amhs.json`) |
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
+| Infrastructure report card | — | ASCE Alaska Section report card grades for 2017, 2021 and 2025, a fact per system, price tags and funding facts from the 2025 report (`manual/infrastructure.json`; add a grade column when the next edition comes out, likely 2029) |
 
 Payroll jobs come from DOLWD's own CSV, not FRED: for recent months the federal (BLS) numbers on FRED differ from DOLWD's monthly estimates, and DOLWD's are the ones Alaska news reports.
 

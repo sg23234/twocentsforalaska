@@ -957,6 +957,146 @@ def railroad_page(G, tile):
         tile=tile(value=f"{t / 1000:.1f}M", change=f"{fnum(chg, 0, suffix='%', sign=True)} vs {yrs[-2]}", unit=f"tons, {y}"))
 
 
+# ---- Infrastructure report card (ASCE Alaska Section), from data/manual/infrastructure.json
+
+GRADE_PTS = {g: i for i, g in enumerate(["F", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"])}
+BAND_COL = {"A": "#2E7D4F", "B": BLUE, "C": ORANGE, "D": ACC, "F": "#7A1A12"}
+BAND_WORD = {"A": "exceptional", "B": "good", "C": "mediocre", "D": "poor", "F": "failing"}
+
+INFRA_CSS = """<style>
+.gm{overflow-x:auto;border-top:2px solid var(--ink)}
+.gm table{font-size:15px}
+.gm td.g,.gm th.g{text-align:center;width:72px}
+.gm td.g span{display:inline-block;min-width:44px;padding:3px 0;border-radius:3px;font-family:var(--display);font-weight:700;font-size:17px;color:var(--ink)}
+.gm td.g span.bA{background:#D6EBDD}.gm td.g span.bB{background:#DCE8F5}.gm td.g span.bC{background:#F8E6D3}.gm td.g span.bD{background:#F5D6D3}.gm td.g span.bF{background:#E8C4C0}
+.gm td.g span.none{color:var(--rule);font-family:var(--sans);font-weight:400}
+.gm tr.all td{border-top:2px solid var(--ink);font-weight:600;color:var(--ink)}
+.gm td.mv{white-space:nowrap;font-size:14px}
+.gm td.mv.up{color:#2E7D4F;font-weight:600}.gm td.mv.down{color:var(--accent);font-weight:600}
+@media (max-width:560px){.gm th,.gm td{padding:8px 5px}.gm th{font-size:11px;letter-spacing:.04em}.gm td.g,.gm th.g{width:auto}.gm td.g span{min-width:36px;font-size:15px}.gm table{font-size:14px}}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.gcard{background:var(--tile);border:1px solid var(--rule);border-left:5px solid var(--muted);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.gcard .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.gcard .gh b{font-family:var(--display);font-size:18px}
+.gcard .gh span{font-family:var(--display);font-size:24px;font-weight:700;line-height:1}
+.gcard p{margin:0;font-size:14px;color:var(--body)}
+.gcard em{font-style:normal;font-size:12px;color:var(--muted)}
+.facts ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--body)}
+.facts b{color:var(--ink)}
+.recs{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;color:var(--body)}
+</style>"""
+
+
+def infrastructure_page(G, tile):
+    """ASCE Alaska Section's report card: grades by edition, a fact per system, price tags and funding facts."""
+    m = manual("infrastructure")
+    eds, cats, overall = m.get("editions", []), m.get("categories", []), m.get("overall", [])
+    if not eds or not cats:
+        return None
+    gd = lambda g: g.replace("-", "−") if g else "—"
+    band = lambda g: g[0] if g else ""
+    cur, prv = eds[-1], (eds[-2] if len(eds) > 1 else None)
+
+    def move(gs):
+        a, b = gs[-1], (gs[-2] if len(gs) > 1 else None)
+        if not a:
+            return ("", "")
+        if not b:
+            return ("New", "")
+        d = GRADE_PTS[a] - GRADE_PTS[b]
+        if d == 0:
+            return ("Same", "")
+        return (f"{'Up' if d > 0 else 'Down'} {abs(d)}", "up" if d > 0 else "down")
+
+    ranked = sorted(cats, key=lambda c: (-GRADE_PTS.get(c["grades"][-1] or "F", 0), c["name"]))
+    cell = lambda g: f'<td class="g"><span class="b{band(g)}">{E(gd(g))}</span></td>' if g else '<td class="g"><span class="none">—</span></td>'
+    rows = ""
+    for c in ranked:
+        lab, cls = move(c["grades"])
+        rows += f'<tr><td>{E(c["name"])}</td>' + "".join(cell(g) for g in c["grades"]) + f'<td class="mv {cls}">{E(lab)}</td></tr>'
+    lab, cls = move(overall)
+    rows += '<tr class="all"><td>Overall</td>' + "".join(cell(g) for g in overall) + f'<td class="mv {cls}">{E(lab)}</td></tr>'
+    matrix = (f'<figure class="chart tblfig"><h3>Report card grades, {eds[0]}–{cur}</h3><div class="gm"><table><thead><tr><th scope="col">System</th>'
+              + "".join(f'<th scope="col" class="g">{E(e)}</th>' for e in eds)
+              + f'<th scope="col">Since {E(prv or "")}</th></tr></thead><tbody>{rows}</tbody></table></div>'
+              f'<figcaption>Sorted by the {cur} grade. A dash means the system wasn\'t graded that year. Up or down counts notches on the scale: C to C+ is one. '
+              f'Source: ASCE Alaska Section, report cards for {", ".join(eds)}.</figcaption></figure>')
+
+    cards = '<div class="gcards">' + "".join(
+        f'<div class="gcard" style="border-left-color:{BAND_COL.get(band(c["grades"][-1]), MUTED)}"><div class="gh"><b>{E(c["name"])}</b>'
+        f'<span style="color:{BAND_COL.get(band(c["grades"][-1]), MUTED)}">{E(gd(c["grades"][-1]))}</span></div>'
+        f'<p>{E(c["fact"])}</p><em>{E(" · ".join(f"{e}: {gd(g)}" for e, g in zip(eds, c["grades"]) if g))}</em></div>' for c in ranked) + "</div>"
+
+    nd = m.get("needs", {})
+    nrows = nd.get("rows", [])
+    amt = lambda b: f"${b:g} billion" if b >= 1 else f"${b * 1000:,.0f} million"
+    needs_bar = hbar(f"Price tags named in the {cur} report", [(r["item"], round(r["billions"] * 1000)) for r in nrows],
+                     "Millions of dollars. Not additive: horizons and methods differ, from a single year's maintenance backlog to a 50-year need. "
+                     f"Source: ASCE Alaska Section, {cur} report card.", prefix="$", suffix="M", lw=280) if nrows else ""
+    wc = nd.get("water_sewer_combined") or {}
+    needs_tbl = table("What each figure covers", ["Item", "Amount", "What it covers", "Chapter"],
+                      [[r["item"], amt(r["billions"]), r["detail"], r["chapter"]] for r in nrows]
+                      + ([["Water and sewer, combined", amt(wc["billions"]), wc["detail"], "Wastewater"]] if wc else []),
+                      "Amounts as the report states them, in the dollars of the year each estimate was made.", right=(1,)) if nrows else ""
+
+    funding = ('<div class="textblock facts"><h3>Funding facts</h3><ul>'
+               + "".join(f"<li><b>{E(k)}.</b> {E(v)}</li>" for k, v in m.get("funding", [])) + "</ul></div>")
+    recs = ('<div class="textblock"><h3>The report\'s five statewide recommendations</h3><ol class="recs">'
+            + "".join(f"<li>{E(r)}</li>" for r in m.get("recommendations", [])) + "</ol></div>")
+
+    g_now, g_prev = overall[-1], (overall[-2] if len(overall) > 1 else None)
+    counts = {}
+    for c in cats:
+        if c["grades"][-1]:
+            counts[band(c["grades"][-1])] = counts.get(band(c["grades"][-1]), 0) + 1
+    n_graded = sum(counts.values())
+    num = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+    mix = ", ".join(f"{num.get(k, k)} {b}{'s' if k > 1 else ''}" for b, k in sorted(counts.items()))
+    mix = mix[0].upper() + mix[1:] if mix else ""
+    top = [c for c in ranked if c["grades"][-1] == ranked[0]["grades"][-1]]
+    bot = [c for c in ranked if c["grades"][-1] == ranked[-1]["grades"][-1]]
+    names = lambda cs: " and ".join(c["name"].lower() if i else c["name"] for i, c in enumerate(cs)) if len(cs) <= 2 else f"{len(cs)} systems"
+    steady = all(len(c["grades"]) == len(eds) and len(set(c["grades"])) == 1 for c in bot)
+    deltas = [(GRADE_PTS[c["grades"][-1]] - GRADE_PTS[c["grades"][-2]], c) for c in cats if len(c["grades"]) > 1 and c["grades"][-1] and c["grades"][-2]]
+    up, dn = max(deltas, key=lambda x: x[0]) if deltas else (0, None), min(deltas, key=lambda x: x[0]) if deltas else (0, None)
+    since = lambda c: f"{c['name']}, from {gd(c['grades'][-2])} in {prv}"
+    hist = ", ".join(f"{gd(g)} in {e}" for e, g in zip(eds[:-1], overall[:-1]))
+    if len(set(overall[:-1])) == 1 and len(overall) > 2:
+        hist = f"{gd(overall[0])} in both {' and '.join(eds[:-1])}"
+
+    return dict(slug="infrastructure", group=G, title="Infrastructure report card", row="Infrastructure", status="static",
+        lead=(f"Every four years, civil engineers in the American Society of Civil Engineers' Alaska Section grade the state's infrastructure from A to F, system by system. "
+              f"The {cur} report card, the {['first', 'second', 'third', 'fourth', 'fifth'][len(eds) - 1]}, grades {n_graded} systems and gives Alaska a {gd(g_now)} overall"
+              + (f", {'up from' if GRADE_PTS[g_now] > GRADE_PTS[g_prev] else 'down from' if GRADE_PTS[g_now] < GRADE_PTS[g_prev] else 'the same as'} {hist}." if g_prev else ".")
+              + f" On ASCE's scale a {band(g_now)} means {BAND_WORD.get(band(g_now), '')}."),
+        stats=[stat(f"Overall grade, {cur}", hist[0].upper() + hist[1:] if g_prev else "", value=gd(g_now)),
+               stat("Systems graded", mix, value=str(n_graded)),
+               stat("Highest grade", names(top) + (f", up from {gd(top[0]['grades'][-2])} in {prv}" if len(top) == 1 and top[0]["grades"][-2] and top[0]["grades"][-2] != top[0]["grades"][-1] else ""), value=gd(top[0]["grades"][-1])),
+               stat("Lowest grade", names(bot) + (f" (since {eds[0]})" if steady else ""), value=gd(bot[0]["grades"][-1])),
+               stat(f"Biggest gain since {prv}", since(up[1]), value=f"{up[0]:+d} steps") if up[1] and up[0] > 0 and not (len(top) == 1 and up[1] is top[0]) else "",
+               stat(f"Biggest drop since {prv}", since(dn[1]), value=f"−{abs(dn[0])} steps") if dn[1] and dn[0] < 0 else ""],
+        body=[INFRA_CSS,
+              section("Grades by edition", "Each system is graded on eight criteria: capacity, condition, funding, future need, operation and maintenance, public safety, resilience and innovation.", matrix),
+              section("System by system", f"One fact from each chapter of the {cur} report card, with the grade history underneath.", cards),
+              section(f"Price tags in the {cur} report", "Where the report puts a dollar figure on what's needed. Drinking water and airports carry the two largest.", needs_bar, needs_tbl),
+              section("Who pays", "The funding arrangements behind the grades, as the report describes them.", funding),
+              section("What the engineers recommend", "", recs,
+                      text("How to read the grades", [
+                          "ASCE defines the letters this way: A is exceptional, fit for the future; B is good, adequate for now; C is mediocre and requires attention; D is poor and at risk; F is failing, critical or unfit for purpose.",
+                          f"The {cur} report card was written by a committee of more than 50 volunteer civil engineers, working with ASCE's national staff and its Committee on America's Infrastructure. It draws on publicly available data and on the knowledge of people who run the systems day to day.",
+                          "The list of systems has changed between editions, so the overall grade is not strictly comparable from one report card to the next."]))],
+        notes=[m["category_notes"][e] for e in eds if e in m.get("category_notes", {})]
+              + ["Grades and figures are as ASCE's Alaska Section published them. The facts on this page come from the 2025 report; its data years vary, mostly 2022 to 2024.",
+                 "ASCE is the professional society for civil engineers, and its Alaska Section describes the report card as an advocacy tool as well as an assessment.",
+                 f"The {cur} wastewater chapter gives $10 billion both as the wastewater capital need (in its summary) and as the combined drinking water and wastewater need for capital and operations (in its body). ASCE's 2026 Alaska fact sheet, built from national EPA needs surveys, puts drinking water at $3.4 billion and wastewater at $4.1 billion.",
+                 "The 2026 fact sheet uses national datasets, so some of its counts differ from the Alaska report card's (1,660 bridges against 1,685, for example).",
+                 "Kept by hand in data/manual/infrastructure.json. If the four-year cycle holds, the next edition will be the 2029 report card."],
+        sources=[src(n, u) for n, u in m.get("sources", [])],
+        tile=tile(value=gd(g_now),
+                  change=(f"{'Up' if GRADE_PTS[g_now] > GRADE_PTS[g_prev] else 'Down' if GRADE_PTS[g_now] < GRADE_PTS[g_prev] else 'Same as'} {'from ' if g_now != g_prev else ''}{gd(g_prev)} in {prv}") if g_prev else "",
+                  unit=f"ASCE overall grade, {n_graded} systems", date=cur))
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -1838,6 +1978,11 @@ def pages():
                  src("UAF Cooperative Extension Service, food cost survey", "https://www.uaf.edu/ces/")],
         tile=tile({"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, None, unit="groceries, 12 months")))
 
+    # ======================= INFRASTRUCTURE =======================
+    infra = infrastructure_page("Micro · Infrastructure", tile)
+    if infra:
+        P.append(infra)
+
     # ======================= MACRO =======================
     G = "Macro"
     P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
@@ -2065,6 +2210,7 @@ ROW_INTRO = {
     "Business dynamism": "New firms and who survives",
     "Labor market": "Who is working, and for what",
     "Local cost of living": "Prices where people actually live",
+    "Infrastructure": "The public capital everything else runs on",
 }
 
 
