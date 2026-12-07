@@ -78,7 +78,7 @@
   "source": "bds",
   "latest": {},
   "problems": [
-   "*: BDS https://www2.census.gov/programs-surveys/bds/tables/time-series/2025/bds2025.csv: ValueError: BDS bds2025.csv columns changed; has ['<html><head><title>request rejected</title></head><body>the requested url was rejected. please consult with your administrator.<br><br>your support id is: 9104687535145381691<br><br><a href=\\'javascript:history.back();\\'>[go back]</a><script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\" integrity=\"sha512-uknk8gbxkabxkcxyulko16elelgukcvjwtpsnmexe0too3zafaxtscnwec1odav5/bikhawapscaid2xcmp+bw==\" data-cf-beacon=\\'{\"version\":\"2024.11.0\"', 'spa:2}\\' crossorigin=\"anonymous\"></script>', 'token:\"7e4353b0de94489d8c328f144e852cc3\"']",
+   "*: BDS https://www2.census.gov/programs-surveys/bds/tables/time-series/2025/bds2025_st.csv: ValueError: BDS bds2025_st.csv columns changed; has ['<html><head><title>request rejected</title></head><body>the requested url was rejected. please consult with your administrator.<br><br>your support id is: 9104687535154724417<br><br><a href=\\'javascript:history.back();\\'>[go back]</a><script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\" integrity=\"sha512-uknk8gbxkabxkcxyulko16elelgukcvjwtpsnmexe0too3zafaxtscnwec1odav5/bikhawapscaid2xcmp+bw==\" data-cf-beacon=\\'{\"version\":\"2024.11.0\"', 'spa:2}\\' crossorigin=\"anonymous\"></script>', 'token:\"7e4353b0de94489d8c328f144e852cc3\"']",
    "kept existing data (21 days old)"
   ]
  },
