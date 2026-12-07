@@ -330,6 +330,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .badge{display:inline-block;width:fit-content;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--ink)}
 .badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.stats.c3{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 20px) / 3)),1fr))}
 .stat{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:2px;min-height:118px}
 .stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;order:2;margin-top:auto}
 .stat b.na{color:var(--rule)}
@@ -413,7 +414,7 @@ def page_html(p):
   <span class="badge{' planned' if st in ('planned', 'static') else ''}">{E(STATUS[st])}</span>
   <p class="lead">{E(p['lead'])}</p>
 </div>
-{f'<div class="stats">{stats}</div>' if stats else ''}
+{f'<div class="stats{" c" + str(p["stats_cols"]) if p.get("stats_cols") else ""}">{stats}</div>' if stats else ''}
 {body}
 {f'<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{notes}</ul></section>' if notes else ''}
 {f'<section class="sec sources"><div class="sech"><h2>Sources</h2></div><ul>{srcs}</ul></section>' if srcs else ''}
@@ -2225,26 +2226,34 @@ def pages():
 
     # ======================= MACRO =======================
     G = "Macro"
-    P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
-        lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, and quarterly state figures are often revised by several points.",
+    P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live", stats_cols=3,
+        lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, so non-oil GDP is shown alongside it. Quarterly state figures are often revised by several points.",
         stats=[stat("Real GDP growth, {date}", "Annual rate", {"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
+               stat("Non-oil GDP growth, {date}", "Annual rate · excludes mining, oil and gas", {"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
                stat("Real GDP, {year}", "Billions of chained 2017 dollars", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                stat("Growth, {year}", "From the year before", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
                stat("Mining, incl. oil and gas, share", "Of real GDP · {date}", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
                stat("Government share", "Of real GDP · {date}", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})],
-        body=[section("Real GDP since 1997", "Billions of chained 2017 dollars.",
-                      chart("Real GDP, Alaska", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Alaska", "scale": 0.001}], "Annual. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="B", zero=False)),
-              section("Quarterly growth", "Real GDP, percent change at an annual rate.",
-                      chart("Quarterly real GDP growth", "bars", [{"file": "gdp", "id": "AKRQGSP", "label": "Alaska", "transform": "qgrowth"}], "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"})),
-              section("Two big pieces", "Real output of mining (mostly oil and gas) and government.",
-                      chart("Real GDP by industry", "line", [{"file": "gdp", "id": "AKMINRQGSP", "label": "Mining, oil and gas", "scale": 0.001}, {"file": "gdp", "id": "AKGOVRQGSP", "label": "Government", "scale": 0.001}],
-                            "Billions of chained 2017 dollars, quarterly at annual rates.", dec=0, prefix="$", suffix="B", zero=False, **{"from": "2005-01-01"}))],
+        body=[section("Real GDP since 1997", "Billions of chained 2017 dollars. Non-oil GDP leaves out mining, oil and gas, so it tracks the rest of the economy.",
+                      chart("Real GDP, total and non-oil", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
+                                                                   {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001}],
+                            "Annual. Latest: {date}. Source: BEA via FRED; non-oil worked out from BEA figures (see Data notes).", dec=0, prefix="$", suffix="B", zero=False)),
+              section("Quarterly growth", "Real GDP, percent change at an annual rate, total and non-oil.",
+                      chart("Quarterly real GDP growth", "bars", [{"file": "gdp", "id": "AKRQGSP", "label": "Total", "transform": "qgrowth"},
+                                                                 {"file": "gdp", "id": "AK_NONOIL_RQGSP", "label": "Non-oil", "transform": "qgrowth"}],
+                            "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"}))],
         notes=["State GDP comes out about three months after each quarter. Every September, BEA revises several years at once.",
                "GDP counts output produced in Alaska. Permanent Fund earnings and dividends are income to Alaskans but are not part of state GDP.",
-               "Mining in BEA's figures is mining, quarrying, and oil and gas extraction, which in Alaska is mostly oil and gas."],
+               "Mining in BEA's figures is mining, quarrying, and oil and gas extraction, which in Alaska is mostly oil and gas.",
+               "Non-oil GDP is real GDP minus that whole mining sector. Hard-rock mines such as Red Dog and Fort Knox come out along with oil and gas, because BEA's quarterly state figures don't separate them; they were about a quarter of the sector's output in 2024.",
+               "Chained dollars don't add up, so simply subtracting mining from the total would distort non-oil GDP whenever oil prices moved sharply (it would show a jump of about 5% in 2009, for example). Instead, non-oil GDP is rebuilt as a chain index from BEA's current-dollar and real figures, a method called chain subtraction, and stated in 2017 dollars."],
         sources=[src("BEA, GDP by State", "https://www.bea.gov/data/gdp/gdp-state"),
-                 src("FRED, AKRGSP (annual)", "https://fred.stlouisfed.org/series/AKRGSP"),
-                 src("FRED, AKRQGSP (quarterly)", "https://fred.stlouisfed.org/series/AKRQGSP")],
+                 src("FRED, AKRGSP (real GDP, annual)", "https://fred.stlouisfed.org/series/AKRGSP"),
+                 src("FRED, AKRQGSP (real GDP, quarterly)", "https://fred.stlouisfed.org/series/AKRQGSP"),
+                 src("FRED, AKMINRGSP (real mining GDP, annual)", "https://fred.stlouisfed.org/series/AKMINRGSP"),
+                 src("FRED, AKMINRQGSP (real mining GDP, quarterly)", "https://fred.stlouisfed.org/series/AKMINRQGSP"),
+                 src("FRED, AKNGSP and AKMINNGSP (current-dollar GDP and mining, annual)", "https://fred.stlouisfed.org/series/AKMINNGSP"),
+                 src("FRED, AKNQGSP and AKMINNQGSP (current-dollar GDP and mining, quarterly)", "https://fred.stlouisfed.org/series/AKMINNQGSP")],
         tile=tile({"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}, None, unit="real GDP, annual rate",
                   period="{date}", cadence="Quarterly", source="BEA")))
 

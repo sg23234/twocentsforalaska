@@ -80,6 +80,13 @@ DASHBOARDS = {
         "AKRQGSP": s("Real GDP, quarterly SAAR, millions of chained 2017 dollars", "millions of 2017 dollars, annual rate", "quarterly", "level"),
         "AKMINRQGSP": s("Real GDP, mining (incl. oil & gas), quarterly SAAR", "millions of 2017 dollars, annual rate", "quarterly", "level"),
         "AKGOVRQGSP": s("Real GDP, government, quarterly SAAR", "millions of 2017 dollars, annual rate", "quarterly", "level"),
+        # Inputs for non-oil GDP (see derive_nonoil): real mining annual, and
+        # current-dollar total and mining at both frequencies.
+        "AKMINRGSP": s("Real GDP, mining (incl. oil & gas), annual", "millions of 2017 dollars", "annual", "level"),
+        "AKNGSP": s("GDP, current dollars, annual", "millions of dollars", "annual", "level"),
+        "AKMINNGSP": s("GDP, mining (incl. oil & gas), current dollars, annual", "millions of dollars", "annual", "level"),
+        "AKNQGSP": s("GDP, current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
+        "AKMINNQGSP": s("GDP, mining (incl. oil & gas), current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
     }},
     "population": {"source": "fred", "series": {
         "AKPOP": s("Resident population (Census Bureau estimate, July 1)", "thousands of people", "annual", "level"),
@@ -793,6 +800,69 @@ def build(slug, cfg):
     return out, problems
 
 
+# ---------- derived series ----------
+
+def chain_subtract(real_t, real_m, nom_t, nom_m, base_year="2017"):
+    """Real value of (total minus one part), from chained-dollar and current-dollar
+    series for the total and the part, by chain subtraction.
+
+    Chained dollars don't add up, so total minus mining in chained 2017 dollars
+    drifts away from the truth whenever mining's prices move differently from the
+    rest of the economy, which in Alaska means every oil price swing. Instead,
+    build the remainder's Fisher quantity index period by period:
+      Laspeyres growth = (Nt[t-1]*gT - Nm[t-1]*gM) / (Nt[t-1] - Nm[t-1])
+      Paasche growth   = (Nt[t] - Nm[t]) / (Nt[t]/gT - Nm[t]/gM)
+      Fisher growth    = sqrt(Laspeyres * Paasche)
+    where gT and gM are the real growth factors of the total and the part. The
+    index is then scaled so its base-year average equals the remainder's current-
+    dollar value in that year, which is what "chained 2017 dollars" means.
+    Each argument is {"dates": [...], "values": [...]}. Returns the same shape,
+    or None if the inputs don't overlap or miss the base year."""
+    maps = [dict(zip(x["dates"], x["values"])) for x in (real_t, real_m, nom_t, nom_m)]
+    dates = sorted(set(maps[0]).intersection(*maps[1:]))
+    if len(dates) < 2:
+        return None
+    QT, QM, NT, NM = maps
+    idx = [1.0]
+    for a, b in zip(dates, dates[1:]):
+        gT, gM = QT[b] / QT[a], QM[b] / QM[a]
+        las = (NT[a] * gT - NM[a] * gM) / (NT[a] - NM[a])
+        paa = (NT[b] - NM[b]) / (NT[b] / gT - NM[b] / gM)
+        if las <= 0 or paa <= 0:
+            return None
+        idx.append(idx[-1] * (las * paa) ** 0.5)
+    base = [i for i, d in enumerate(dates) if d.startswith(base_year)]
+    if not base:
+        return None
+    nominal_rest = sum(NT[dates[i]] - NM[dates[i]] for i in base) / len(base)
+    scale = nominal_rest / (sum(idx[i] for i in base) / len(base))
+    return {"dates": dates, "values": [round(v * scale, 1) for v in idx]}
+
+
+def derive_nonoil(data):
+    """Add non-oil real GDP (total minus mining, quarrying, and oil and gas
+    extraction) to the gdp dashboard, annual and quarterly. Returns problems."""
+    S, problems = data["series"], []
+    for sid, (rt, rm, nt, nm), freq, units in [
+        ("AK_NONOIL_RGSP", ("AKRGSP", "AKMINRGSP", "AKNGSP", "AKMINNGSP"), "annual", "millions of 2017 dollars"),
+        ("AK_NONOIL_RQGSP", ("AKRQGSP", "AKMINRQGSP", "AKNQGSP", "AKMINNQGSP"), "quarterly", "millions of 2017 dollars, annual rate"),
+    ]:
+        if not all(k in S for k in (rt, rm, nt, nm)):
+            problems.append((sid, "inputs missing", False))
+            continue
+        got = chain_subtract(S[rt], S[rm], S[nt], S[nm])
+        if not got:
+            problems.append((sid, "chain subtraction failed (inputs don't overlap or miss 2017)", False))
+            continue
+        S[sid] = {"label": f"Real GDP excluding mining, oil and gas ({freq}), chain-subtracted from BEA figures",
+                  "units": units, "freq": freq, "kind": "level", "derived": True, **got}
+        print(f"  {sid}: {len(got['values'])} obs, latest {got['dates'][-1]} = {got['values'][-1]:,.1f}")
+    return problems
+
+
+DERIVE = {"gdp": derive_nonoil}
+
+
 def write_if_changed(slug, data):
     """Only rewrite the file when the numbers changed, so the workflow
     doesn't commit every run just because the fetch date moved."""
@@ -842,6 +912,8 @@ def main(argv):
             data, problems = build(slug, cfg)
         except Exception as e:
             data, problems = None, [("*", str(e), False)]
+        if data and slug in DERIVE and not any(not p[2] for p in problems):
+            problems += DERIVE[slug](data)
         hard = [p for p in problems if not p[2]]
         for sid, msg, opt in problems:
             note("warning" if opt else "error", f"{slug} {sid}: {msg}")
