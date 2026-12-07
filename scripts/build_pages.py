@@ -2582,7 +2582,7 @@ def front_html(P):
     {cadence_key(pulse, PULSE_CADENCES)}
   </div>
   <p class="tag-key">Every tile shows its <b>Period</b>, the exact span its number covers; how often it <b>Updates</b>; and its <b>Source</b>.</p>
-  <p class="feed-key"><span class="ki"><span class="nb">New for you</span> changed since your last visit</span><span class="ki"><span class="sw fresh-sw"></span> updated this week, not yet opened</span><span class="ki"><span class="sw dim-sw"></span> opened, or older than a week</span><span id="feed-note"></span></p>
+  <p class="feed-key" id="feed-note"></p>
   {feed_html(pulse, items, now, "feed-pulse")}
 </section>
 
@@ -2674,10 +2674,6 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 @media (min-width:600px){.feed .tile.new{grid-column:span 2}}
 @media (max-width:599px){.feed .tile.new{grid-column:1/-1}}
 .feed-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
-.feed-key .nb{background:var(--accent);color:#fff;font-weight:600;font-size:11px;letter-spacing:.04em;padding:1px 7px;border-radius:3px}
-.feed-key .ki{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:14px}
-.feed-key .sw{display:inline-block;width:22px;height:14px;border-radius:3px;border:1px solid #AEB9C8}
-.feed-key .fresh-sw{background:var(--tile)} .feed-key .dim-sw{background:rgba(255,255,255,.38);border-color:#D6DDE6}
 #feed-note{flex-basis:100%;color:var(--ink);font-weight:500}
 #feed-note:empty{display:none}
 /* zones: Real-Time Pulse, then Slower-Moving Data (with Macro) */
