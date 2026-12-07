@@ -1,143 +1,72 @@
 {
-  "_about": "Hand-kept release schedule for /calendar/. Each release lists the dates its publisher has posted; set \"expected\": true for a date that follows the usual pattern but isn't posted yet, and drop the flag once it is. Each date's \"period\" is the data date that release brings in, written the way the data file writes it (monthly 2026-10-01, quarterly 2026-07-01 for Q3). Lines name a series in site/data/<file>.json; scripts/build_pages.py fills in each line's value, change and previous value from those files on every build. Weekly jobless claims are generated (every Thursday; list holiday moves under \"moves\"). Times are the publisher's release times, shown in Alaska time. Add the next few months of dates whenever a publisher posts its new-year schedule (usually late fall). The page shows the previous month through the end of next month; releases.ics carries every date here.",
+  "_about": "Hand-kept schedule for /calendar/: the big upcoming releases behind the Slower-Moving Data section (nothing from the Real-Time Pulse). Dated releases list the dates the publisher has posted; set \"expected\": true for a date that follows the usual pattern but isn't posted yet, and drop the flag once it is. Each date's \"period\" is the data date the release brings in, as the data file writes it (2026-07-01 for Q3 2026). \"undated\" holds releases that come at a known time of year with no day posted; \"month\" places them in the list. The page shows releases from today through the next 12 months, decided in the browser, so past rows drop off by themselves; releases.ics carries every dated release. Add the next year's dates when publishers post them (BEA and FHFA in the fall).",
   "releases": [
     {
-      "id": "jobs",
-      "name": "Alaska jobs and unemployment",
-      "publisher": "BLS state release; Alaska DOLWD",
-      "url": "https://www.bls.gov/schedule/news_release/laus.htm",
-      "time_et": "10:00",
-      "freq": "month",
-      "lines": [
-        {"label": "Payroll jobs", "slug": "payroll-jobs", "file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k", "compare": "yoy", "unit": "k"},
-        {"label": "Unemployment rate", "slug": "labor-force-participation", "file": "labor", "series": "AKUR", "dec": 1, "suffix": "%", "compare": "prev", "unit": " pt"},
-        {"label": "Labor force participation", "slug": "labor-force-participation", "file": "labor", "series": "LBSSA02", "dec": 1, "suffix": "%", "compare": "prev", "unit": " pt"},
-        {"label": "Hourly earnings, y/y", "slug": "wage-growth", "file": "labor", "series": "SMU02000000500000003", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": true, "compare": "prev", "unit": " pt"}
-      ],
-      "dates": [
-        {"date": "2026-11-20", "period": "2026-10-01"},
-        {"date": "2026-12-18", "period": "2026-11-01"},
-        {"date": "2027-01-22", "period": "2026-12-01", "expected": true}
-      ]
-    },
-    {
-      "id": "cpi",
-      "name": "Urban Alaska CPI",
-      "publisher": "BLS, with the national CPI in even months",
-      "url": "https://www.bls.gov/schedule/news_release/cpi.htm",
-      "time_et": "08:30",
-      "freq": "month",
-      "lines": [
-        {"label": "All items, y/y", "slug": "cpi", "file": "cost-of-living", "series": "CUURS49GSA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": true, "compare": "prev", "unit": " pt"},
-        {"label": "Food at home, y/y", "slug": "grocery-basket", "file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": true, "compare": "prev", "unit": " pt"}
-      ],
-      "dates": [
-        {"date": "2026-11-10", "period": "2026-10-01"},
-        {"date": "2027-01-13", "period": "2026-12-01"},
-        {"date": "2027-03-10", "period": "2027-02-01"}
-      ]
-    },
-    {
-      "id": "permits",
-      "name": "Building permits by state",
-      "publisher": "Census Bureau, revised permits",
-      "url": "https://www.census.gov/construction/bps/schedule.html",
-      "time_et": "08:00",
-      "freq": "month",
-      "lines": [
-        {"label": "Homes permitted", "slug": "new-housing", "file": "housing", "series": "AKBPPRIV", "dec": 0, "compare": "yoy", "unit": ""}
-      ],
-      "dates": [
-        {"date": "2026-11-25", "period": "2026-10-01"},
-        {"date": "2026-12-23", "period": "2026-11-01"},
-        {"date": "2027-01-27", "period": "2026-12-01"},
-        {"date": "2027-02-24", "period": "2027-01-01"}
-      ]
-    },
-    {
-      "id": "electricity",
-      "name": "Electricity prices by state",
-      "publisher": "EIA, Electric Power Monthly",
-      "url": "https://www.eia.gov/electricity/monthly/",
-      "freq": "month",
-      "lines": [
-        {"label": "Average price, all sectors", "slug": "electricity", "file": "energy", "series": "AK-ALL", "dec": 1, "suffix": "¢", "compare": "yoy", "unit": "¢"}
-      ],
-      "dates": [
-        {"date": "2026-11-24", "period": "2026-09-01"},
-        {"date": "2026-12-23", "period": "2026-10-01", "expected": true},
-        {"date": "2027-01-26", "period": "2026-11-01", "expected": true}
-      ]
-    },
-    {
-      "id": "hpi",
-      "name": "House price index, quarterly",
-      "publisher": "FHFA",
-      "url": "https://www.fhfa.gov/data/hpi",
-      "freq": "quarter",
-      "lines": [
-        {"label": "Home values, y/y", "slug": "home-prices", "file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": true, "compare": "prev", "unit": " pt"}
-      ],
-      "dates": [
-        {"date": "2026-11-24", "period": "2026-07-01"},
-        {"date": "2027-02-23", "period": "2026-10-01"}
-      ]
-    },
-    {
       "id": "gdp",
-      "name": "GDP by state",
+      "name": "Alaska GDP and personal income",
       "publisher": "BEA, with the third estimate of U.S. GDP",
       "url": "https://www.bea.gov/news/schedule",
       "time_et": "08:30",
       "freq": "quarter",
-      "lines": [
-        {"label": "Real GDP, annual rate", "slug": "gdp", "file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": true, "compare": "prev", "unit": " pt"}
-      ],
+      "slug": "gdp",
+      "what": "Gross domestic product",
+      "line": {"label": "Real GDP, annual rate", "file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": true},
       "dates": [
-        {"date": "2026-12-23", "period": "2026-07-01"}
+        {"date": "2026-12-23", "period": "2026-07-01"},
+        {"date": "2027-03-31", "period": "2026-10-01", "note": "Also the first full-year 2026 figures"},
+        {"date": "2027-06-25", "period": "2027-01-01"},
+        {"date": "2027-09-30", "period": "2027-04-01", "note": "Annual revision of earlier years"},
+        {"date": "2027-12-22", "period": "2027-07-01"}
       ]
     },
     {
-      "id": "airfare",
-      "name": "Average airfare by airport",
-      "publisher": "BTS",
-      "url": "https://www.bts.gov/air-fares",
+      "id": "hpi",
+      "name": "Home prices by state",
+      "publisher": "FHFA House Price Index, quarterly report",
+      "url": "https://www.fhfa.gov/data/hpi",
       "freq": "quarter",
-      "lines": [
-        {"label": "Average fare from ANC", "slug": "airfare", "file": "manual/airfare", "series": "ANC", "dec": 0, "prefix": "$", "compare": "prev", "unit": ""}
-      ],
+      "slug": "home-prices",
+      "what": "Home prices",
+      "line": {"label": "Home values, y/y", "file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": true},
       "dates": [
-        {"date": "2027-01-08", "period": "2026-07-01", "expected": true}
+        {"date": "2027-02-23", "period": "2026-10-01"},
+        {"date": "2027-05-25", "period": "2027-01-01"},
+        {"date": "2027-08-31", "period": "2027-04-01"},
+        {"date": "2027-11-30", "period": "2027-07-01"}
       ]
     }
   ],
-  "claims": {
-    "name": "Alaska jobless claims",
-    "publisher": "U.S. Dept. of Labor",
-    "url": "https://oui.doleta.gov/unemploy/claims.asp",
-    "time_et": "08:30",
-    "from": "2026-10-01",
-    "to": "2027-03-31",
-    "moves": {"2026-11-26": "2026-11-25"},
-    "lines": [
-      {"label": "Initial claims", "slug": "jobless-claims", "file": "claims", "series": "AKICLAIMS", "dec": 0, "compare": "prev", "unit": "", "lag_weeks": 0},
-      {"label": "Continuing claims", "slug": "jobless-claims", "file": "claims", "series": "AKCCLAIMS", "dec": 0, "compare": "prev", "unit": "", "lag_weeks": 1}
-    ]
-  },
   "undated": [
-    {"name": "State population estimates, July 1, 2026", "publisher": "Census Bureau", "when": "December 2026; day not yet posted", "slug": "new-housing", "note": "Updates the population behind homes permitted per 1,000 residents.", "url": "https://www.census.gov/programs-surveys/popest/about/schedule.html"},
-    {"name": "Nonresidents Working in Alaska, 2025", "publisher": "Alaska DOLWD", "when": "January or February 2027", "slug": "nonresident-workers", "note": "The annual report behind the nonresident worker share.", "url": "https://live.laborstats.alaska.gov/"}
-  ],
-  "recurring": [
-    {"when": "Every day", "items": [
-      {"label": "ANS crude price and North Slope production", "slug": "north-slope-oil"},
-      {"label": "Cook Inlet gas storage", "slug": "natural-gas"},
-      {"label": "Weather alerts at freight hubs", "slug": "disruptions"},
-      {"label": "AMHS fleet status", "slug": "amhs"},
-      {"label": "Indeed job postings", "slug": "job-postings"}
-    ]},
-    {"when": "Every Monday", "items": [
-      {"label": "Freight tariffs and fuel surcharges", "slug": "freight"}
-    ]}
+    {
+      "month": "2026-12",
+      "name": "State population estimates",
+      "publisher": "Census Bureau",
+      "when": "December; day not yet posted",
+      "covers": "July 1, 2026",
+      "slug": "net-migration",
+      "what": "Population and migration",
+      "line": {"label": "Alaska population", "file": "population", "series": "AKPOP", "dec": 1, "suffix": "k", "freq": "year"},
+      "url": "https://www.census.gov/programs-surveys/popest/about/schedule.html"
+    },
+    {
+      "month": "2027-01",
+      "name": "Alaska population and migration",
+      "publisher": "Alaska DOLWD",
+      "when": "Usually January (Jan 28 last year)",
+      "covers": "July 2025 – June 2026",
+      "slug": "net-migration",
+      "what": "Population and migration",
+      "url": "https://live.laborstats.alaska.gov/"
+    },
+    {
+      "month": "2027-01",
+      "name": "Nonresidents Working in Alaska",
+      "publisher": "Alaska DOLWD",
+      "when": "January or February",
+      "covers": "2025",
+      "slug": "nonresident-workers",
+      "what": "Nonresident worker share",
+      "url": "https://live.laborstats.alaska.gov/"
+    }
   ]
 }
