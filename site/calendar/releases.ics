@@ -62,15 +62,6 @@ DESCRIPTION:BLS state release\; Alaska DOLWD. Payroll jobs\, Unemployment rate\,
 URL:https://www.bls.gov/schedule/news_release/laus.htm
 END:VEVENT
 BEGIN:VEVENT
-UID:gdp-20261223@twocentsforalaska.org
-DTSTAMP:20261223T000000Z
-DTSTART:20261223T133000Z
-DURATION:PT30M
-SUMMARY:GDP by state: Q3 2026
-DESCRIPTION:BEA\, with the third estimate of U.S. GDP. Real GDP\, annual rate. https://twocentsforalaska.org/calendar/
-URL:https://www.bea.gov/news/schedule
-END:VEVENT
-BEGIN:VEVENT
 UID:permits-20261223@twocentsforalaska.org
 DTSTAMP:20261223T000000Z
 DTSTART:20261223T130000Z
@@ -78,6 +69,15 @@ DURATION:PT30M
 SUMMARY:Building permits by state: Nov 2026
 DESCRIPTION:Census Bureau\, revised permits. Homes permitted. https://twocentsforalaska.org/calendar/
 URL:https://www.census.gov/construction/bps/schedule.html
+END:VEVENT
+BEGIN:VEVENT
+UID:gdp-20261223@twocentsforalaska.org
+DTSTAMP:20261223T000000Z
+DTSTART:20261223T133000Z
+DURATION:PT30M
+SUMMARY:GDP by state: Q3 2026
+DESCRIPTION:BEA\, with the third estimate of U.S. GDP. Real GDP\, annual rate. https://twocentsforalaska.org/calendar/
+URL:https://www.bea.gov/news/schedule
 END:VEVENT
 BEGIN:VEVENT
 UID:electricity-20261223@twocentsforalaska.org

@@ -2919,8 +2919,8 @@ def cal_instances(C):
             periods = [(sat - timedelta(weeks=ln.get("lag_weeks", 0))).isoformat() for ln in cl["lines"]]
             rows.append({"date": out.isoformat(), "expected": False, "rel": rel, "periods": periods, "freq": "week"})
             d += timedelta(days=7)
-    order = {"jobs": 0, "cpi": 1, "gdp": 2, "claims": 3}
-    rows.sort(key=lambda x: (x["date"], order.get(x["rel"]["id"], 9), x["rel"]["name"]))
+    # same-day releases in the order they come out; ones with no set time last
+    rows.sort(key=lambda x: (x["date"], x["rel"].get("time_et") or "99:99", x["rel"]["name"]))
     return rows
 
 
