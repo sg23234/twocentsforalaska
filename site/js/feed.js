@@ -1,7 +1,7 @@
 /* Front-page tile feeds: order and light the tiles for each visitor.
 
    The front page has two grids (.feed): the Real-Time Pulse (figures published daily
-   to every two months) and Structural Benchmarks (quarterly, yearly and irregular).
+   to every two months) and Slower-Moving Data (quarterly, yearly and irregular).
    Each grid is ordered on its own; a tile never moves between them.
 
    Everything lives in this browser's localStorage; nothing is sent anywhere.

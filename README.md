@@ -6,7 +6,7 @@ Source for **twocentsforalaska.org**, a monthly read on Alaska's economy.
 
 ```
 site/                        ← everything the public sees (Cloudflare Pages serves this folder)
-  index.html                 ← front page: Real-Time Pulse, then Structural Benchmarks with Macro, built by build_pages.py
+  index.html                 ← front page: Real-Time Pulse, then Slower-Moving Data with Macro, built by build_pages.py
   <slug>/index.html …        ← one page per front-page box (built by build_pages.py; electricity/ is hand-written)
   js/ind.js                  ← fills live numbers and charts on those pages and the front-page tiles
   js/feed.js                 ← orders and lights the tiles in each front-page section per visitor (browser storage only):
@@ -116,12 +116,12 @@ The front page's Electricity tile shows Alaska's average electricity price (all 
 ### 6. BLS key (optional)
 The CPI detail comes from the BLS API, which works without a key but allows only 25 requests a day per network, shared with everyone on GitHub's servers. If `status.json` ever shows a BLS limit message, register for a free key at data.bls.gov/registrationEngine and add it as a secret named `BLS_API_KEY`. A failed BLS fetch keeps the previous data and only fails the run once that data is 75 days old.
 
-## Front page: Real-Time Pulse and Structural Benchmarks
+## Front page: Real-Time Pulse and Slower-Moving Data
 
 The front page has two sections, and how often a tile's headline figure is published decides which one it sits in:
 
 - **Real-Time Pulse** — published daily, weekly, monthly or every two months (oil, weather alerts, jobless claims, payroll jobs, prices).
-- **Structural Benchmarks** — published quarterly, twice a year, yearly or irregularly (firm dynamics, migration, annual tonnage, the rent survey), followed by the Macro panels (GDP and the current account).
+- **Slower-Moving Data** — published quarterly, twice a year, yearly or irregularly (firm dynamics, migration, annual tonnage, the rent survey), followed by the Macro panels (GDP and the current account).
 
 Every tile, and both Macro panels, show three tags: **Period** (the exact span the number covers, e.g. *12 months to Oct 2026*, *Week ending Nov 28, 2026*, *FY2026 (Jul 2025–Jun 2026)*), **Updates** (how often it's published) and **Source**. They come from the tile's entry in `PAGES`:
 

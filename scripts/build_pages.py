@@ -2454,17 +2454,17 @@ ROW_INTRO = {
 }
 
 # How often a tile's headline figure is published decides its front-page section.
-# Real-Time Pulse: at least every two months. Structural Benchmarks: quarterly, yearly
+# Real-Time Pulse: at least every two months. Slower-Moving Data: quarterly, yearly
 # or irregular figures, which often describe a period a year or more back. The cadence
 # shows on the tile, so a tile can't say "Yearly" and sit in the Pulse.
 PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
 BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
 MACRO_SLUGS = ("gdp", "current-account")
 
-NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Benchmarks</a>'
+NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a>'
        '<a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
-FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"
+FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only: keep as is, build_front() finds the block by it
 FRONT_END = "<!-- /FRONT PAGE -->"
 
 
@@ -2588,8 +2588,8 @@ def front_html(P):
 
 <section id="benchmarks" class="zone bench" aria-labelledby="h-bench">
   <div class="zone-head">
-    <span class="zone-kick">Slower data</span>
-    <h2 id="h-bench">Structural Benchmarks</h2>
+    <span class="zone-kick">Bigger picture</span>
+    <h2 id="h-bench">Slower-Moving Data</h2>
     <p>Figures that come out quarterly, yearly or less often. Most describe a period months or years back, so read them as the backdrop rather than the latest news.</p>
     {cadence_key(bench, BENCH_CADENCES)}
   </div>
@@ -2680,7 +2680,7 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 .feed-key .fresh-sw{background:var(--tile)} .feed-key .dim-sw{background:rgba(255,255,255,.38);border-color:#D6DDE6}
 #feed-note{flex-basis:100%;color:var(--ink);font-weight:500}
 #feed-note:empty{display:none}
-/* zones: Real-Time Pulse, then Structural Benchmarks (with Macro) */
+/* zones: Real-Time Pulse, then Slower-Moving Data (with Macro) */
 .zone{display:flex;flex-direction:column;scroll-margin-top:16px}
 .anchor{display:block;height:0;overflow:hidden}
 .zone-head{display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:12px}
