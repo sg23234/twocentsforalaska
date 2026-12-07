@@ -1,4 +1,8 @@
-/* Front-page tile feed: orders and lights the tiles for each visitor.
+/* Front-page tile feeds: order and light the tiles for each visitor.
+
+   The front page has two grids (.feed): the Real-Time Pulse (figures published daily
+   to every two months) and Structural Benchmarks (quarterly, yearly and irregular).
+   Each grid is ordered on its own; a tile never moves between them.
 
    Everything lives in this browser's localStorage; nothing is sent anywhere.
      tc_last    time of the visitor's latest activity on the site
@@ -7,15 +11,16 @@
                 (set here on click, and by each tile page when it loads)
 
    Each tile carries data-at, the moment its data last changed (scripts/whats_new.py).
-   Order:  1. new for you   changed since the previous visit, not opened since
+   Order within a grid:
+           1. new for you   changed since the previous visit, not opened since
            2. this week     changed in the last 7 days, newest first
            3. everything else, in topic order (data-ord)
    A tile is bright if it changed in the last 7 days (or is new for you) and the
    visitor hasn't opened it since; opening it fades it until its data changes again.
    A first visit has no "new for you"; it gets this week's tiles newest first. */
 (function () {
-  var feed = document.getElementById('feed');
-  if (!feed) return;
+  var feeds = Array.prototype.slice.call(document.querySelectorAll('.feed'));
+  if (!feeds.length) return;
   var GAP = 60 * 60 * 1000, WEEK = 7 * 864e5;
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -30,27 +35,29 @@
 
   function render() {
     var op = opened(), t0 = Date.now(), nNew = 0;
-    var tiles = Array.prototype.slice.call(feed.querySelectorAll('a.tile'));
-    tiles.forEach(function (el) {
-      var at = Date.parse(el.getAttribute('data-at') || '') || 0;
-      var seen = +op[el.getAttribute('data-slug')] || 0;
-      var unopened = !seen || seen < at;
-      var week = at && t0 - at < WEEK;
-      var isNew = !!(prev && at > prev && unopened);
-      el._rank = isNew ? 0 : week ? 1 : 2;
-      el._at = at;
-      if (isNew) nNew++;
-      el.classList.remove('opened');
-      el.classList.toggle('new', isNew);
-      el.classList.toggle('fresh', !!(unopened && (week || isNew)));
-      var w = el.querySelector('[data-when]');
-      if (w) w.textContent = isNew ? 'New for you' : week ? 'Updated ' + day(at) : '';
+    feeds.forEach(function (feed) {
+      var tiles = Array.prototype.slice.call(feed.querySelectorAll('a.tile'));
+      tiles.forEach(function (el) {
+        var at = Date.parse(el.getAttribute('data-at') || '') || 0;
+        var seen = +op[el.getAttribute('data-slug')] || 0;
+        var unopened = !seen || seen < at;
+        var week = at && t0 - at < WEEK;
+        var isNew = !!(prev && at > prev && unopened);
+        el._rank = isNew ? 0 : week ? 1 : 2;
+        el._at = at;
+        if (isNew) nNew++;
+        el.classList.remove('opened');
+        el.classList.toggle('new', isNew);
+        el.classList.toggle('fresh', !!(unopened && (week || isNew)));
+        var w = el.querySelector('[data-when]');
+        if (w) w.textContent = isNew ? 'New for you' : week ? 'Updated ' + day(at) : '';
+      });
+      tiles.sort(function (a, b) {
+        return a._rank - b._rank ||
+          (a._rank < 2 ? b._at - a._at : (+a.getAttribute('data-ord')) - (+b.getAttribute('data-ord')));
+      });
+      tiles.forEach(function (el) { feed.appendChild(el); });
     });
-    tiles.sort(function (a, b) {
-      return a._rank - b._rank ||
-        (a._rank < 2 ? b._at - a._at : (+a.getAttribute('data-ord')) - (+b.getAttribute('data-ord')));
-    });
-    tiles.forEach(function (el) { feed.appendChild(el); });
     var note = document.getElementById('feed-note');
     if (note) note.textContent = !prev ? '' :
       (nNew ? nNew + (nNew === 1 ? ' tile has' : ' tiles have') + ' changed since your last visit on ' + day(prev) + '.'
@@ -66,8 +73,10 @@
     a.classList.remove('fresh');
     a.classList.add('opened');   // fade now; it moves when the page is next drawn
   }
-  feed.addEventListener('click', markOpened);
-  feed.addEventListener('auxclick', markOpened);
+  feeds.forEach(function (feed) {
+    feed.addEventListener('click', markOpened);
+    feed.addEventListener('auxclick', markOpened);
+  });
   window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
   render();
 })();

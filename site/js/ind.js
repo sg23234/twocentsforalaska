@@ -7,11 +7,13 @@
  *   <div class="stat" data-spec='{"file":"labor","series":"AKUR","calc":"latest","dec":1,"suffix":"%"}'>
  *   <figure class="chart" data-chart='{"kind":"line","series":[...]}'>
  *   <a class="tile" data-tile='{"main":{...},"chg":{...}}'>   (front page)
+ *   <span data-pspec='{"file":...,"series":...}' data-pt="12 months to {date}">   (period tags)
  *
  * Any stat spec or chart series can carry "div": {"file","series"|"id","scale"} to divide
  * it by another series at matching dates first (e.g. wages / CPI x 100 = real wages).
  *
- * Text in labels can use {date} (latest period of that series) and {year}.
+ * Text in labels can use {date} (latest period of that series) and {year}; period tags
+ * also take {prev_year}.
  */
 (function () {
   const IND = (window.IND = {});
@@ -232,6 +234,15 @@
     return s + '</svg>';
   }
 
+  /* ---------- period tags: the exact span a live figure covers ---------- */
+  const fillPeriod = (tpl, r) => tpl.replace(/\{date\}/g, fdate(r.date, r.freq))
+    .replace(/\{prev_year\}/g, String(+r.date.slice(0, 4) - 1)).replace(/\{year\}/g, r.date.slice(0, 4));
+  async function period(el) {
+    let spec; try { spec = JSON.parse(el.dataset.pspec); } catch (e) { return; }
+    const r = await evaluate(spec);
+    if (r && r.date && el.dataset.pt) el.textContent = fillPeriod(el.dataset.pt, r);
+  }
+
   /* ---------- front-page tiles ---------- */
   async function tile(el) {
     let t; try { t = JSON.parse(el.dataset.tile); } catch (e) { return; }
@@ -249,6 +260,7 @@
     document.querySelectorAll('.stat[data-spec]').forEach(stat);
     document.querySelectorAll('figure[data-chart]').forEach(chart);
     document.querySelectorAll('[data-tile]').forEach(tile);
+    document.querySelectorAll('[data-pspec]').forEach(period);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', IND.run); else IND.run();
 })();

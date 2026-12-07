@@ -1,4 +1,4 @@
-"""Build every indicator page (site/<slug>/index.html) and the front-page matrix.
+"""Build every indicator page (site/<slug>/index.html) and the front page.
 
 Each page is described in PAGES below: its headline numbers, charts, tables,
 notes and sources. Anything that comes from a live data file is written as a
@@ -12,6 +12,7 @@ appear in PAGES only so the front page can link to them and show their tile.
 
 Usage:  python3 scripts/build_pages.py
 """
+import calendar
 import html
 import json
 import re
@@ -71,6 +72,87 @@ def fnum(v, dec=0, prefix="", suffix="", sign=False):
         return "—"
     s = ("+" if v > 0 else "−" if v < 0 else "") if sign else ("−" if v < 0 else "")
     return f"{s}{prefix}{abs(v):,.{dec}f}{suffix}"
+
+
+# ---------------------------------------------------------------- period tags
+# Front-page tiles say exactly what period their number covers. For live tiles the
+# period is a template ({date}, {year}, {prev_year}) filled from the tile's main series,
+# here at build time and again in the browser by site/js/ind.js (same rules as there).
+
+def fdate(d, freq):
+    """A series date as the site writes it: 2023, Q2 2026, Oct 2026 or Nov 28, 2026."""
+    if not d:
+        return ""
+    if freq == "annual":
+        return d[:4]
+    if freq == "quarterly":
+        return f"Q{(int(d[5:7]) - 1) // 3 + 1} {d[:4]}"
+    if freq in ("weekly", "daily"):
+        return f"{MON[int(d[5:7]) - 1]} {int(d[8:10])}, {d[:4]}"
+    return f"{MON[int(d[5:7]) - 1]} {d[:4]}"
+
+
+def year_before(by, d, freq):
+    """Value a year before d; weekly and daily series take the nearest date within 3 days."""
+    y = year_ago(d)
+    v = by.get(y)
+    if v is not None or freq not in ("weekly", "daily"):
+        return v
+    try:
+        t = datetime.strptime(y, "%Y-%m-%d")
+    except ValueError:
+        return None
+    for k in (-1, 1, -2, 2, -3, 3):
+        w = by.get((t + timedelta(days=k)).strftime("%Y-%m-%d"))
+        if w is not None:
+            return w
+    return None
+
+
+def spec_date(spec):
+    """(date, freq) of the figure a live spec shows, as site/js/ind.js works it out:
+    the latest period, or for a 12-month change the latest period that has a value a
+    year earlier (a gap such as October 2025 falls back to the period before)."""
+    s = (load(spec["file"]).get("series") or {}).get(spec["series"])
+    if not s or not s.get("dates"):
+        return None, None
+    ds, vs, f = s["dates"], s["values"], s.get("freq")
+    if spec.get("calc") in ("yoy_pct", "yoy_diff"):
+        by = dict(zip(ds, vs))
+        n = len(ds) - 1
+        for i in range(n, max(-1, n - 7), -1):
+            if year_before(by, ds[i], f) not in (None, 0):
+                return ds[i], f
+    return ds[-1], f
+
+
+def fill_period(tpl, d, freq):
+    if not d:
+        return ""
+    return tpl.replace("{date}", fdate(d, freq)).replace("{prev_year}", str(int(d[:4]) - 1)).replace("{year}", d[:4])
+
+
+def quarter_span(per):
+    """'Q2 2026' -> 'Q2 2026 (Apr–Jun)'."""
+    try:
+        q, y = per.split()
+        k = int(q.lstrip("Q"))
+        return f"Q{k} {y} ({MON[3 * k - 3]}–\u2060{MON[3 * k - 1]})"  # word joiner: no break inside
+    except (ValueError, AttributeError, IndexError):
+        return per or ""
+
+
+def postings_period():
+    """Indeed's postings index is daily; the site keeps monthly averages, and the newest
+    month is often only part of a month. Exact span, e.g. 'Nov 1–13, 2026 average'."""
+    s = (load("job-postings").get("series") or {}).get("AK")
+    if not s or not s.get("dates"):
+        return "No data yet"
+    d, last_day = s["dates"][-1], s.get("last_day") or ""
+    y, m = int(d[:4]), int(d[5:7])
+    if last_day[:7] == d[:7] and int(last_day[8:10]) < calendar.monthrange(y, m)[1]:
+        return f"{MON[m - 1]} 1–{int(last_day[8:10])}, {y} average"
+    return f"{MON[m - 1]} {y} average"
 
 
 # ---------------------------------------------------------------- components
@@ -321,7 +403,7 @@ def page_html(p):
 <!-- Built by scripts/build_pages.py. Edit the PAGES entry there, not this file. -->
 <div class="wrap">
 <header class="mast">
-  <nav aria-label="Sections"><a href="/#latest">Latest</a><a href="/#macro">Macro</a><a href="/sources/">Sources</a></nav>
+  {NAV}
   <a class="name" href="/">Two Cents for Alaska</a>
 </header>
 <div class="head">
@@ -457,7 +539,8 @@ def disruption_page(G, tile):
                  src("Alaska 511, road conditions and closures", "https://511.alaska.gov/"),
                  src("Port of Alaska", "https://www.portofalaska.com/"),
                  src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/")],
-        tile=tile({"file": D, "series": "active"}, {"file": D, "series": "issued7:all", "after": " new in 7 days"}, unit="weather alerts at freight hubs"))
+        tile=tile({"file": D, "series": "active"}, {"file": D, "series": "issued7:all", "after": " new in 7 days"}, unit="active weather alerts at freight hubs",
+                  period="As of {date}", cadence="Daily", source="National Weather Service"))
 
 
 AMHS_CSS = """<style>
@@ -585,7 +668,8 @@ def amhs_page(G, tile):
                "AMHS's fleet page is updated irregularly; service notices on the AMHS home page are usually more current."],
         sources=srcs,
         tile=tile(value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—", change=f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} y/y" if p_prev else "",
-                  unit=f"ferry passengers, {last}"))
+                  unit="ferry passengers",
+                  period=f"Jan–Dec {last}" if last else "No data yet", cadence="Yearly", source="AMHS traffic report", track=["amhs_traffic"]))
 
 
 def oil_page(G, tile):
@@ -634,7 +718,8 @@ def oil_page(G, tile):
                  src("EIA, Weekly Petroleum Status Report, Alaska field production", "https://www.eia.gov/dnav/pet/PET_SUM_SNDW_A_EPC0_FPF_MBBLPD_W.htm"),
                  src("EIA, Alaska field production of crude oil, monthly", "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=MCRFPAK2&f=M"),
                  src("EIA, domestic crude oil first purchase prices", "https://www.eia.gov/dnav/pet/pet_pri_dfp1_k_m.htm")],
-        tile=tile({"file": O, "series": "ANS-WC", **usd}, {"file": O, "series": "ANS-BRENT", **usd, "sign": True, "after": " vs. Brent"}, unit="ANS crude, per barrel"))
+        tile=tile({"file": O, "series": "ANS-WC", **usd}, {"file": O, "series": "ANS-BRENT", **usd, "sign": True, "after": " vs. Brent"}, unit="ANS crude, per barrel",
+                  period="{date}", cadence="Daily", source="Alaska DNR"))
 
 
 # (label, DOLWD key-sectors name or None, FRED payroll id in air-cargo.json, hours id in hours.json, hours label)
@@ -705,7 +790,8 @@ def claims_page(G, tile):
                  src("FRED, AKCCLAIMS", "https://fred.stlouisfed.org/series/AKCCLAIMS"),
                  src("Alaska DOLWD, monthly employment by industry", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html"),
                  src("BLS, State and Metro Area Employment, Hours and Earnings", "https://www.bls.gov/sae/")],
-        tile=tile({"file": CL, "series": "AKICLAIMS"}, {"file": CL, "series": "AKICLAIMS", "calc": "yoy_pct", "dec": 0, "suffix": "%", "sign": True, "after": " y/y"}, unit="initial claims, weekly"))
+        tile=tile({"file": CL, "series": "AKICLAIMS"}, {"file": CL, "series": "AKICLAIMS", "calc": "yoy_pct", "dec": 0, "suffix": "%", "sign": True, "after": " y/y"}, unit="initial claims",
+                  period="Week ending {date}", cadence="Weekly", source="U.S. Dept. of Labor"))
 
 
 RENT_CHART_AREAS =["anchorage", "fairbanks", "mat-su", "kenai-peninsula"]  # four lines max (chart palette)
@@ -841,7 +927,10 @@ def rent_page(G, m_hou, tile):
         sources=[src("Alaska DOLWD, Alaska Rental Market Survey results, 2010 on", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html"),
                  src("Alaska DOLWD, survey results as CSV", "https://live.laborstats.alaska.gov/housing/csv/1/rentnumbedrms.csv"),
                  src("BLS, CPI rent of primary residence, Urban Alaska", "https://data.bls.gov/timeseries/CUURS49GSEHA")],
-        tile=tile(value=fnum(anc[1] if anc else None, prefix="$"), change=f"Mar {yr}", unit="Anchorage 2BR"))
+        tile=tile(value=fnum(anc[1] if anc else None, prefix="$"),
+                  change=f"{fnum(pct(anc[1], anc[2]), 1, suffix='%', sign=True)} y/y" if anc and pct(anc[1], anc[2]) is not None else "",
+                  unit="Anchorage 2BR",
+                  period=f"Mar {yr} survey", cadence="Yearly", source="DOLWD/AHFC survey"))
 
 
 MIX_COLORS = {"Gravel": "#14213D", "Interline & other": "#1F5FA8", "Coal": "#5A6580", "Petroleum": "#C2610C"}
@@ -955,7 +1044,8 @@ def railroad_page(G, tile):
         sources=[src(n, u) for n, u in m["sources"]]
                 + [src("Alaska Railroad, marine shipping schedule (Seattle–Whittier)", "https://alaskarailroad.com/freight/shipping-schedule"),
                    src("EIA API, electric power operational data: fuel receipts, Alaska (EIA-923)", "https://www.eia.gov/opendata/browser/electricity/electric-power-operational-data")],
-        tile=tile(value=f"{t / 1000:.1f}M", change=f"{fnum(chg, 0, suffix='%', sign=True)} vs {yrs[-2]}", unit=f"tons, {y}"))
+        tile=tile(value=f"{t / 1000:.1f}M", change=f"{fnum(chg, 0, suffix='%', sign=True)} vs {yrs[-2]}", unit="tons hauled",
+                  period=f"Jan–Dec {y}", cadence="Yearly", source="Alaska Railroad"))
 
 
 # ---------------------------------------------------------------- Dec 2026 tiles: airfare, nonresident workers,
@@ -1017,7 +1107,8 @@ def airfare_page(G, tile):
                  src("BTS, Air fares", "https://www.bts.gov/airfares"),
                  src("U.S. DOT, Domestic Airline Consumer Airfare Report (48 contiguous states only)", "https://www.transportation.gov/policy/aviation-policy/domestic-airline-consumer-airfare-report")],
         tile=tile(value=fnum(anc, 0, "$") if anc else None, change=f"{fnum(prem, 0, suffix='%', sign=True)} vs U.S." if prem is not None else "",
-                  unit="avg fare from ANC", date=per))
+                  unit="avg fare from ANC", date=per,
+                  period=quarter_span(per) or "No data yet", cadence="Quarterly", source="BTS"))
 
 
 def nonresident_page(G, tile):
@@ -1065,7 +1156,8 @@ def nonresident_page(G, tile):
                  src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf"),
                  src("Alaska DOLWD, Nonresidents Working in Alaska 2019 (for 2009–2014)", "https://live.laborstats.alaska.gov/reshire/historical/nonres19.pdf")],
         tile=tile(value=fnum(v, 1, suffix="%") if v is not None else None, change=f"{fnum(v - p, 1, sign=True)} pts vs {int(ly) - 1}" if v is not None else "",
-                  unit="of Alaska workers", date=ly))
+                  unit="of Alaska workers", date=ly,
+                  period=f"Jan–Dec {ly}" if ly else "No data yet", cadence="Yearly", source="Alaska DOLWD"))
 
 
 def housing_supply_page(G, tile):
@@ -1148,7 +1240,8 @@ def housing_supply_page(G, tile):
                  src("FRED, B230RC0A052NBEA (U.S. population)", "https://fred.stlouisfed.org/series/B230RC0A052NBEA")],
         tile=tile(value=fnum(r12, 1) if r12 else None,
                   change=f"vs {fnum(us12, 1)} U.S." if us12 else (f"{fnum(ytd_chg, 1, suffix='%', sign=True)} YTD" if ytd_chg is not None else ""),
-                  unit="homes per 1,000 residents, 12 mo", date=month(d)))
+                  unit="homes permitted per 1,000 residents", date=month(d),
+                  period=f"12 months to {month(d)}", cadence="Monthly", source="Census permits"))
 
 
 def young_worker_page(G, tile):
@@ -1203,7 +1296,9 @@ def young_worker_page(G, tile):
                  src("BTS TransStats, Average Domestic Airline Itinerary Fares", "https://transtats.bts.gov/AverageFare/"),
                  src("BLS, Quarterly Census of Employment and Wages", "https://www.bls.gov/cew/")],
         tile=tile(value=fnum(a["total"], 0, "$") if a else None, change=f"{fnum(a['no_care'], 0, '$')} without childcare" if a else "",
-                  unit="a month in Anchorage", date=info["rent_year"]))
+                  unit="a month in Anchorage", date=info["rent_year"],
+                  period=f"Rent {info['rent_year']}, childcare {info['care_year']}, fares {info['fare_year']}",
+                  cadence="Yearly", source="DOLWD, ISER, BTS"))
 
 
 def pages():
@@ -1212,13 +1307,20 @@ def pages():
         ["key-sectors", "business-formation", "cost-of-living", "housing", "labor", "population", "gdp", "energy", "electricity-utilities"])
     m_en, m_ks, m_bf, m_col, m_hou, m_pop = (manual(x) for x in ["energy", "key-sectors", "business-formation", "cost-of-living", "housing", "population"])
 
-    def tile(main=None, chg=None, value=None, change="", unit="", date=""):
-        return {"main": main, "chg": chg, "value": value, "change": change, "unit": unit, "date": date}
+    def tile(main=None, chg=None, value=None, change="", unit="", date="", period="", cadence="", source="", track=None):
+        """A front-page tile. Every tile must say what its number covers (period), how often
+        it's published (cadence, one of PULSE_CADENCES or BENCH_CADENCES; it decides the
+        tile's section) and where it comes from (source). A live tile's period can use
+        {date}, {year} and {prev_year}, filled from its main series. track: the whats_new
+        keys that count as new data for this tile (default: every item on its page)."""
+        return {"main": main, "chg": chg, "value": value, "change": change, "unit": unit, "date": date,
+                "period": period, "cadence": cadence, "source": source, "track": track}
 
     # ======================= INPUT COSTS =======================
     G = "Micro · Input costs"
     P.append(dict(slug="electricity", group=G, title="Electricity", custom=True, row="Input costs",
-        tile=tile({"file": "energy", "series": "AK-ALL", "dec": 1, "suffix": "¢"}, {"file": "energy", "series": "AK-ALL", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="avg price, ¢/kWh")))
+        tile=tile({"file": "energy", "series": "AK-ALL", "dec": 1, "suffix": "¢"}, {"file": "energy", "series": "AK-ALL", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="avg price, ¢/kWh",
+                  period="{date}", cadence="Monthly", source="EIA")))
 
     # Hand-built page (site/natural-gas/index.html), like Electricity. Its figures live in
     # data/manual/natural-gas.json (Enstar cost of gas, supply) and data/natural-gas.json (EIA).
@@ -1227,7 +1329,9 @@ def pages():
     P.append(dict(slug="natural-gas", group=G, title="Railbelt natural gas", custom=True, row="Input costs",
         tile=tile(value=f"${g_now['value']:.2f}" if g_now else "—",
                   change=f"{(g_now['value'] / g_prev['value'] - 1) * 100:+.1f}% from {g_prev['period']}" if g_now else "",
-                  unit="Enstar cost of gas, per Mcf")))
+                  unit="Enstar cost of gas, per Mcf",
+                  period=f"Jul {g_now['start'][:4]}–Jun {int(g_now['start'][:4]) + 1}" if g_now else "No data yet",
+                  cadence="Yearly", source="Enstar filings (RCA)", track=["gca"])))
 
     # Freight costs: series and receipts from data/freight.json (scripts/fetch_freight.py); inputs in data/manual/freight.json.
     fr = load("freight")
@@ -1293,7 +1397,8 @@ def pages():
                  src("USPS Notice 123 (Alaska Bypass Service)", "https://pe.usps.com/text/dmm300/Notice123.pdf"),
                  src("Port of Alaska, modernization program surcharge", "https://www.portofalaska.com/port-of-alaska-modernization-program/"),
                  src("Internet Archive Wayback Machine (past rate pages)", "https://web.archive.org/")],
-        tile=tile({**FS, "series": "ocean:container", "prefix": "$"}, {**FS, "series": "ocean:container", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="groceries trailer, Tacoma to Anchorage")))
+        tile=tile({**FS, "series": "ocean:container", "prefix": "$"}, {**FS, "series": "ocean:container", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="groceries trailer, Tacoma to Anchorage",
+                  period="Rates in effect {date}", cadence="Weekly", source="TOTE, Port of Alaska")))
 
     P.append(airfare_page(G, tile))
 
@@ -1380,7 +1485,8 @@ def pages():
                  src("Alaska Business, Feds settle Port of Alaska lawsuit for $191.3M", "https://www.akbizmag.com/industry/government/feds-settle-port-of-alaska-lawsuit-for-191-3m/"),
                  src("Alaska's News Source, Cargo Terminal 1 construction begins", "https://www.alaskasnewssource.com/2026/06/30/construction-begins-new-cargo-terminal-don-young-port-alaska/")],
         tile=tile(value=fnum(d_t[-1] / 1e6, 2, suffix="M") if d_t else "—", change=f"{fnum(pchg(d_t), 1, suffix='%', sign=True)} y/y" if d_t else "",
-                  unit=f"short tons, {d_y[-1] if d_y else ''}")))
+                  unit="short tons",
+                  period=f"Jan–Dec {d_y[-1]}" if d_y else "No data yet", cadence="Yearly", source="Port of Alaska")))
 
     # ANC air cargo: hand-kept figures in data/manual/air-cargo.json; Alaska air
     # transportation jobs live from FRED (data/air-cargo.json).
@@ -1497,7 +1603,8 @@ def pages():
                  src("The Loadstar, Atlas Air trims Anchorage operations as Fairbanks emerges as fallback", "https://theloadstar.com/atlas-air-trims-anchorage-operations-as-fairbanks-emerges-as-fallback/"),
                  src("The Loadstar, Ecommerce hopes for Anchorage tied in red tape, but airport traffic grows", "https://theloadstar.com/ecommerce-hopes-for-anchorage-tied-in-red-tape-but-airport-traffic-grows/")],
         tile=tile(value=fnum(h_a[-1] / 1e6, 2, suffix="M") if h_a else "—", change=f"{fnum(h_chg, 1, suffix='%', sign=True)} y/y" if h_chg is not None else "",
-                  unit=f"metric tons, {h_p[-1] if h_p else ''}")))
+                  unit="metric tons",
+                  period=h_p[-1] if h_p else "No data yet", cadence="Twice a year", source="Alaska airports (AIAS)", track=["anccargo"])))
 
     P.append(railroad_page(G, tile))
 
@@ -1507,7 +1614,8 @@ def pages():
         lead="Barges supply most coastal and river communities: fuel, groceries, building materials and vehicles for towns off the road system, much of it in a short summer season on the Yukon, Kuskokwim and western coast.",
         body=[plan(["Barge freight to coastal and river communities. Carriers don't publish volumes, and Army Corps harbor counts for recent years aren't loaded yet."])],
         sources=[src("U.S. Army Corps of Engineers, Waterborne Commerce Statistics", "https://www.iwr.usace.army.mil/About/Technical-Centers/WCSC-Waterborne-Commerce-Statistics-Center/")],
-        tile=tile(unit="tons to coastal and river towns")))
+        tile=tile(unit="tons to coastal and river towns",
+                  period="No data yet", cadence="Not yet tracked", source="Army Corps (planned)")))
 
     P.append(oil_page(G, tile))
     P.append(disruption_page(G, tile))
@@ -1638,8 +1746,10 @@ def pages():
         sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
                  src("Census Bureau, BDS data tables (CSV)", "https://www.census.gov/data/datasets/time-series/econ/bds/bds-datasets.html"),
                  src("BLS, Business Employment Dynamics", "https://www.bls.gov/bdm/")],
-        tile=tile(E_AK, {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_ENTRY_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms") if ly else
-             tile(value=fnum(op_[-1]) if op_ else None, change=f"jobs, {q[-1]}" if q else "", unit="jobs gained at openings")))
+        tile=tile(E_AK, {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_ENTRY_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms",
+                  period="Mar {prev_year}–Mar {year}", cadence="Yearly", source="Census BDS") if ly else
+             tile(value=fnum(op_[-1]) if op_ else None, change="", unit="jobs gained at openings",
+                  period=q[-1] if q else "No data yet", cadence="Quarterly", source="BLS BED")))
 
     # ---- New business licenses: Alaska DCCED annual reports (data/manual/business-licenses.json)
     m_bl = manual("business-licenses")
@@ -1690,7 +1800,8 @@ def pages():
                  src("Alaska DCCED, Business License Annual Report FY2022 (FY2013–FY2022)", "https://www.commerce.alaska.gov/web/Portals/5/pub/BLannualreport_2022.pdf"),
                  src("Alaska DCCED, Business Licensing FAQs", "https://commerce.alaska.gov/web/cbpl/BusinessLicensing/BusinessLicensingFAQs"),
                  src("Alaska DCCED, CBPL search and database download", "https://www.commerce.alaska.gov/cbp/main")],
-        tile=tile(value=fnum(b_v) if b_v else None, change=f"{fnum(b_chg, 1, suffix='%', sign=True)} vs. {bl_fy[-2]}" if b_chg is not None else "", unit="new business licenses", date=b_fy or "")))
+        tile=tile(value=fnum(b_v) if b_v else None, change=f"{fnum(b_chg, 1, suffix='%', sign=True)} vs. {bl_fy[-2]}" if b_chg is not None else "", unit="new business licenses", date=b_fy or "",
+                  period=f"{b_fy} (Jul {int(b_fy[2:]) - 1}–Jun {b_fy[2:]})" if b_fy else "No data yet", cadence="Yearly", source="Alaska DCCED")))
 
     # ---- Firm exit rate and net business formation (BDS)
     ak_x, us_x = fser("FIRM_EXIT_RATE-AK"), fser("FIRM_EXIT_RATE-US")
@@ -1736,8 +1847,10 @@ def pages():
                "Alaska has about 15,000 employer firms, so 150 more or fewer closures moves the rate by a full percentage point."],
         sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
                  src("BLS, Business Employment Dynamics", "https://www.bls.gov/bdm/")],
-        tile=tile(X_AK, {"file": FD, "series": "FIRM_EXIT_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_EXIT_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms closed") if xly else
-             tile(value=fnum(cl_[-1]) if cl_ else None, change=f"jobs, {q[-1]}" if q else "", unit="jobs lost at closings")))
+        tile=tile(X_AK, {"file": FD, "series": "FIRM_EXIT_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_EXIT_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms closed",
+                  period="Mar {prev_year}–Mar {year}", cadence="Yearly", source="Census BDS") if xly else
+             tile(value=fnum(cl_[-1]) if cl_ else None, change="", unit="jobs lost at closings",
+                  period=q[-1] if q else "No data yet", cadence="Quarterly", source="BLS BED")))
 
     # ---- Jobs at young firms (BDS, firms aged 0-5)
     ak_y, us_y = fser("YOUNG_EMP_SHARE-AK"), fser("YOUNG_EMP_SHARE-US")
@@ -1781,7 +1894,9 @@ def pages():
                "Part of Alaska's long decline reflects the end of an unusual boom: in the early 1980s oil money and construction created many new firms at once, and as they aged the share fell even without a slowdown in startups."],
         sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
                  src("Haltiwanger, Jarmin and Miranda, \"Who Creates Jobs? Small versus Large versus Young\" (2013)", "https://doi.org/10.1162/REST_a_00288")],
-        tile=tile(Y_AK, {"file": FD, "series": "YOUNG_EMP_SHARE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "YOUNG_EMP_SHARE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="share of employment") if yly else tile(unit="share of employment")))
+        tile=tile(Y_AK, {"file": FD, "series": "YOUNG_EMP_SHARE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "YOUNG_EMP_SHARE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="share of employment",
+                  period="Mar {year}", cadence="Yearly", source="Census BDS") if yly else
+             tile(unit="share of employment", period="No data yet", cadence="Yearly", source="Census BDS")))
 
     m_ft = manual("food-trucks")
     dp, pc, fees = m_ft.get("dec_permits", {}), m_ft.get("permit_counts", {}), m_ft.get("dec_fees", {})
@@ -1814,7 +1929,8 @@ def pages():
                  src("Alaska DEC, Mobile food units, carts, kiosks", "https://dec.alaska.gov/eh/fss/food/food-service/mobile"),
                  src("Census Bureau, County Business Patterns", "https://www.census.gov/programs-surveys/cbp.html"),
                  src("Census Bureau, Nonemployer Statistics", "https://www.census.gov/programs-surveys/nonemployer-statistics.html")],
-        tile=tile(value=dp.get("value"), change=f"DEC permits, {dp.get('as_of', '')}", unit="food trucks, outside Anchorage")))
+        tile=tile(value=dp.get("value"), change="", unit="permitted food trucks, outside Anchorage",
+                  period=f"As of {dp['as_of']}" if dp.get("as_of") else "No data yet", cadence="Irregular", source="Alaska DEC")))
 
     # ======================= LABOR MARKET =======================
     G = "Micro · Labor market"
@@ -1844,7 +1960,8 @@ def pages():
         notes=["Payroll counts exclude the self-employed, most commercial fishermen and uniformed military.",
                "These are the state's own monthly estimates, which can differ from the federal (BLS) figures for recent months."],
         sources=[src("Alaska DOLWD, monthly employment by industry", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html")],
-        tile=tile({"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}, {"file": "key-sectors", "series": "Total Nonfarm", "calc": "yoy_diff", "sign": True, "after": " y/y"}, unit="nonfarm")))
+        tile=tile({"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}, {"file": "key-sectors", "series": "Total Nonfarm", "calc": "yoy_diff", "sign": True, "after": " y/y"}, unit="nonfarm payroll jobs",
+                  period="{date}", cadence="Monthly", source="Alaska DOLWD")))
 
     P.append(claims_page(G, tile))
 
@@ -1873,7 +1990,8 @@ def pages():
         sources=[src("Indeed Hiring Lab, job postings tracker (GitHub)", "https://github.com/hiring-lab/job_postings_tracker"),
                  src("BLS, JOLTS state estimates", "https://www.bls.gov/jlt/jlt_statedata.htm"),
                  src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/")],
-        tile=tile({"file": "job-postings", "series": "AK", "dec": 0}, {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="Indeed index, Feb 2020 = 100")))
+        tile=tile({"file": "job-postings", "series": "AK", "dec": 0}, {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="Indeed index, Feb 2020 = 100",
+                  period=postings_period(), cadence="Monthly", source="Indeed Hiring Lab", track=["postings"])))
 
     P.append(dict(slug="wage-growth", group=G, title="Wage growth", row="Labor market", status="live",
         lead="How fast pay is rising for Alaska's private-sector workers, measured by average hourly earnings from the monthly employer survey. Wage growth above inflation means rising real pay.",
@@ -1903,7 +2021,8 @@ def pages():
                  src("BLS, Urban Alaska CPI", "https://www.bls.gov/regions/west/cpi-summary/"),
                  src("BLS, Quarterly Census of Employment and Wages", "https://www.bls.gov/cew/"),
                  src("FRED, CES0500000003 (U.S.)", "https://fred.stlouisfed.org/series/CES0500000003")],
-        tile=tile({"file": "labor", "series": "SMU02000000500000003", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "labor", "series": "SMU02000000500000003", "dec": 2, "prefix": "$", "after": "/hr"}, unit="hourly earnings, y/y")))
+        tile=tile({"file": "labor", "series": "SMU02000000500000003", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "labor", "series": "SMU02000000500000003", "dec": 2, "prefix": "$", "after": "/hr"}, unit="hourly earnings, y/y",
+                  period="12 months to {date}", cadence="Monthly", source="BLS", track=["wages"])))
 
     P.append(dict(slug="labor-force-participation", group=G, title="Labor force participation", row="Labor market", status="live",
         lead="The share of Alaskans 16 and older who are working or looking for work. It captures people who have left the job market altogether, which the unemployment rate misses, and it matters for an aging state with a tight supply of workers.",
@@ -1937,7 +2056,8 @@ def pages():
                  src("Census Bureau, ACS table S2301 (employment status by age)", "https://data.census.gov/table/ACSST1Y2024.S2301?g=040XX00US02"),
                  src("FRED, AKUR (Alaska unemployment)", "https://fred.stlouisfed.org/series/AKUR"),
                  src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/")],
-        tile=tile({"file": "labor", "series": "LBSSA02", "dec": 1, "suffix": "%"}, {"file": "labor", "series": "CIVPART", "dec": 1, "suffix": "%", "after": " U.S."}, unit="of 16+, seas. adj.")))
+        tile=tile({"file": "labor", "series": "LBSSA02", "dec": 1, "suffix": "%"}, {"file": "labor", "series": "CIVPART", "dec": 1, "suffix": "%", "after": " U.S."}, unit="of 16+, seas. adj.",
+                  period="{date}", cadence="Monthly", source="BLS")))
 
     comp, boro = m_pop.get("components", {}), m_pop.get("boroughs", {})
     mig = load("migration")
@@ -2009,7 +2129,8 @@ def pages():
                  src("Alaska DOLWD, PFD-based migration by age and sex", "https://live.laborstats.alaska.gov/node/83"),
                  src("Alaska Economic Trends, Apr 2026: population change in the 2020s", "https://live.laborstats.alaska.gov/sites/default/files/trends/apr26art2.pdf"),
                  src("FRED, AKPOP", "https://fred.stlouisfed.org/series/AKPOP")],
-        tile=tile(value=fnum(net_v, sign=True), change=f"{streak}th year negative", unit=f"people, to Jul {int(last_c[0][:4]) + 1 if last_c else 2025}")))
+        tile=tile(value=fnum(net_v, sign=True), change=f"{streak}th year negative", unit="people, moved in minus moved out",
+                  period=f"Jul {int(last_c[0][:4])}–Jun {int(last_c[0][:4]) + 1}" if last_c else "Jul 2024–Jun 2025", cadence="Yearly", source="Alaska DOLWD")))
 
     P.append(nonresident_page(G, tile))
 
@@ -2047,7 +2168,8 @@ def pages():
                "October 2025 prices were not collected during the federal shutdown, so some year-over-year comparisons are missing."],
         sources=[src("BLS, Consumer Price Index, Anchorage area", "https://www.bls.gov/regions/west/news-release/consumerpriceindex_anchorage.htm"),
                  src("Alaska DOLWD, CPI tables", "https://live.laborstats.alaska.gov/cpi/table")],
-        tile=tile({"file": "cost-of-living", "series": "CUURS49GSA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "cost-of-living", "series": "CUUR0000SA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="12 months")))
+        tile=tile({"file": "cost-of-living", "series": "CUURS49GSA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "cost-of-living", "series": "CUUR0000SA0", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="all items, y/y",
+                  period="12 months to {date}", cadence="Every 2 months", source="BLS")))
 
     P.append(rent_page(G, m_hou, tile))
     yw = young_worker_page(G, tile)
@@ -2078,7 +2200,8 @@ def pages():
                  src("FRED, AKSTHPI", "https://fred.stlouisfed.org/series/AKSTHPI"),
                  src("FRED, AKBPPRIV", "https://fred.stlouisfed.org/series/AKBPPRIV"),
                  src("Municipality of Anchorage, Housing Action Plan 2026 progress report", "https://www.muni.org/Departments/Assembly/Documents/Assembly%20Housing%20Action%20Plan_2026%20Progress%20Report.pdf")],
-        tile=tile({"file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "housing", "series": "USSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="FHFA index, y/y")))
+        tile=tile({"file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "housing", "series": "USSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="home values, y/y",
+                  period="Year to {date}", cadence="Quarterly", source="FHFA")))
 
     hs = housing_supply_page(G, tile)
     if hs:
@@ -2096,7 +2219,8 @@ def pages():
                     "The gap between Anchorage and rural communities over time."])],
         sources=[src("BLS, Urban Alaska CPI", "https://www.bls.gov/regions/west/news-release/consumerpriceindex_anchorage.htm"),
                  src("UAF Cooperative Extension Service, food cost survey", "https://www.uaf.edu/ces/")],
-        tile=tile({"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, None, unit="groceries, 12 months")))
+        tile=tile({"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, None, unit="food at home, y/y",
+                  period="12 months to {date}", cadence="Every 2 months", source="BLS")))
 
     # ======================= MACRO =======================
     G = "Macro"
@@ -2120,7 +2244,8 @@ def pages():
         sources=[src("BEA, GDP by State", "https://www.bea.gov/data/gdp/gdp-state"),
                  src("FRED, AKRGSP (annual)", "https://fred.stlouisfed.org/series/AKRGSP"),
                  src("FRED, AKRQGSP (quarterly)", "https://fred.stlouisfed.org/series/AKRQGSP")],
-        tile=tile({"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}, None, unit="real GDP, annual rate")))
+        tile=tile({"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}, None, unit="real GDP, annual rate",
+                  period="{date}", cadence="Quarterly", source="BEA")))
 
     P.append(current_account_page(tile))
 
@@ -2314,7 +2439,8 @@ def current_account_page(tile):
     return dict(slug="current-account", group="Macro", title="Current account", row="Macro", status="static",
         lead=f"Alaska is a small open economy: most of what it consumes is shipped in and most of what it produces is sold outside the state. A current account adds up what Alaskans earn from the rest of the world and what they pay out, using the framework countries use for their balance of payments. No official statistic does this for a state, so the balance here is an estimate for {yr}, built line by line, with a range and a confidence grade for each line.",
         stats=stats, body=body, notes=notes, sources=sources,
-        tile=tile(value=bn(m["ca"], sign=True), unit=f"annual balance, {yr} estimate"))
+        tile=tile(value=bn(m["ca"], sign=True), unit=f"annual balance, {yr} estimate",
+                  period=f"Jan–Dec {yr} (estimate)", cadence="Yearly", source="Site estimate from BEA, IRS and state data"))
 
 
 # ---------------------------------------------------------------- front page
@@ -2326,6 +2452,56 @@ ROW_INTRO = {
     "Labor market": "Who is working, and for what",
     "Local cost of living": "Prices where people actually live",
 }
+
+# How often a tile's headline figure is published decides its front-page section.
+# Real-Time Pulse: at least every two months. Structural Benchmarks: quarterly, yearly
+# or irregular figures, which often describe a period a year or more back. The cadence
+# shows on the tile, so a tile can't say "Yearly" and sit in the Pulse.
+PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
+BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
+MACRO_SLUGS = ("gdp", "current-account")
+
+NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Benchmarks</a>'
+       '<a href="/sources/">Sources</a></nav>')
+FRONT_NAV = NAV.replace('href="/#', 'href="#')
+FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"
+FRONT_END = "<!-- /FRONT PAGE -->"
+
+
+def front_tiles(P):
+    """Front-page tiles in topic order."""
+    return [p for row in ROW_INTRO for p in P if p.get("row") == row and p.get("front", True)]
+
+
+def check_vintage(P):
+    """Every front-page tile and Macro panel must say what period its number covers, how
+    often it's published and where it comes from. The build stops if one doesn't."""
+    bad = []
+    for p in front_tiles(P) + [p for p in P if p["slug"] in MACRO_SLUGS]:
+        t = p.get("tile") or {}
+        miss = [k for k in ("period", "cadence", "source") if not t.get(k)]
+        if miss:
+            bad.append(f"{p['slug']}: no {', '.join(miss)}")
+        elif t["cadence"] not in PULSE_CADENCES + BENCH_CADENCES:
+            bad.append(f"{p['slug']}: cadence {t['cadence']!r} isn't one of {', '.join(PULSE_CADENCES + BENCH_CADENCES)}")
+        elif "{" in t["period"] and not t.get("main"):
+            bad.append(f"{p['slug']}: period {t['period']!r} needs a live main series")
+    if bad:
+        sys.exit("build_pages: every front-page tile needs tile(period=..., cadence=..., source=...):\n  " + "\n  ".join(bad))
+
+
+def vintage_html(t):
+    """The Period / Updates / Source tags. A live tile's period is refilled in the browser
+    from its main series (site/js/ind.js, data-pspec + data-pt)."""
+    per, live = t["period"], ""
+    if "{" in per:
+        d, f = spec_date(t["main"])
+        live = f' data-pspec="{spec_attr(t["main"])}" data-pt="{E(per)}"'
+        per = fill_period(per, d, f)
+    return ('<span class="vint">'
+            f'<span class="vr"><span class="vk">Period</span> <span class="vv vp"{live}>{E(per or "—")}</span></span>'
+            f'<span class="vr"><span class="vk">Updates</span> <span class="vv">{E(t["cadence"])}</span></span>'
+            f'<span class="vr"><span class="vk">Source</span> <span class="vv">{E(t["source"])}</span></span></span>')
 
 
 def tile_html(p, it=None, order=0, now=None):
@@ -2350,47 +2526,95 @@ def tile_html(p, it=None, order=0, now=None):
             f'<span class="lbl">{E(p["title"])}</span>'
             f'<span class="val{na}" data-v>{val}</span><span class="cmp" data-c>{E(t.get("change") or "")}</span>'
             + (f'<span class="means">{E(means)}</span>' if means else "")
-            + f'<span class="meta"><span>{E(t.get("unit") or "")}</span><span data-d>{E(t.get("date") or "")}</span></span></a>')
+            + (f'<span class="unit">{E(t["unit"])}</span>' if t.get("unit") else "")
+            + vintage_html(t) + "</a>")
 
 
-def latest_html(P):
-    """Every tile in one filled grid. Built in topic order with this week's updates
-    first; feed.js then reorders per visitor: new since their last visit, then the
-    past seven days newest first, then the rest in topic order."""
-    now = datetime.now(timezone.utc)
-    tiles = [p for row in ROW_INTRO for p in P if p.get("row") == row and p.get("front", True)]
-    newest = {}
-    for it in whats_new.build():  # newest first; ties go to the item named like the tile
-        cur = newest.get(it["slug"])
-        if cur is None or (it["at"] == cur["at"] and cur["title"] != it["title"] and it["title"] in [p["title"] for p in tiles if p["slug"] == it["slug"]]):
-            newest[it["slug"]] = it
+def tile_item(p, items):
+    """The newest whats_new item that counts as new data for this tile: any item on its
+    page, or only the keys in its track list. track keeps a tile's "Updated" label and
+    takeaway on the figure its Period tag describes: AMHS's daily fleet status doesn't
+    light up its 2025 ridership, and a quarterly QCEW release doesn't light up monthly
+    wage growth. Items arrive newest first; a tie goes to the item named like the tile."""
+    track, best = p["tile"].get("track"), None
+    for it in items:
+        if it["slug"] != p["slug"] or (track and it["key"] not in track):
+            continue
+        if best is None:
+            best = it
+        elif it["at"] == best["at"] and best["title"] != p["title"] and it["title"] == p["title"]:
+            best = it
+    return best
+
+
+def feed_html(tiles, items, now, fid):
+    """One section's tiles in a filled grid, built with this week's updates first, then
+    topic order. feed.js reorders each grid per visitor: new since their last visit, then
+    the past seven days newest first, then the rest in topic order."""
+    newest = {p["slug"]: tile_item(p, items) for p in tiles}
     week = lambda p: (newest.get(p["slug"]) or {}).get("at", "")
     cut = (now - timedelta(days=7)).strftime("%Y-%m-%dT%H:%MZ")
     order = {p["slug"]: i for i, p in enumerate(tiles)}
     recent = sorted([p for p in tiles if week(p) > cut], key=week, reverse=True)
     rest = [p for p in tiles if week(p) <= cut]
     body = "".join(tile_html(p, newest.get(p["slug"]), order[p["slug"]], now) for p in recent + rest)
-    return ('<section id="latest" aria-labelledby="h-latest">\n  <div class="sec-head"><h2 id="h-latest">Latest</h2></div>\n'
-            '  <p class="feed-key"><span class="ki"><span class="nb">New for you</span> changed since your last visit</span>'
-            '<span class="ki"><span class="sw fresh-sw"></span> updated this week, not yet opened</span>'
-            '<span class="ki"><span class="sw dim-sw"></span> opened, or older than a week</span><span id="feed-note"></span></p>\n'
-            '  <div class="feed" id="feed">' + body + "</div>\n</section>")
+    return f'<div class="feed" id="{fid}">{body}</div>'
 
 
-def macro_html():
-    gdp_main = {"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}
+def cadence_key(tiles, vocab):
+    have = [c for c in vocab if c != "Not yet tracked" and any(p["tile"]["cadence"] == c for p in tiles)]
+    return '<p class="zone-rule"><span class="vk">Updates</span> ' + " · ".join(f"<b>{E(c)}</b>" for c in have) + "</p>"
+
+
+def front_html(P):
+    now = datetime.now(timezone.utc)
+    items = whats_new.build()
+    tiles = front_tiles(P)
+    pulse = [p for p in tiles if p["tile"]["cadence"] in PULSE_CADENCES]
+    bench = [p for p in tiles if p["tile"]["cadence"] in BENCH_CADENCES]
+    return f"""{FRONT_START}
+<section id="pulse" class="zone pulse" aria-labelledby="h-pulse">
+  <span id="latest" class="anchor"></span>
+  <div class="zone-head">
+    <span class="zone-kick"><i class="dot" aria-hidden="true"></i>Live flow</span>
+    <h2 id="h-pulse">Real-Time Pulse</h2>
+    <p>Figures that come out daily, weekly, monthly or every two months: how Alaska's economy is moving now.</p>
+    {cadence_key(pulse, PULSE_CADENCES)}
+  </div>
+  <p class="tag-key">Every tile shows its <b>Period</b>, the exact span its number covers; how often it <b>Updates</b>; and its <b>Source</b>.</p>
+  <p class="feed-key"><span class="ki"><span class="nb">New for you</span> changed since your last visit</span><span class="ki"><span class="sw fresh-sw"></span> updated this week, not yet opened</span><span class="ki"><span class="sw dim-sw"></span> opened, or older than a week</span><span id="feed-note"></span></p>
+  {feed_html(pulse, items, now, "feed-pulse")}
+</section>
+
+<section id="benchmarks" class="zone bench" aria-labelledby="h-bench">
+  <div class="zone-head">
+    <span class="zone-kick">Slower data</span>
+    <h2 id="h-bench">Structural Benchmarks</h2>
+    <p>Figures that come out quarterly, yearly or less often. Most describe a period months or years back, so read them as the backdrop rather than the latest news.</p>
+    {cadence_key(bench, BENCH_CADENCES)}
+  </div>
+  {feed_html(bench, items, now, "feed-bench")}
+  {macro_html(P)}
+</section>
+{FRONT_END}"""
+
+
+def macro_html(P):
+    T = {p["slug"]: p["tile"] for p in P if p["slug"] in MACRO_SLUGS}
+    gdp_main = T["gdp"]["main"]
     gdp_chart = chart("Real GDP, Alaska", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Alaska", "scale": 0.001}], "Billions of chained 2017 dollars. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=200)
     ca = ca_model()
     ca_chart = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
                     f"Billions of dollars, {ca['d']['year']}. Estimate.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
     sub = lambda label, spec: f'<div class="stat" data-spec="{spec_attr(spec)}"><b>—</b><span data-t="{E(label)}">{E(label)}</span></div>'
-    return f"""<section id="macro" aria-labelledby="h-macro">
-  <div class="sec-head"><h2 id="h-macro">Macro</h2><p>The state as a whole: what it produces, and what it earns from and pays to the outside world.</p></div>
-  <div class="macro">
+    return f"""<div id="macro" class="macro-block">
+    <div class="sub-head"><h3>Macro</h3><p>The state as a whole: what it produces, and what it earns from and pays to the outside world.</p></div>
+    <div class="macro">
     <article class="panel">
       <span class="kick">Output</span>
-      <h3><a href="/gdp/">Gross domestic product</a></h3>
+      <h4><a href="/gdp/">Gross domestic product</a></h4>
       <div class="headline stat" data-spec="{spec_attr(gdp_main)}"><b>—</b><span data-t="Real GDP growth, {{date}}, annual rate">Real GDP growth, annual rate</span></div>
+      {vintage_html(T["gdp"])}
       {gdp_chart}
       <div class="sub">
         {sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
@@ -2402,8 +2626,9 @@ def macro_html():
     </article>
     <article class="panel">
       <span class="kick">External balance</span>
-      <h3><a href="/current-account/">Current account</a></h3>
+      <h4><a href="/current-account/">Current account</a></h4>
       <div class="headline"><b>{bn(ca["ca"], sign=True)}</b><span>Annual balance, {ca["d"]["year"]} estimate · likely range {bn(ca["lo"], sign=True, dec=0)} to {bn(ca["hi"], sign=True, dec=0)}</span></div>
+      {vintage_html(T["current-account"])}
       {ca_chart}
       <div class="sub">
         <div class="stat"><b>{bn(ca["tb"], sign=True)}</b><span>Goods &amp; services</span></div>
@@ -2413,8 +2638,8 @@ def macro_html():
       </div>
       <a class="more" href="/current-account/">Current account page →</a>
     </article>
-  </div>
-</section>"""
+    </div>
+  </div>"""
 
 
 FRONT_CSS = """
@@ -2455,20 +2680,56 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 .feed-key .fresh-sw{background:var(--tile)} .feed-key .dim-sw{background:rgba(255,255,255,.38);border-color:#D6DDE6}
 #feed-note{flex-basis:100%;color:var(--ink);font-weight:500}
 #feed-note:empty{display:none}
+/* zones: Real-Time Pulse, then Structural Benchmarks (with Macro) */
+.zone{display:flex;flex-direction:column;scroll-margin-top:16px}
+.anchor{display:block;height:0;overflow:hidden}
+.zone-head{display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.zone-kick{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.zone-head h2{font-size:clamp(30px,4.4vw,42px);line-height:1.05}
+.zone-head p{margin:0;color:var(--body);font-size:15px;max-width:66ch}
+.zone-head .zone-rule{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.zone-rule b{font-weight:600;color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(180,35,24,.16)}
+.tag-key{margin:12px 0 0;font-size:12.5px;color:var(--muted)} .tag-key b{color:var(--ink);font-weight:600}
+.bench{background:#E1E7EE;border:1px solid #C9D2DE;border-radius:6px;padding:26px clamp(10px,3vw,28px) 30px}
+.bench .zone-head{border-bottom-color:#5A6580}
+.bench .feed{margin-top:16px}
+.macro-block{display:flex;flex-direction:column;gap:16px;margin-top:40px}
+.sub-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
+.sub-head h3{font-size:26px;line-height:1.1}
+.sub-head p{margin:0;color:var(--body);font-size:14.5px;max-width:60ch}
+.macro{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.panel h4{font-family:var(--display);font-weight:700;font-size:24px;line-height:1.15;margin:0;text-wrap:balance}
+.panel h4 a{color:var(--ink);text-decoration:none} .panel h4 a:hover{text-decoration:underline}
+/* period / updates / source tags */
+.vk{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B7690;margin-right:2px}
+.tile .unit{font-size:12px;line-height:1.35;color:var(--muted)}
+.tile .vint{display:flex;flex-direction:column;gap:1px;margin-top:8px;padding-top:7px;border-top:1px solid #D6DDE6;font-size:11.5px;line-height:1.35}
+.tile .vv{color:var(--body)} .tile .vp{font-weight:600;color:var(--ink)}
+.feed .tile .unit{color:#8A93A8} .feed .tile .vv{color:#5A6580} .feed .tile .vp{color:#3D4862}
+.feed .tile.fresh .unit{color:var(--muted)} .feed .tile.fresh .vv{color:var(--body)} .feed .tile.fresh .vp{color:var(--ink)}
+.feed .tile.opened .unit{color:#8A93A8} .feed .tile.opened .vv{color:#5A6580} .feed .tile.opened .vp{color:#3D4862}
+.panel .vint{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;line-height:1.45;padding:7px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.panel .vv{color:var(--ink)} .panel .vp{font-weight:600}
+@media (max-width:599px){.feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
 """
 
 
 def build_front(P):
     p = SITE / "index.html"
     s = p.read_text()
-    # the separate "What's new" list is gone: its job is done by the tile feed
+    # the separate "What's new" list is gone: its job is done by the tile feeds
     s = re.sub(r'<!-- WHATS NEW[^>]*-->\s*', "", s)
     s = re.sub(r'<section id="new".*?</section>\s*', "", s, count=1, flags=re.S)
-    s = s.replace("<!-- MICRO -->", "<!-- LATEST (built by scripts/build_pages.py; ordered per visitor by site/js/feed.js) -->")
-    s = re.sub(r'<section id="(?:micro|latest)".*?</section>', lambda m: latest_html(P), s, count=1, flags=re.S)
-    s = re.sub(r'<section id="macro".*?</section>', lambda m: macro_html(), s, count=1, flags=re.S)
-    s = re.sub(r'<nav aria-label="Sections">.*?</nav>',
-               '<nav aria-label="Sections"><a href="#latest">Latest</a><a href="#macro">Macro</a><a href="/sources/">Sources</a></nav>', s, count=1, flags=re.S)
+    front = front_html(P)
+    if FRONT_START in s:
+        s = re.sub(re.escape(FRONT_START) + r".*?" + re.escape(FRONT_END), lambda m: front, s, count=1, flags=re.S)
+    else:  # older layout: one feed (Latest, or the Micro matrix before it) and then Macro
+        s, k = re.subn(r'(?:<!-- (?:LATEST|MICRO)[^>]*-->\s*)?<section id="(?:micro|latest)".*?</section>\s*(?:<!-- MACRO -->\s*)?<section id="macro".*?</section>',
+                       lambda m: front, s, count=1, flags=re.S)
+        if not k:
+            sys.exit("build_pages: can't find the front page's tile sections in site/index.html")
+    s = re.sub(r'<nav aria-label="Sections">.*?</nav>', FRONT_NAV, s, count=1, flags=re.S)
     s = re.sub(r"<script>\s*/\* Electricity tile.*?</script>\s*", "", s, flags=re.S)
     if "/js/ind.js" not in s:
         s = s.replace("</body>", '<script src="/js/ind.js"></script>\n</body>')
@@ -2511,6 +2772,7 @@ def build_sources(P):
 
 def main():
     P = pages()
+    check_vintage(P)
     n = 0
     for p in P:
         if p.get("custom"):

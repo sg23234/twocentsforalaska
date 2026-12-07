@@ -6,8 +6,12 @@ How "new" is decided
   a log in site/data/updates.json of the latest period it has seen for each item
   and the day that period first appeared. When a refresh brings a newer period,
   that moment becomes the item's "updated" time. A tile's updated time is that of
-  the newest item pointing at its page (items carry the page's slug). Daily tiles
-  (oil, weather alerts, AMHS fleet, Anchorage heating demand) update every day.
+  the newest item pointing at its page (items carry the page's slug), unless the tile
+  lists the items that count for it (build_pages.py, tile(track=...)), so a tile only
+  lights up when the figure its Period tag describes changes: the AMHS and Railbelt
+  natural gas tiles show yearly figures, so their pages' daily items (fleet status,
+  heating demand) don't light them up. Daily items (oil, weather alerts, AMHS fleet,
+  Anchorage heating demand) update every day.
 
   On the first run there is no log, so the updated date is taken from the date
   the data file last changed (its "fetched" field), or the hand-kept file's
@@ -736,10 +740,36 @@ def young_worker():
                 value=n(a["total"], 0, "$"), change=f"{n(a['no_care'], 0, '$')} without childcare", means=means)
 
 
+def gas_cost():
+    """Enstar's gas cost adjustment, the Railbelt natural gas tile's headline; resets each July."""
+    rows = (load("manual/natural-gas").get("gca") or {}).get("rows") or []
+    if len(rows) < 2:
+        return None
+    a, b = rows[-1], rows[-2]
+    g, y = pct(a["value"], b["value"]), int(a["start"][:4])
+    means = (f"Enstar's cost of gas for July {y} to June {y + 1} is {n(a['value'], 2, '$')} per Mcf, "
+             f"{word(g)} {n(abs(g), 1)}% from the year before. Enstar passes it through to customers at cost.")
+    return dict(key="gca", slug="natural-gas", title="Railbelt natural gas", date=f"{a['start']}-01", freq="annual",
+                value=n(a["value"], 2, "$"), change=f"{n(g, 1, sign=True, suffix='%')} from {b['period']}", means=means)
+
+
+def amhs_traffic():
+    """AMHS passengers by calendar year, the AMHS tile's headline."""
+    m = load("manual/amhs")
+    ys, ps = m.get("years") or [], m.get("passengers") or []
+    if len(ps) < 2:
+        return None
+    v, p = ps[-1], ps[-2]
+    g = pct(v, p)
+    means = f"Alaska Marine Highway ferries carried {n(v)} passengers in {ys[-1]}, {word(g)} {n(abs(g), 1)}% from {ys[-2]}."
+    return dict(key="amhs_traffic", slug="amhs", title="Alaska Marine Highway System", date=f"{ys[-1]}-01-01", freq="annual",
+                value=f"{v / 1000:,.0f}K", change=f"{n(g, 1, sign=True, suffix='%')} y/y", means=means)
+
+
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
          home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo,
-         airfare, nonresident, young_worker]
+         airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
@@ -750,7 +780,8 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
            "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo",
-           "airfare": "manual/airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker"}
+           "airfare": "manual/airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker",
+           "gca": "manual/natural-gas", "amhs_traffic": "manual/amhs"}
 
 
 def first_seen(key, today):
