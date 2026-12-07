@@ -16,13 +16,14 @@ site/                        ← everything the public sees (Cloudflare Pages se
   sources/index.html         ← where each front-page number comes from; add an entry when a tile goes live
   gdp/index.html …           ← one folder per dashboard → twocentsforalaska.org/gdp/ (12 total)
   js/tc.js                   ← shared page code: loads data, draws simple charts, shows the AI summary
+  js/read.js                 ← shows "The read" from data/summaries.json; the box stays hidden until a page has one
   data/<topic>.json          ← live series, written by the refresh job. Don't edit by hand.
   data/manual/<topic>.json   ← numbers from reports, surveys and budgets. Edit these by hand.
-  data/summaries.json        ← AI-drafted "The read" for each page, written by the refresh job
+  data/summaries.json        ← AI-drafted "The read" for each page, written by a daily scheduled Claude session
   data/status.json           ← what each live source returned on the last run, and any problems
 scripts/
   fetch_data.py              ← pulls live series (FRED, BLS, Alaska DOLWD, EIA) into site/data/
-  write_summaries.py         ← drafts each page's summary with Claude and checks its numbers
+  write_summaries.py         ← gathers each page's material for "The read" and checks every number in a draft
   fetch_freight.py           ← collects carrier tariffs and fuel surcharges, logs every change, builds the freight index
   build_pages.py             ← writes every box's page, the front-page matrix and /sources/ from the PAGES list
 .github/workflows/
@@ -97,15 +98,19 @@ Indicator tiles, section intros and the front page are still written in the HTML
 GitHub repo → **Actions → Refresh data → Run workflow**. In a minute or two you should see a green check and a "Data refresh" commit if anything changed. Cloudflare redeploys automatically.
 
 
-### 4. AI summaries (optional, about 5 minutes)
-The refresh job can redraft each page's "The read" paragraph with Claude whenever that page's numbers change. Until you add a key, it skips this step and the hand-written paragraphs stay up.
-1. In the Claude Console, add a payment method (Billing) and create an API key at **platform.claude.com/settings/keys**. Copy it.
-2. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**. Name: `ANTHROPIC_API_KEY`. Paste the key. Save.
-3. **Actions → Refresh data → Run workflow.** Each page gets a new paragraph in `site/data/summaries.json`, and the page shows it with a line saying it was drafted by Claude.
+### 4. AI summaries ("The read")
+Each page has a "The read" box under its title, filled from `site/data/summaries.json` and hidden until the page has a paragraph.
 
-How it stays honest: the script sends Claude only what the page shows (tiles, captions, tables, notes) plus the live and hand-kept data, with changes already worked out. Every number in the draft must appear in that material, exactly or rounded; if one doesn't, Claude gets one retry, and if it still fails the previous paragraph stays up. A page is only redrafted when its material changed, so a typical run costs a few cents (default model `claude-opus-5-5`; set a repository *variable* named `SUMMARY_MODEL` to use another).
+**How they're written:** a scheduled Claude session runs every morning, after the daily refresh. It needs no API key; it runs on the Claude plan. It does three things:
+1. `python3 scripts/write_summaries.py --todo /tmp/reads` writes the material for each page whose numbers changed since its last paragraph (at most once a day per page), plus `INSTRUCTIONS.md` with the writing rules.
+2. For each page Claude writes a paragraph, then `python3 scripts/write_summaries.py --save <slug> /tmp/reads/<slug>.draft` checks it and saves it.
+3. It commits `site/data/summaries.json` and pushes; Cloudflare redeploys.
 
-To preview what Claude would be sent for a page, without calling it: `python3 scripts/write_summaries.py --dry-run housing`.
+**How it stays honest:** the material is what the page shows, with the live headline numbers filled in exactly as the browser fills them, plus a digest of every live series the page draws on (latest, previous, a year earlier, with changes already worked out) and the page's small hand-kept file. `--save` refuses a paragraph containing any number that isn't in that material, exactly or rounded. Pages still marked "data in development" are skipped.
+
+**Optional, Claude API:** if you add an `ANTHROPIC_API_KEY` repository secret (Claude Console, platform.claude.com, prepaid credit), the refresh workflow drafts the paragraphs itself with the same material and check. Default model `claude-opus-5-5`; set a repository *variable* named `SUMMARY_MODEL` to use another. Without the key that step does nothing.
+
+To see what a page's material looks like: `python3 scripts/write_summaries.py --dry-run gdp`.
 
 ### 5. EIA key (needed for the electricity tile, about 2 minutes)
 The front page's Electricity tile shows Alaska's average electricity price (all sectors) and its change from a year earlier, from EIA's monthly retail sales data. EIA's API needs a free key.
@@ -154,7 +159,7 @@ The Current account page is an estimate built line by line from `site/data/manua
 
 ## Day-to-day
 
-- **Update a hand-kept number:** edit `site/data/manual/<topic>.json` on GitHub (the pencil icon works fine from an iPad), commit. The chart redraws and the summary is redrafted within a couple of minutes. Each file says where its numbers come from and when they next update.
+- **Update a hand-kept number:** edit `site/data/manual/<topic>.json` on GitHub (the pencil icon works fine from an iPad), commit. The chart redraws within a couple of minutes, and the summary is redrafted the next morning. Each file says where its numbers come from and when they next update.
 - **Edit a page:** change the HTML in `site/<topic>/index.html`, commit. Live in about a minute.
 - **Check the data:** `site/data/status.json` lists the latest date for every live series and any problems from the last run. A failed run also shows a red X on the Actions tab, and GitHub emails you.
 - **Preview locally:** `cd site && python3 -m http.server`, then open http://localhost:8000. (Opening files by double-clicking works too, but charts fall back to built-in snapshots.)

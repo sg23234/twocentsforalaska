@@ -138,13 +138,17 @@ tr.sub td.u{padding-left:30px;font-weight:500}
 svg text{font-family:var(--sans)}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 @media (max-width:760px){.top{grid-template-columns:1fr}}
+.read{background:var(--tile);border:1px solid var(--rule);border-left:4px solid var(--ink);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.read[hidden]{display:none}
+.read-body{display:flex;flex-direction:column;gap:8px} .read-body p{margin:0;font-size:17px;line-height:1.6;color:var(--body);max-width:72ch}
+.read-tag{margin:0;font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header class="mast">
-  <nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Benchmarks</a><a href="/sources/">Sources</a></nav>
+  <nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/sources/">Sources</a></nav>
   <a class="name" href="/">Two Cents for Alaska</a>
 </header>
 
@@ -160,6 +164,8 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
     <figcaption class="note" id="trendcap">Average retail price, all sectors, cents per kWh.</figcaption>
   </figure>
 </section>
+
+<div class="read" data-slug="electricity" hidden><span class="kick">The read</span><div class="read-body"></div><p class="read-tag"></p></div>
 
 <section class="sec latest" aria-labelledby="h-latest">
   <div class="sech"><span class="kick">Latest</span><h2 id="h-latest">What changed recently</h2></div>
@@ -527,6 +533,7 @@ window.SNAPSHOT = {"energy":{"series":{"AK-ALL":{"dates":["2001-01-01","2001-02-
   }).catch(() => {});
 })();
 </script>
+<script src="/js/read.js"></script>
 <script>try{var o=JSON.parse(localStorage.getItem("tc_opened")||"{}");o["electricity"]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}catch(e){}</script>
 </body>
 </html>
