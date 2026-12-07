@@ -14,6 +14,9 @@ site/                        ← everything the public sees (Cloudflare Pages se
                                a tile fades once opened until its data changes again
   data/updates.json          ← when each tile's data last changed; kept by scripts/whats_new.py on every build
   sources/index.html         ← where each front-page number comes from; add an entry when a tile goes live
+  calendar/index.html        ← release calendar: when each tile's source publishes, date by date (built by build_pages.py
+                               from data/manual/calendar.json; add new dates when publishers post them, usually late fall)
+  calendar/releases.ics      ← the same dates as a subscribable calendar feed (weekly jobless claims left out)
   gdp/index.html …           ← one folder per dashboard → twocentsforalaska.org/gdp/ (12 total)
   js/tc.js                   ← shared page code: loads data, draws simple charts, shows the AI summary
   data/<topic>.json          ← live series, written by the refresh job. Don't edit by hand.

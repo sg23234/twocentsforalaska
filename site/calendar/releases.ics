@@ -1,0 +1,167 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Two Cents for Alaska//Release calendar//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Alaska data releases (Two Cents for Alaska)
+X-WR-TIMEZONE:America/Anchorage
+BEGIN:VEVENT
+UID:cpi-20261110@twocentsforalaska.org
+DTSTAMP:20261110T000000Z
+DTSTART:20261110T133000Z
+DURATION:PT30M
+SUMMARY:Urban Alaska CPI: Oct 2026
+DESCRIPTION:BLS\, with the national CPI in even months. All items\, y/y\, Food at home\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/cpi.htm
+END:VEVENT
+BEGIN:VEVENT
+UID:jobs-20261120@twocentsforalaska.org
+DTSTAMP:20261120T000000Z
+DTSTART:20261120T150000Z
+DURATION:PT30M
+SUMMARY:Alaska jobs and unemployment: Oct 2026
+DESCRIPTION:BLS state release\; Alaska DOLWD. Payroll jobs\, Unemployment rate\, Labor force participation\, Hourly earnings\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/laus.htm
+END:VEVENT
+BEGIN:VEVENT
+UID:electricity-20261124@twocentsforalaska.org
+DTSTAMP:20261124T000000Z
+DTSTART;VALUE=DATE:20261124
+DTEND;VALUE=DATE:20261125
+TRANSP:TRANSPARENT
+SUMMARY:Electricity prices by state: Sep 2026
+DESCRIPTION:EIA\, Electric Power Monthly. Average price\, all sectors. https://twocentsforalaska.org/calendar/
+URL:https://www.eia.gov/electricity/monthly/
+END:VEVENT
+BEGIN:VEVENT
+UID:hpi-20261124@twocentsforalaska.org
+DTSTAMP:20261124T000000Z
+DTSTART;VALUE=DATE:20261124
+DTEND;VALUE=DATE:20261125
+TRANSP:TRANSPARENT
+SUMMARY:House price index\, quarterly: Q3 2026
+DESCRIPTION:FHFA. Home values\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.fhfa.gov/data/hpi
+END:VEVENT
+BEGIN:VEVENT
+UID:permits-20261125@twocentsforalaska.org
+DTSTAMP:20261125T000000Z
+DTSTART:20261125T130000Z
+DURATION:PT30M
+SUMMARY:Building permits by state: Oct 2026
+DESCRIPTION:Census Bureau\, revised permits. Homes permitted. https://twocentsforalaska.org/calendar/
+URL:https://www.census.gov/construction/bps/schedule.html
+END:VEVENT
+BEGIN:VEVENT
+UID:jobs-20261218@twocentsforalaska.org
+DTSTAMP:20261218T000000Z
+DTSTART:20261218T150000Z
+DURATION:PT30M
+SUMMARY:Alaska jobs and unemployment: Nov 2026
+DESCRIPTION:BLS state release\; Alaska DOLWD. Payroll jobs\, Unemployment rate\, Labor force participation\, Hourly earnings\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/laus.htm
+END:VEVENT
+BEGIN:VEVENT
+UID:gdp-20261223@twocentsforalaska.org
+DTSTAMP:20261223T000000Z
+DTSTART:20261223T133000Z
+DURATION:PT30M
+SUMMARY:GDP by state: Q3 2026
+DESCRIPTION:BEA\, with the third estimate of U.S. GDP. Real GDP\, annual rate. https://twocentsforalaska.org/calendar/
+URL:https://www.bea.gov/news/schedule
+END:VEVENT
+BEGIN:VEVENT
+UID:permits-20261223@twocentsforalaska.org
+DTSTAMP:20261223T000000Z
+DTSTART:20261223T130000Z
+DURATION:PT30M
+SUMMARY:Building permits by state: Nov 2026
+DESCRIPTION:Census Bureau\, revised permits. Homes permitted. https://twocentsforalaska.org/calendar/
+URL:https://www.census.gov/construction/bps/schedule.html
+END:VEVENT
+BEGIN:VEVENT
+UID:electricity-20261223@twocentsforalaska.org
+DTSTAMP:20261223T000000Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20261224
+TRANSP:TRANSPARENT
+SUMMARY:Electricity prices by state: Oct 2026 (expected date)
+DESCRIPTION:EIA\, Electric Power Monthly. Average price\, all sectors. https://twocentsforalaska.org/calendar/
+URL:https://www.eia.gov/electricity/monthly/
+END:VEVENT
+BEGIN:VEVENT
+UID:airfare-20270108@twocentsforalaska.org
+DTSTAMP:20270108T000000Z
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+TRANSP:TRANSPARENT
+SUMMARY:Average airfare by airport: Q3 2026 (expected date)
+DESCRIPTION:BTS. Average fare from ANC. https://twocentsforalaska.org/calendar/
+URL:https://www.bts.gov/air-fares
+END:VEVENT
+BEGIN:VEVENT
+UID:cpi-20270113@twocentsforalaska.org
+DTSTAMP:20270113T000000Z
+DTSTART:20270113T133000Z
+DURATION:PT30M
+SUMMARY:Urban Alaska CPI: Dec 2026
+DESCRIPTION:BLS\, with the national CPI in even months. All items\, y/y\, Food at home\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/cpi.htm
+END:VEVENT
+BEGIN:VEVENT
+UID:jobs-20270122@twocentsforalaska.org
+DTSTAMP:20270122T000000Z
+DTSTART:20270122T150000Z
+DURATION:PT30M
+SUMMARY:Alaska jobs and unemployment: Dec 2026 (expected date)
+DESCRIPTION:BLS state release\; Alaska DOLWD. Payroll jobs\, Unemployment rate\, Labor force participation\, Hourly earnings\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/laus.htm
+END:VEVENT
+BEGIN:VEVENT
+UID:electricity-20270126@twocentsforalaska.org
+DTSTAMP:20270126T000000Z
+DTSTART;VALUE=DATE:20270126
+DTEND;VALUE=DATE:20270127
+TRANSP:TRANSPARENT
+SUMMARY:Electricity prices by state: Nov 2026 (expected date)
+DESCRIPTION:EIA\, Electric Power Monthly. Average price\, all sectors. https://twocentsforalaska.org/calendar/
+URL:https://www.eia.gov/electricity/monthly/
+END:VEVENT
+BEGIN:VEVENT
+UID:permits-20270127@twocentsforalaska.org
+DTSTAMP:20270127T000000Z
+DTSTART:20270127T130000Z
+DURATION:PT30M
+SUMMARY:Building permits by state: Dec 2026
+DESCRIPTION:Census Bureau\, revised permits. Homes permitted. https://twocentsforalaska.org/calendar/
+URL:https://www.census.gov/construction/bps/schedule.html
+END:VEVENT
+BEGIN:VEVENT
+UID:hpi-20270223@twocentsforalaska.org
+DTSTAMP:20270223T000000Z
+DTSTART;VALUE=DATE:20270223
+DTEND;VALUE=DATE:20270224
+TRANSP:TRANSPARENT
+SUMMARY:House price index\, quarterly: Q4 2026
+DESCRIPTION:FHFA. Home values\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.fhfa.gov/data/hpi
+END:VEVENT
+BEGIN:VEVENT
+UID:permits-20270224@twocentsforalaska.org
+DTSTAMP:20270224T000000Z
+DTSTART:20270224T130000Z
+DURATION:PT30M
+SUMMARY:Building permits by state: Jan 2027
+DESCRIPTION:Census Bureau\, revised permits. Homes permitted. https://twocentsforalaska.org/calendar/
+URL:https://www.census.gov/construction/bps/schedule.html
+END:VEVENT
+BEGIN:VEVENT
+UID:cpi-20270310@twocentsforalaska.org
+DTSTAMP:20270310T000000Z
+DTSTART:20270310T133000Z
+DURATION:PT30M
+SUMMARY:Urban Alaska CPI: Feb 2027
+DESCRIPTION:BLS\, with the national CPI in even months. All items\, y/y\, Food at home\, y/y. https://twocentsforalaska.org/calendar/
+URL:https://www.bls.gov/schedule/news_release/cpi.htm
+END:VEVENT
+END:VCALENDAR

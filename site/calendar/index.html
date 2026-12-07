@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Release calendar · Two Cents for Alaska</title>
+<meta name="description" content="When the figures behind Two Cents for Alaska come out: Alaska jobs, prices, housing, energy and GDP releases, date by date, in Alaska time.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/calendar" title="Alaska data releases" href="/calendar/releases.ics">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#EEF2F5;--ink:#14213D;--body:#33405C;--muted:#5A6580;--rule:#C9D2DE;--tile:#FFFFFF;--accent:#B42318;
+--display:"Fraunces",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(64px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+a{color:var(--accent)} a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
+.kick{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mast{display:flex;flex-direction:column;align-items:center;gap:10px;padding-block:28px 18px;border-bottom:4px double var(--ink);text-align:center}
+.mast nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.mast nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent} .mast nav a:hover{border-color:var(--accent)}
+.name{font-family:var(--display);font-size:clamp(30px,5vw,44px);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.head{display:flex;flex-direction:column;gap:12px}
+.head h1{font-size:clamp(34px,5vw,50px);line-height:1.05}
+.head .lead{margin:0;font-size:18px;color:var(--body);max-width:68ch}
+.badge{display:inline-block;width:fit-content;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--ink)}
+.badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.stat{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:2px;min-height:118px}
+.stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;order:2;margin-top:auto}
+.stat b.na{color:var(--rule)}
+.stat span{font-size:13px;font-weight:600;color:var(--ink);order:1}
+.stat em{font-style:normal;font-size:12.5px;color:var(--muted);order:3}
+.sec{display:flex;flex-direction:column;gap:18px}
+.sech{display:flex;flex-direction:column;gap:4px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.sech h2{font-size:28px} .sech p{margin:0;font-size:15px;color:var(--body);max-width:72ch}
+figure.chart{margin:0;display:flex;flex-direction:column;gap:8px}
+figure.chart h3{font-size:19px}
+figure.chart svg{width:100%;height:auto;display:block}
+figure.chart figcaption{font-size:12.5px;color:var(--muted)}
+svg text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:28px}
+.tbl{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;padding:9px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--body)}
+th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
+.receipts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.receipt{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;display:flex;flex-direction:column;gap:4px}
+.receipt .rl{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--rule);font-size:15px;color:var(--body)}
+.receipt .rl span:last-child,.receipt .rt span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.receipt .rt{display:flex;justify-content:space-between;padding-top:12px;font-family:var(--display);font-size:28px;font-weight:700}
+.receipt p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.plan,.textblock{border:1px dashed var(--muted);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.textblock{border-style:solid;border-color:var(--rule)}
+.plan h3,.textblock h3{font-size:18px} .plan ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:var(--body)}
+.textblock p{margin:0;color:var(--body)} .textblock ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--body)}
+.notes ul,.sources ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body);font-size:14.5px}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.hero{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.hero .hn{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.hero .hn b{font-family:var(--display);font-size:clamp(48px,8vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hero .hn .u{font-size:18px;font-weight:600}
+.hero .hn .chg{font-size:18px;font-weight:600;color:var(--accent)}
+.hero .hs{margin:0;font-size:14px;color:var(--muted)}
+.mix{display:flex;width:100%;height:34px;border-radius:3px;overflow:hidden}
+.mix span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.mixkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--body)}
+.mixkey i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.track{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.howto{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;background:var(--tile);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.howto h3{font-size:18px} .howto p{margin:0;color:var(--body)} .howto ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body)}
+footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
+
+.cal-tools{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px}
+.cal-key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:13px;color:var(--muted)}
+.cal-key b{color:var(--ink)}
+.every{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.every div{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:12px 16px;font-size:14px;color:var(--body)}
+.every b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.every a{color:var(--ink)}
+table.cal{font-size:14.5px}
+table.cal td{vertical-align:top;padding:8px 12px}
+table.cal tbody.rel tr:not(:last-child) td{border-bottom-color:#E2E7EE}
+table.cal td.dt{white-space:nowrap;font-weight:600;color:var(--ink)}
+table.cal td.dt .tm{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+table.cal td.rn b{display:block;color:var(--ink)}
+table.cal td.rn .pub{font-size:12.5px;color:var(--muted)}
+table.cal td.ms a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)} table.cal td.ms a:hover{border-color:var(--accent)}
+table.cal td.per{white-space:nowrap;color:var(--muted)}
+table.cal td.val{font-weight:600;color:var(--ink);white-space:nowrap}
+table.cal td.chg{white-space:nowrap;color:var(--body)} table.cal td.chg small{color:var(--muted)}
+table.cal td.prv{white-space:nowrap;color:var(--body)}
+table.cal .pend{font-weight:500;font-size:12.5px;color:var(--muted)}
+table.cal sup{color:var(--accent);font-weight:700}
+table.cal tbody.rel.past td.dt,table.cal tbody.rel.past td.rn b{color:var(--body)}
+table.cal tbody.rel.is-today td{background:#FFFFFF}
+table.cal tbody.today td{padding:10px 12px;border-top:2px solid var(--accent);border-bottom:none;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.later ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--body);font-size:14.5px}
+@media (max-width:699px){
+.tbl:has(table.cal){border-top:none}
+table.cal thead{display:none}
+table.cal,table.cal tbody,table.cal tr,table.cal td{display:block}
+table.cal td{padding:0;border:none!important}
+table.cal td:empty{display:none}
+table.cal tbody.rel{border-bottom:1px solid var(--rule);padding:12px 0 10px}
+table.cal tbody.rel tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"dt dt" "rn rn" "ms val" "per chg" "prv prv";column-gap:12px;padding:5px 0}
+table.cal td.dt{grid-area:dt} table.cal td.rn{grid-area:rn;margin-bottom:4px}
+table.cal td.dt .tm{display:inline;margin-left:8px} table.cal td.rn b{display:inline;margin-right:6px}
+table.cal td.ms{grid-area:ms} table.cal td.val{grid-area:val;text-align:right}
+table.cal td.per{grid-area:per;font-size:12.5px} table.cal td.chg{grid-area:chg;text-align:right;font-size:12.5px}
+table.cal td.prv{grid-area:prv;font-size:12.5px;color:var(--muted)} table.cal td.prv:before{content:"Previous: "}
+table.cal tbody.today td{padding:10px 0}
+}
+</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py from data/manual/calendar.json. Edit those, not this file. -->
+<div class="wrap">
+<header class="mast">
+  <nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+<div class="head">
+  <span class="kick">Calendar</span>
+  <h1>Release calendar</h1>
+  <p class="lead">When the figures behind the site come out, Nov 1, 2026 – Jan 31, 2027. Past rows show what came in; upcoming rows show the last reading. Times are Alaska time.</p>
+  <div class="cal-tools"><a href="#today">Jump to today ↓</a><a href="/calendar/releases.ics">Add these dates to your calendar (.ics)</a></div>
+</div>
+<section class="sec" aria-label="Updated daily and weekly">
+  <div class="every"><div><b>Every day</b><a href="/north-slope-oil/">ANS crude price and North Slope production</a> · <a href="/natural-gas/">Cook Inlet gas storage</a> · <a href="/disruptions/">Weather alerts at freight hubs</a> · <a href="/amhs/">AMHS fleet status</a> · <a href="/job-postings/">Indeed job postings</a></div><div><b>Every Monday</b><a href="/freight/">Freight tariffs and fuel surcharges</a></div></div>
+</section>
+<section class="sec" aria-labelledby="h-cal">
+  <div class="sech"><h2 id="h-cal">Date by date</h2>
+    <p class="cal-key"><span><b>▲ ▼</b> change from the earlier reading named beside it</span><span><b>*</b> expected date, not yet confirmed</span></p></div>
+  <div class="tbl"><table class="cal">
+    <thead><tr><th>Date</th><th>Release</th><th>Measure</th><th>Period</th><th>Value</th><th>Change</th><th>Previous</th></tr></thead>
+    <tbody class="rel" data-date="2026-11-05" data-has="1"><tr><td class="dt" rowspan="2">Thu Nov 5<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Oct 31</td><td class="val" data-v="1">587</td><td class="chg">▲ +25 <small>vs prior wk</small></td><td class="prv">562</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Oct 24</td><td class="val" data-v="1">3,964</td><td class="chg">▲ +132 <small>vs prior wk</small></td><td class="prv">3,832</td></tr></tbody><tbody class="rel" data-date="2026-11-10" data-has="1"><tr><td class="dt" rowspan="2">Tue Nov 10<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Urban Alaska CPI</b><span class="pub">BLS, with the national CPI in even months</span></td><td class="ms"><a href="/cpi/">All items, y/y</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">n/a<sup>†</sup></td><td class="chg"></td><td class="prv">+3.3%</td></tr><tr><td class="ms"><a href="/grocery-basket/">Food at home, y/y</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">n/a<sup>†</sup></td><td class="chg"></td><td class="prv">−0.9%</td></tr></tbody><tbody class="rel" data-date="2026-11-12" data-has="1"><tr><td class="dt" rowspan="2">Thu Nov 12<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Nov 7</td><td class="val" data-v="1">642</td><td class="chg">▲ +55 <small>vs prior wk</small></td><td class="prv">587</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Oct 31</td><td class="val" data-v="1">4,242</td><td class="chg">▲ +278 <small>vs prior wk</small></td><td class="prv">3,964</td></tr></tbody><tbody class="rel" data-date="2026-11-19" data-has="1"><tr><td class="dt" rowspan="2">Thu Nov 19<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Nov 14</td><td class="val" data-v="1">596</td><td class="chg">▼ −46 <small>vs prior wk</small></td><td class="prv">642</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Nov 7</td><td class="val" data-v="1">4,624</td><td class="chg">▲ +382 <small>vs prior wk</small></td><td class="prv">4,242</td></tr></tbody><tbody class="rel" data-date="2026-11-20" data-has="1"><tr><td class="dt" rowspan="4">Fri Nov 20<span class="tm">6:00 a.m.</span></td><td class="rn" rowspan="4"><b>Alaska jobs and unemployment</b><span class="pub">BLS state release; Alaska DOLWD</span></td><td class="ms"><a href="/payroll-jobs/">Payroll jobs</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">333.7k</td><td class="chg">▲ +0.8k <small>y/y</small></td><td class="prv">346.7k</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Unemployment rate</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">4.3%</td><td class="chg">no change <small>vs Sep</small></td><td class="prv">4.3%</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Labor force participation</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">65.2%</td><td class="chg">▼ −0.1 pt <small>vs Sep</small></td><td class="prv">65.3%</td></tr><tr><td class="ms"><a href="/wage-growth/">Hourly earnings, y/y</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">+0.7%</td><td class="chg">▼ −0.2 pt <small>vs Sep</small></td><td class="prv">+0.9%</td></tr></tbody><tbody class="rel" data-date="2026-11-24" data-has="1"><tr><td class="dt" rowspan="1">Tue Nov 24</td><td class="rn" rowspan="1"><b>Electricity prices by state</b><span class="pub">EIA, Electric Power Monthly</span></td><td class="ms"><a href="/electricity/">Average price, all sectors</a></td><td class="per">Sep 2026</td><td class="val" data-v="1">23.7¢</td><td class="chg">▲ +0.3¢ <small>y/y</small></td><td class="prv">25.3¢</td></tr></tbody><tbody class="rel" data-date="2026-11-24" data-has="1"><tr><td class="dt" rowspan="1">Tue Nov 24</td><td class="rn" rowspan="1"><b>House price index, quarterly</b><span class="pub">FHFA</span></td><td class="ms"><a href="/home-prices/">Home values, y/y</a></td><td class="per">Q3 2026</td><td class="val" data-v="1">+6.9%</td><td class="chg">▲ +3.3 pt <small>vs Q2</small></td><td class="prv">+3.6%</td></tr></tbody><tbody class="rel" data-date="2026-11-25" data-has="1"><tr><td class="dt" rowspan="2">Wed Nov 25<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Nov 21</td><td class="val" data-v="1">628</td><td class="chg">▲ +32 <small>vs prior wk</small></td><td class="prv">596</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Nov 14</td><td class="val" data-v="1">4,927</td><td class="chg">▲ +303 <small>vs prior wk</small></td><td class="prv">4,624</td></tr></tbody><tbody class="rel" data-date="2026-11-25" data-has="1"><tr><td class="dt" rowspan="1">Wed Nov 25<span class="tm">4:00 a.m.</span></td><td class="rn" rowspan="1"><b>Building permits by state</b><span class="pub">Census Bureau, revised permits</span></td><td class="ms"><a href="/new-housing/">Homes permitted</a></td><td class="per">Oct 2026</td><td class="val" data-v="1">49</td><td class="chg">▼ −18 <small>y/y</small></td><td class="prv">59</td></tr></tbody><tbody class="rel" data-date="2026-12-03" data-has="1"><tr><td class="dt" rowspan="2">Thu Dec 3<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Nov 28</td><td class="val" data-v="1">571</td><td class="chg">▼ −57 <small>vs prior wk</small></td><td class="prv">628</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Nov 21</td><td class="val" data-v="1">5,079</td><td class="chg">▲ +152 <small>vs prior wk</small></td><td class="prv">4,927</td></tr></tbody><tbody class="rel" data-date="2026-12-10" data-has="0"><tr><td class="dt" rowspan="2">Thu Dec 10<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Dec 5</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Nov 28</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2026-12-17" data-has="0"><tr><td class="dt" rowspan="2">Thu Dec 17<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Dec 12</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Dec 5</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2026-12-18" data-has="0"><tr><td class="dt" rowspan="4">Fri Dec 18<span class="tm">6:00 a.m.</span></td><td class="rn" rowspan="4"><b>Alaska jobs and unemployment</b><span class="pub">BLS state release; Alaska DOLWD</span></td><td class="ms"><a href="/payroll-jobs/">Payroll jobs</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">333.7k</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Unemployment rate</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">4.3%</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Labor force participation</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">65.2%</td></tr><tr><td class="ms"><a href="/wage-growth/">Hourly earnings, y/y</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">+0.7%</td></tr></tbody><tbody class="rel" data-date="2026-12-23" data-has="0"><tr><td class="dt" rowspan="1">Wed Dec 23<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="1"><b>GDP by state</b><span class="pub">BEA, with the third estimate of U.S. GDP</span></td><td class="ms"><a href="/gdp/">Real GDP, annual rate</a></td><td class="per">Q3 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">−1.3%</td></tr></tbody><tbody class="rel" data-date="2026-12-23" data-has="0"><tr><td class="dt" rowspan="1">Wed Dec 23<span class="tm">4:00 a.m.</span></td><td class="rn" rowspan="1"><b>Building permits by state</b><span class="pub">Census Bureau, revised permits</span></td><td class="ms"><a href="/new-housing/">Homes permitted</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">49</td></tr></tbody><tbody class="rel" data-date="2026-12-23" data-has="0"><tr><td class="dt" rowspan="1">Wed Dec 23<sup title="Expected date, not yet confirmed by the publisher">*</sup></td><td class="rn" rowspan="1"><b>Electricity prices by state</b><span class="pub">EIA, Electric Power Monthly</span></td><td class="ms"><a href="/electricity/">Average price, all sectors</a></td><td class="per">Oct 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">23.7¢</td></tr></tbody><tbody class="rel" data-date="2026-12-24" data-has="0"><tr><td class="dt" rowspan="2">Thu Dec 24<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Dec 19</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Dec 12</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2026-12-31" data-has="0"><tr><td class="dt" rowspan="2">Thu Dec 31<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Dec 26</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Dec 19</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2027-01-07" data-has="0"><tr><td class="dt" rowspan="2">Thu Jan 7<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Jan 2</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Dec 26</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2027-01-08" data-has="0"><tr><td class="dt" rowspan="1">Fri Jan 8<sup title="Expected date, not yet confirmed by the publisher">*</sup></td><td class="rn" rowspan="1"><b>Average airfare by airport</b><span class="pub">BTS</span></td><td class="ms"><a href="/airfare/">Average fare from ANC</a></td><td class="per">Q3 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">$529</td></tr></tbody><tbody class="rel" data-date="2027-01-13" data-has="0"><tr><td class="dt" rowspan="2">Wed Jan 13<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Urban Alaska CPI</b><span class="pub">BLS, with the national CPI in even months</span></td><td class="ms"><a href="/cpi/">All items, y/y</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">n/a<sup>†</sup></td></tr><tr><td class="ms"><a href="/grocery-basket/">Food at home, y/y</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">n/a<sup>†</sup></td></tr></tbody><tbody class="rel" data-date="2027-01-14" data-has="0"><tr><td class="dt" rowspan="2">Thu Jan 14<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Jan 9</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Jan 2</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2027-01-21" data-has="0"><tr><td class="dt" rowspan="2">Thu Jan 21<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Jan 16</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Jan 9</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody><tbody class="rel" data-date="2027-01-22" data-has="0"><tr><td class="dt" rowspan="4">Fri Jan 22<sup title="Expected date, not yet confirmed by the publisher">*</sup><span class="tm">6:00 a.m.</span></td><td class="rn" rowspan="4"><b>Alaska jobs and unemployment</b><span class="pub">BLS state release; Alaska DOLWD</span></td><td class="ms"><a href="/payroll-jobs/">Payroll jobs</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">333.7k</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Unemployment rate</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">4.3%</td></tr><tr><td class="ms"><a href="/labor-force-participation/">Labor force participation</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">65.2%</td></tr><tr><td class="ms"><a href="/wage-growth/">Hourly earnings, y/y</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">+0.7%</td></tr></tbody><tbody class="rel" data-date="2027-01-26" data-has="0"><tr><td class="dt" rowspan="1">Tue Jan 26<sup title="Expected date, not yet confirmed by the publisher">*</sup></td><td class="rn" rowspan="1"><b>Electricity prices by state</b><span class="pub">EIA, Electric Power Monthly</span></td><td class="ms"><a href="/electricity/">Average price, all sectors</a></td><td class="per">Nov 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">23.7¢</td></tr></tbody><tbody class="rel" data-date="2027-01-27" data-has="0"><tr><td class="dt" rowspan="1">Wed Jan 27<span class="tm">4:00 a.m.</span></td><td class="rn" rowspan="1"><b>Building permits by state</b><span class="pub">Census Bureau, revised permits</span></td><td class="ms"><a href="/new-housing/">Homes permitted</a></td><td class="per">Dec 2026</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">49</td></tr></tbody><tbody class="rel" data-date="2027-01-28" data-has="0"><tr><td class="dt" rowspan="2">Thu Jan 28<span class="tm">4:30 a.m.</span></td><td class="rn" rowspan="2"><b>Alaska jobless claims</b><span class="pub">U.S. Dept. of Labor</span></td><td class="ms"><a href="/jobless-claims/">Initial claims</a></td><td class="per">Week ending Jan 23</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">571</td></tr><tr><td class="ms"><a href="/jobless-claims/">Continuing claims</a></td><td class="per">Week ending Jan 16</td><td class="val" data-v="0"></td><td class="chg"></td><td class="prv">5,079</td></tr></tbody>
+  </table></div>
+</section>
+<section class="sec later"><div class="sech"><h2>Coming, no date set</h2></div><ul><li><a href="/new-housing/" style="color:var(--ink)"><b>State population estimates, July 1, 2026</b></a> · Census Bureau · <i>December 2026; day not yet posted</i>. Updates the population behind homes permitted per 1,000 residents.</li><li><a href="/nonresident-workers/" style="color:var(--ink)"><b>Nonresidents Working in Alaska, 2025</b></a> · Alaska DOLWD · <i>January or February 2027</i>. The annual report behind the nonresident worker share.</li></ul></section>
+<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul><li><sup>*</sup> The date follows the publisher's usual schedule and is not yet confirmed. It changes here once the publisher posts it.</li><li>Forecasters don't publish consensus estimates for state releases like these, so instead of a forecast each row shows the change from an earlier reading: the same period a year before for figures that aren't seasonally adjusted (payroll jobs, permits, electricity prices), and the previous reading for the rest.</li><li>Values are what the site's data files hold. A figure can be out for a few days before the site's next data refresh brings it in; until then its row says so.</li><li>Urban Alaska CPI comes out every other month, with the national CPI for February, April, June, August, October and December.</li><li><sup>†</sup> The reading is out but its 12-month change can't be worked out: BLS collected no prices for October 2025 during the federal shutdown.</li><li>Weekly jobless claims are in the table but not in the calendar file, to keep it uncluttered. Daily and weekly feeds aren't listed by date; they're in the boxes above the table.</li></ul></section>
+<section class="sec sources"><div class="sech"><h2>Release schedules</h2></div><ul><li><a href="https://www.bls.gov/schedule/news_release/laus.htm" target="_blank" rel="noopener">Alaska jobs and unemployment</a> (BLS state release; Alaska DOLWD)</li><li><a href="https://www.bls.gov/schedule/news_release/cpi.htm" target="_blank" rel="noopener">Urban Alaska CPI</a> (BLS, with the national CPI in even months)</li><li><a href="https://www.census.gov/construction/bps/schedule.html" target="_blank" rel="noopener">Building permits by state</a> (Census Bureau, revised permits)</li><li><a href="https://www.eia.gov/electricity/monthly/" target="_blank" rel="noopener">Electricity prices by state</a> (EIA, Electric Power Monthly)</li><li><a href="https://www.fhfa.gov/data/hpi" target="_blank" rel="noopener">House price index, quarterly</a> (FHFA)</li><li><a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">GDP by state</a> (BEA, with the third estimate of U.S. GDP)</li><li><a href="https://www.bts.gov/air-fares" target="_blank" rel="noopener">Average airfare by airport</a> (BTS)</li><li><a href="https://oui.doleta.gov/unemploy/claims.asp" target="_blank" rel="noopener">Alaska jobless claims</a> (U.S. Dept. of Labor)</li><li><a href="https://www.census.gov/programs-surveys/popest/about/schedule.html" target="_blank" rel="noopener">State population estimates, July 1, 2026</a> (Census Bureau)</li><li><a href="https://live.laborstats.alaska.gov/" target="_blank" rel="noopener">Nonresidents Working in Alaska, 2025</a> (Alaska DOLWD)</li></ul></section>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+</div>
+<script>
+(function(){
+  var today;
+  try { today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Anchorage"}).format(new Date()); }
+  catch (e) { today = new Date().toISOString().slice(0, 10); }
+  var label = "Today";
+  try { label += " · " + new Date().toLocaleDateString("en-US", {timeZone: "America/Anchorage", month: "long", day: "numeric", year: "numeric"}); } catch (e) {}
+  var groups = document.querySelectorAll("tbody.rel"), mark = document.createElement("tbody"), placed = false;
+  mark.className = "today"; mark.id = "today";
+  mark.innerHTML = '<tr><td colspan="7">' + label + '</td></tr>';
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i], d = g.getAttribute("data-date");
+    if (d < today) {
+      g.classList.add("past");
+      var cells = g.querySelectorAll('td.val[data-v="0"]');
+      for (var k = 0; k < cells.length; k++) cells[k].innerHTML = '<span class="pend">Out; not on the site yet</span>';
+    } else {
+      if (d === today) g.classList.add("is-today");
+      if (!placed) { g.parentNode.insertBefore(mark, g); placed = true; }
+    }
+  }
+  if (!placed && groups.length) groups[groups.length - 1].parentNode.appendChild(mark);
+})();
+</script>
+</body>
+</html>

@@ -17,8 +17,9 @@ import html
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date as Date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import whats_new  # noqa: E402
@@ -2462,7 +2463,7 @@ BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet t
 MACRO_SLUGS = ("gdp", "current-account")
 
 NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a>'
-       '<a href="/sources/">Sources</a></nav>')
+       '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
 FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only: keep as is, build_front() finds the block by it
 FRONT_END = "<!-- /FRONT PAGE -->"
@@ -2766,6 +2767,342 @@ def build_sources(P):
     p.write_text(s)
 
 
+# ---------------------------------------------------------------- release calendar
+# /calendar/: when the figures behind each tile come out, modeled on Econvitals' release
+# calendar. Dates are hand-kept in data/manual/calendar.json; each line's value, change
+# and previous reading come from the data files at build time. Which rows are past and
+# where "Today" sits is decided in the browser (Alaska time), since a build can be a
+# day or more old. Every dated release (not the weekly claims) also goes to releases.ics.
+
+AK_TZ = ZoneInfo("America/Anchorage")
+ET_TZ = ZoneInfo("America/New_York")
+WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+CAL_CSS = """
+.cal-tools{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px}
+.cal-key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:13px;color:var(--muted)}
+.cal-key b{color:var(--ink)}
+.every{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.every div{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:12px 16px;font-size:14px;color:var(--body)}
+.every b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.every a{color:var(--ink)}
+table.cal{font-size:14.5px}
+table.cal td{vertical-align:top;padding:8px 12px}
+table.cal tbody.rel tr:not(:last-child) td{border-bottom-color:#E2E7EE}
+table.cal td.dt{white-space:nowrap;font-weight:600;color:var(--ink)}
+table.cal td.dt .tm{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+table.cal td.rn b{display:block;color:var(--ink)}
+table.cal td.rn .pub{font-size:12.5px;color:var(--muted)}
+table.cal td.ms a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)} table.cal td.ms a:hover{border-color:var(--accent)}
+table.cal td.per{white-space:nowrap;color:var(--muted)}
+table.cal td.val{font-weight:600;color:var(--ink);white-space:nowrap}
+table.cal td.chg{white-space:nowrap;color:var(--body)} table.cal td.chg small{color:var(--muted)}
+table.cal td.prv{white-space:nowrap;color:var(--body)}
+table.cal .pend{font-weight:500;font-size:12.5px;color:var(--muted)}
+table.cal sup{color:var(--accent);font-weight:700}
+table.cal tbody.rel.past td.dt,table.cal tbody.rel.past td.rn b{color:var(--body)}
+table.cal tbody.rel.is-today td{background:#FFFFFF}
+table.cal tbody.today td{padding:10px 12px;border-top:2px solid var(--accent);border-bottom:none;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.later ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--body);font-size:14.5px}
+@media (max-width:699px){
+.tbl:has(table.cal){border-top:none}
+table.cal thead{display:none}
+table.cal,table.cal tbody,table.cal tr,table.cal td{display:block}
+table.cal td{padding:0;border:none!important}
+table.cal td:empty{display:none}
+table.cal tbody.rel{border-bottom:1px solid var(--rule);padding:12px 0 10px}
+table.cal tbody.rel tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"dt dt" "rn rn" "ms val" "per chg" "prv prv";column-gap:12px;padding:5px 0}
+table.cal td.dt{grid-area:dt} table.cal td.rn{grid-area:rn;margin-bottom:4px}
+table.cal td.dt .tm{display:inline;margin-left:8px} table.cal td.rn b{display:inline;margin-right:6px}
+table.cal td.ms{grid-area:ms} table.cal td.val{grid-area:val;text-align:right}
+table.cal td.per{grid-area:per;font-size:12.5px} table.cal td.chg{grid-area:chg;text-align:right;font-size:12.5px}
+table.cal td.prv{grid-area:prv;font-size:12.5px;color:var(--muted)} table.cal td.prv:before{content:"Previous: "}
+table.cal tbody.today td{padding:10px 0}
+}
+"""
+
+
+def cal_series(line):
+    f = line["file"]
+    if f == "manual/airfare":
+        lq = manual("airfare").get("latest_quarter") or {}
+        v = (lq.get("fares") or {}).get(line["series"])
+        return ([lq["date"]], [v]) if v is not None and lq.get("date") else ([], [])
+    s = (load(f).get("series") or {}).get(line["series"]) or {}
+    return s.get("dates", []), s.get("values", [])
+
+
+def cal_figure(line, idx, values, d):
+    """The line's figure for data date d, or None when the file can't give it."""
+    i = idx.get(d)
+    if i is None or values[i] is None:
+        return None
+    v, calc = values[i], line.get("calc")
+    if calc == "yoy_pct":
+        j = idx.get(year_ago(d))
+        return (v / values[j] - 1) * 100 if j is not None and values[j] else None
+    if calc == "qgrowth":
+        return ((v / values[i - 1]) ** 4 - 1) * 100 if i > 0 and values[i - 1] else None
+    return v * line.get("scale", 1)
+
+
+def cal_period(d, freq):
+    if not d:
+        return ""
+    if freq == "week":
+        dt = Date.fromisoformat(d)
+        return f"Week ending {MON[dt.month - 1]} {dt.day}"
+    if freq == "quarter":
+        return f"Q{(int(d[5:7]) - 1) // 3 + 1} {d[:4]}"
+    return month(d)
+
+
+def cal_short(d, freq):
+    """'Aug', 'Q2', 'prior wk': what a change is measured against."""
+    if freq == "week":
+        return "prior wk"
+    if freq == "quarter":
+        return f"Q{(int(d[5:7]) - 1) // 3 + 1}"
+    return MON[int(d[5:7]) - 1]
+
+
+def cal_line(line, freq, period):
+    """Value, change and previous reading for one line of one release."""
+    dates, values = cal_series(line)
+    idx = {d: i for i, d in enumerate(dates)}
+    fmt = lambda v: fnum(v, line.get("dec", 0), line.get("prefix", ""), line.get("suffix", ""), line.get("sign", False))
+    earlier = [d for d in dates if d < period]
+    prev_d = earlier[-1] if earlier else None
+    out = {"period": cal_period(period, freq), "value": "", "has": False, "na": False, "change": "", "prev": "", "prev_na": False}
+    if prev_d:
+        pv = cal_figure(line, idx, values, prev_d)
+        if pv is not None:
+            out["prev"] = fmt(pv)
+        elif values[idx[prev_d]] is not None:  # a reading whose 12-month change can't be worked out
+            out.update(prev="n/a", prev_na=True)
+    if period in idx:
+        cur = cal_figure(line, idx, values, period)
+        if cur is None:  # the reading exists but its change from a year earlier doesn't
+            out.update(value="n/a", has=True, na=True)
+            return out
+        out.update(value=fmt(cur), has=True)
+        if line.get("compare") == "yoy":
+            base, lab = cal_figure(line, idx, values, year_ago(period)), "y/y"
+        else:
+            base, lab = (cal_figure(line, idx, values, prev_d), "vs " + cal_short(prev_d, freq)) if prev_d else (None, "")
+        if base is not None:
+            ch = round(cur - base, line.get("dec", 0))
+            arrow = "▲ " if ch > 0 else "▼ " if ch < 0 else ""
+            dec = line.get("dec", 0)
+            num = fnum(ch, dec, line.get("prefix", ""), line.get("unit", ""), sign=True) if ch else "no change"
+            out["change"] = f'{arrow}{E(num)} <small>{E(lab)}</small>'
+    return out
+
+
+def cal_instances(C):
+    """Every dated release in calendar.json, weekly claims included, oldest first."""
+    rows = []
+    for r in C.get("releases", []):
+        for x in r["dates"]:
+            rows.append({"date": x["date"], "expected": x.get("expected", False), "rel": r,
+                         "periods": [x["period"]] * len(r["lines"]), "freq": r["freq"]})
+    cl = C.get("claims")
+    if cl:
+        d, end = Date.fromisoformat(cl["from"]), Date.fromisoformat(cl["to"])
+        d += timedelta(days=(3 - d.weekday()) % 7)  # first Thursday
+        moves = cl.get("moves", {})
+        rel = dict(cl, id="claims", freq="week")
+        while d <= end:
+            out = Date.fromisoformat(moves.get(d.isoformat(), d.isoformat()))
+            sat = out - timedelta(days=4)
+            sat -= timedelta(days=(sat.weekday() - 5) % 7)  # the Saturday ending the reported week
+            periods = [(sat - timedelta(weeks=ln.get("lag_weeks", 0))).isoformat() for ln in cl["lines"]]
+            rows.append({"date": out.isoformat(), "expected": False, "rel": rel, "periods": periods, "freq": "week"})
+            d += timedelta(days=7)
+    order = {"jobs": 0, "cpi": 1, "gdp": 2, "claims": 3}
+    rows.sort(key=lambda x: (x["date"], order.get(x["rel"]["id"], 9), x["rel"]["name"]))
+    return rows
+
+
+def ak_time(day, et):
+    """'6:00 a.m.' Alaska time for a release at hh:mm Eastern on that day."""
+    h, m = (int(p) for p in et.split(":"))
+    t = datetime(*(int(p) for p in day.split("-")), h, m, tzinfo=ET_TZ).astimezone(AK_TZ)
+    return f"{t.hour % 12 or 12}:{t.minute:02d} {'a.m.' if t.hour < 12 else 'p.m.'}"
+
+
+def cal_rows(inst, build_day):
+    r, n = inst["rel"], len(inst["rel"]["lines"])
+    dt = Date.fromisoformat(inst["date"])
+    star = '<sup title="Expected date, not yet confirmed by the publisher">*</sup>' if inst["expected"] else ""
+    tm = f'<span class="tm">{ak_time(inst["date"], r["time_et"])}</span>' if r.get("time_et") else ""
+    lines = [cal_line(ln, inst["freq"], p) for ln, p in zip(r["lines"], inst["periods"])]
+    has_all = all(x["has"] for x in lines)
+    trs = []
+    for k, (ln, x) in enumerate(zip(r["lines"], lines)):
+        head = ""
+        if k == 0:
+            head = (f'<td class="dt" rowspan="{n}">{WEEKDAY[dt.weekday()]} {MON[dt.month - 1]} {dt.day}{star}{tm}</td>'
+                    f'<td class="rn" rowspan="{n}"><b>{E(r["name"])}</b><span class="pub">{E(r["publisher"])}</span></td>')
+        val = x["value"] + ('<sup>†</sup>' if x["na"] else "")
+        trs.append(f'<tr>{head}<td class="ms"><a href="/{ln["slug"]}/">{E(ln["label"])}</a></td>'
+                   f'<td class="per">{E(x["period"])}</td><td class="val" data-v="{int(x["has"])}">{val}</td>'
+                   f'<td class="chg">{x["change"]}</td><td class="prv">{E(x["prev"])}{"<sup>†</sup>" if x["prev_na"] else ""}</td></tr>')
+    return (f'<tbody class="rel" data-date="{inst["date"]}" data-has="{int(has_all)}">' + "".join(trs) + "</tbody>",
+            any(x["na"] or x["prev_na"] for x in lines))
+
+
+def cal_ics(C, insts):
+    """Every dated release (weekly claims left out) as an iCalendar feed."""
+    def esc(s):
+        return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Two Cents for Alaska//Release calendar//EN",
+           "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Alaska data releases (Two Cents for Alaska)",
+           "X-WR-TIMEZONE:America/Anchorage"]
+    for x in insts:
+        r = x["rel"]
+        if r["id"] == "claims":
+            continue
+        d = x["date"].replace("-", "")
+        per = cal_period(x["periods"][0], x["freq"])
+        what = ", ".join(ln["label"] for ln in r["lines"])
+        ev = ["BEGIN:VEVENT", f"UID:{r['id']}-{d}@twocentsforalaska.org", f"DTSTAMP:{d}T000000Z"]
+        if r.get("time_et"):
+            h, m = (int(p) for p in r["time_et"].split(":"))
+            t = datetime(*(int(p) for p in x["date"].split("-")), h, m, tzinfo=ET_TZ).astimezone(timezone.utc)
+            ev += [f"DTSTART:{t:%Y%m%dT%H%M%SZ}", "DURATION:PT30M"]
+        else:
+            nxt = (Date.fromisoformat(x["date"]) + timedelta(days=1)).isoformat().replace("-", "")
+            ev += [f"DTSTART;VALUE=DATE:{d}", f"DTEND;VALUE=DATE:{nxt}", "TRANSP:TRANSPARENT"]
+        ev += [f"SUMMARY:{esc(r['name'] + ': ' + per + (' (expected date)' if x['expected'] else ''))}",
+               f"DESCRIPTION:{esc(r['publisher'] + '. ' + what + '. https://twocentsforalaska.org/calendar/')}",
+               f"URL:{r['url']}", "END:VEVENT"]
+        out += ev
+    out.append("END:VCALENDAR")
+    return "\r\n".join(out) + "\r\n"
+
+
+def build_calendar():
+    C = manual("calendar")
+    if not C:
+        return
+    now = datetime.now(AK_TZ).date()
+    start = (now.replace(day=1) - timedelta(days=1)).replace(day=1)          # first day of last month
+    nm = (now.replace(day=28) + timedelta(days=4)).replace(day=1)           # first day of next month
+    end = (nm.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)  # last day of next month
+    insts = cal_instances(C)
+    shown = [x for x in insts if start.isoformat() <= x["date"] <= end.isoformat()]
+    bodies, any_na = [], False
+    for x in shown:
+        b, na = cal_rows(x, now)
+        bodies.append(b)
+        any_na = any_na or na
+    span = (f"{MON[start.month - 1]} {start.day}" + (f", {start.year}" if start.year != end.year else "")
+            + f" – {MON[end.month - 1]} {end.day}, {end.year}")
+    every = "".join(f'<div><b>{E(g["when"])}</b>' + " · ".join(f'<a href="/{i["slug"]}/">{E(i["label"])}</a>' for i in g["items"]) + "</div>"
+                    for g in C.get("recurring", []))
+    later = "".join(f'<li><a href="/{u["slug"]}/" style="color:var(--ink)"><b>{E(u["name"])}</b></a> · {E(u["publisher"])} · '
+                    f'<i>{E(u["when"])}</i>. {E(u["note"])}</li>' for u in C.get("undated", []))
+    srcs, seen = [], set()
+    for r in C.get("releases", []) + [dict(C["claims"], name="Alaska jobless claims")] + C.get("undated", []):
+        if r["url"] not in seen:
+            seen.add(r["url"])
+            srcs.append(f'<li><a href="{E(r["url"])}" target="_blank" rel="noopener">{E(r["name"])}</a> ({E(r["publisher"])})</li>')
+    notes = [
+        "<sup>*</sup> The date follows the publisher's usual schedule and is not yet confirmed. It changes here once the publisher posts it.",
+        "Forecasters don't publish consensus estimates for state releases like these, so instead of a forecast each row shows the change from an earlier reading: the same period a year before for figures that aren't seasonally adjusted (payroll jobs, permits, electricity prices), and the previous reading for the rest.",
+        "Values are what the site's data files hold. A figure can be out for a few days before the site's next data refresh brings it in; until then its row says so.",
+        "Urban Alaska CPI comes out every other month, with the national CPI for February, April, June, August, October and December.",
+    ]
+    if any_na:
+        notes.append("<sup>†</sup> The reading is out but its 12-month change can't be worked out: BLS collected no prices for October 2025 during the federal shutdown.")
+    notes.append("Weekly jobless claims are in the table but not in the calendar file, to keep it uncluttered. Daily and weekly feeds aren't listed by date; they're in the boxes above the table.")
+    html_ = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Release calendar · Two Cents for Alaska</title>
+<meta name="description" content="When the figures behind Two Cents for Alaska come out: Alaska jobs, prices, housing, energy and GDP releases, date by date, in Alaska time.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/calendar" title="Alaska data releases" href="/calendar/releases.ics">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>{CSS}{CAL_CSS}</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py from data/manual/calendar.json. Edit those, not this file. -->
+<div class="wrap">
+<header class="mast">
+  {NAV}
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+<div class="head">
+  <span class="kick">Calendar</span>
+  <h1>Release calendar</h1>
+  <p class="lead">When the figures behind the site come out, {span}. Past rows show what came in; upcoming rows show the last reading. Times are Alaska time.</p>
+  <div class="cal-tools"><a href="#today">Jump to today ↓</a><a href="/calendar/releases.ics">Add these dates to your calendar (.ics)</a></div>
+</div>
+<section class="sec" aria-label="Updated daily and weekly">
+  <div class="every">{every}</div>
+</section>
+<section class="sec" aria-labelledby="h-cal">
+  <div class="sech"><h2 id="h-cal">Date by date</h2>
+    <p class="cal-key"><span><b>▲ ▼</b> change from the earlier reading named beside it</span><span><b>*</b> expected date, not yet confirmed</span></p></div>
+  <div class="tbl"><table class="cal">
+    <thead><tr><th>Date</th><th>Release</th><th>Measure</th><th>Period</th><th>Value</th><th>Change</th><th>Previous</th></tr></thead>
+    {"".join(bodies)}
+  </table></div>
+</section>
+{f'<section class="sec later"><div class="sech"><h2>Coming, no date set</h2></div><ul>{later}</ul></section>' if later else ''}
+<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{"".join(f"<li>{n}</li>" for n in notes)}</ul></section>
+<section class="sec sources"><div class="sech"><h2>Release schedules</h2></div><ul>{"".join(srcs)}</ul></section>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+</div>
+<script>
+(function(){{
+  var today;
+  try {{ today = new Intl.DateTimeFormat("en-CA", {{timeZone: "America/Anchorage"}}).format(new Date()); }}
+  catch (e) {{ today = new Date().toISOString().slice(0, 10); }}
+  var label = "Today";
+  try {{ label += " · " + new Date().toLocaleDateString("en-US", {{timeZone: "America/Anchorage", month: "long", day: "numeric", year: "numeric"}}); }} catch (e) {{}}
+  var groups = document.querySelectorAll("tbody.rel"), mark = document.createElement("tbody"), placed = false;
+  mark.className = "today"; mark.id = "today";
+  mark.innerHTML = '<tr><td colspan="7">' + label + '</td></tr>';
+  for (var i = 0; i < groups.length; i++) {{
+    var g = groups[i], d = g.getAttribute("data-date");
+    if (d < today) {{
+      g.classList.add("past");
+      var cells = g.querySelectorAll('td.val[data-v="0"]');
+      for (var k = 0; k < cells.length; k++) cells[k].innerHTML = '<span class="pend">Out; not on the site yet</span>';
+    }} else {{
+      if (d === today) g.classList.add("is-today");
+      if (!placed) {{ g.parentNode.insertBefore(mark, g); placed = true; }}
+    }}
+  }}
+  if (!placed && groups.length) groups[groups.length - 1].parentNode.appendChild(mark);
+}})();
+</script>
+</body>
+</html>
+"""
+    out = SITE / "calendar" / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html_)
+    (SITE / "calendar" / "releases.ics").write_text(cal_ics(C, insts), newline="")
+
+
+def sync_nav():
+    """Hand-written pages (Electricity, Railbelt natural gas, Sources) carry their own copy of
+    the masthead nav; keep it the same as the built pages'."""
+    for p in [SITE / "sources" / "index.html"] + [SITE / s / "index.html" for s in ("electricity", "natural-gas")]:
+        if p.exists():
+            s = p.read_text()
+            t = re.sub(r'<nav aria-label="Sections">.*?</nav>', NAV, s, count=1, flags=re.S)
+            if t != s:
+                p.write_text(t)
+
+
 def main():
     P = pages()
     check_vintage(P)
@@ -2779,7 +3116,9 @@ def main():
         n += 1
     build_front(P)
     build_sources(P)
-    print(f"built {n} pages and the front page")
+    build_calendar()
+    sync_nav()
+    print(f"built {n} pages, the front page and the release calendar")
 
 
 if __name__ == "__main__":
