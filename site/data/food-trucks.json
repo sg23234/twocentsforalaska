@@ -1,0 +1,107 @@
+{
+ "dashboard": "food-trucks",
+ "source": "U.S. Census Bureau, County Business Patterns and Nonemployer Statistics (data API)",
+ "fetched": "2026-12-07",
+ "series": {
+  "cbp-AK:ESTAB": {
+   "label": "Mobile food services establishments with employees, Alaska (County Business Patterns)",
+   "units": "establishments",
+   "freq": "annual",
+   "kind": "level",
+   "dates": [
+    "2012-01-01",
+    "2013-01-01",
+    "2014-01-01",
+    "2015-01-01",
+    "2016-01-01",
+    "2017-01-01",
+    "2018-01-01",
+    "2019-01-01",
+    "2020-01-01",
+    "2021-01-01",
+    "2022-01-01",
+    "2023-01-01"
+   ],
+   "values": [
+    43.0,
+    36.0,
+    36.0,
+    50.0,
+    65.0,
+    81.0,
+    79.0,
+    82.0,
+    64.0,
+    81.0,
+    113.0,
+    101.0
+   ]
+  },
+  "cbp-AK:EMP": {
+   "label": "Employees at mobile food services establishments, Alaska, mid-March",
+   "units": "jobs",
+   "freq": "annual",
+   "kind": "level",
+   "dates": [
+    "2013-01-01",
+    "2014-01-01",
+    "2015-01-01",
+    "2016-01-01",
+    "2017-01-01",
+    "2018-01-01",
+    "2019-01-01",
+    "2020-01-01",
+    "2021-01-01",
+    "2022-01-01",
+    "2023-01-01"
+   ],
+   "values": [
+    68.0,
+    74.0,
+    76.0,
+    109.0,
+    139.0,
+    148.0,
+    229.0,
+    195.0,
+    236.0,
+    293.0,
+    261.0
+   ]
+  },
+  "cbp-US:ESTAB": {
+   "label": "Mobile food services establishments with employees, United States",
+   "units": "establishments",
+   "freq": "annual",
+   "kind": "level",
+   "dates": [
+    "2012-01-01",
+    "2013-01-01",
+    "2014-01-01",
+    "2015-01-01",
+    "2016-01-01",
+    "2017-01-01",
+    "2018-01-01",
+    "2019-01-01",
+    "2020-01-01",
+    "2021-01-01",
+    "2022-01-01",
+    "2023-01-01"
+   ],
+   "values": [
+    2921.0,
+    3281.0,
+    3847.0,
+    4627.0,
+    5325.0,
+    5386.0,
+    5970.0,
+    7217.0,
+    7556.0,
+    10134.0,
+    11611.0,
+    12487.0
+   ]
+  }
+ }
+}
