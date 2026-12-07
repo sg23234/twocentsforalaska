@@ -190,7 +190,7 @@
     if (!got.length) { plot.innerHTML = '<p class="note">Data not available yet.</p>'; return; }
     got.forEach(g => (g.values = g.values.map(v => v * g.scale)));
     const o = { dec: c.dec || 0, prefix: c.prefix || '', suffix: c.suffix || '' };
-    plot.innerHTML = c.kind === 'bars' ? bars(got[0], o, c) : line(got, o, c);
+    plot.innerHTML = c.kind === 'bars' ? bars(got, o, c) : line(got, o, c);
     const last = got[0];
     fig.querySelectorAll('[data-t]').forEach(x => (x.textContent = fill(x.dataset.t, { date: last.rawDate, freq: last.rawFreq })));
   }
@@ -217,21 +217,32 @@
     return s + '</svg>' + (G.length > 1 ? `<div class="legend">${G.map(g => `<span><i style="background:${g.color}"></i>${esc(g.label)}</span>`).join('')}</div>` : '');
   }
 
-  function bars(g, o, c) {
+  /* One series: bars, negatives in orange. Two or more: grouped bars side by side,
+     each series in its own color, aligned on the first series' dates, with a legend. */
+  function bars(G, o, c) {
+    const g = G[0], k = G.length, multi = k > 1;
     const W = 680, H = c.height || 240, L = 52, R = 12, T = 18, B = 28, n = g.values.length;
-    let lo = Math.min(0, ...g.values), hi = Math.max(0, ...g.values);
+    const vals = G.map(s => { const m = new Map(s.dates.map((d, i) => [d, s.values[i]])); return g.dates.map(d => (m.has(d) ? m.get(d) : null)); });
+    const all = vals.flat().filter(v => v != null);
+    let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
     const tk = ticks(lo, hi), y0 = tk[0], y1 = tk[tk.length - 1];
-    const Y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B), slot = (W - L - R) / n, bw = Math.min(46, slot * 0.66);
+    const Y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B), slot = (W - L - R) / n;
+    const gap = multi ? 2 : 0, gw = multi ? Math.min(60, slot * 0.78) : Math.min(46, slot * 0.66), bw = (gw - gap * (k - 1)) / k;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.aria || c.title || 'Chart')}">`;
     tk.forEach(t => (s += `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="${t === 0 ? '#14213D' : '#C9D2DE'}"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#5A6580">${esc(fmt(t, { ...o, dec: 0 }))}</text>`));
-    const every = Math.max(1, Math.ceil(n / 12));
-    g.values.forEach((v, i) => {
-      const cx = L + slot * i + slot / 2, top = Y(Math.max(v, 0)), h = Math.abs(Y(v) - Y(0)), part = g.partial && g.partial[i];
-      s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" fill="${v < 0 ? '#C2610C' : g.color}" opacity="${part ? 0.5 : 1}"/>`;
-      if (n <= 14) s += `<text x="${cx.toFixed(1)}" y="${(v < 0 ? Y(v) + 13 : top - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#14213D">${esc(fmt(v, o))}</text>`;
-      if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${esc((g.freq === 'quarterly' ? fdate(g.dates[i], 'quarterly').replace(' 20', " '") : g.dates[i].slice(0, 4)) + (part ? '*' : ''))}</text>`;
+    const every = Math.max(1, Math.ceil(n / 12)), showVals = multi ? n * k <= 14 : n <= 14;
+    g.dates.forEach((d, i) => {
+      const cx = L + slot * i + slot / 2, part = g.partial && g.partial[i];
+      G.forEach((sr, j) => {
+        const v = vals[j][i];
+        if (v == null) return;
+        const bx = cx - gw / 2 + j * (bw + gap), top = Y(Math.max(v, 0)), h = Math.abs(Y(v) - Y(0));
+        s += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" fill="${multi ? sr.color : v < 0 ? '#C2610C' : sr.color}" opacity="${part ? 0.5 : 1}"><title>${esc((multi ? sr.label + ', ' : '') + (g.freq === 'quarterly' ? fdate(d, 'quarterly') : d.slice(0, 4)) + ': ' + fmt(v, o))}</title></rect>`;
+        if (showVals) s += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(v < 0 ? Y(v) + 13 : top - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#14213D">${esc(fmt(v, o))}</text>`;
+      });
+      if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${esc((g.freq === 'quarterly' ? fdate(d, 'quarterly').replace(' 20', " '") : d.slice(0, 4)) + (part ? '*' : ''))}</text>`;
     });
-    return s + '</svg>';
+    return s + '</svg>' + (multi ? `<div class="legend">${G.map(sr => `<span><i style="background:${sr.color};width:11px;height:11px;border-radius:2px;vertical-align:-1px"></i>${esc(sr.label)}</span>`).join('')}</div>` : '');
   }
 
   /* ---------- period tags: the exact span a live figure covers ---------- */
