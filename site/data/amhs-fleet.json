@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-06T23:29Z",
+ "checked": "2026-12-08T05:44Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -30,7 +30,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Serves Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
-   "disrupted": true
+   "disrupted": false
   },
   {
    "name": "Matanuska",
@@ -78,13 +78,13 @@
  "notices": [
   {
    "title": "M/V Tustumena Revised Schedule (Dec. 2–6, 2026) Due to Severe Weather",
-   "text": "Key Schedule Updates Initial Delayed Departure: Now departing Kodiak (KOD) on Thursday, Dec. 3 at 9:45 PM (delayed due to heavy weather), arriving Homer (HOM) on Friday, Dec. 4 at 7:30 AM. Revised Port Calls (Dec. 4–6): Adjustments apply to sailings between Kodiak (KOD), Homer (HOM), Seldovia (SDV), Port Lions (ORI), and Ouzinkie (OUZ) through Saturday night/Sunday morning. Return to Regular Schedule: Scheduled to resume original schedule beginning Sunday, Dec. 6 at 11:45 AM departing Homer (HOM) for Seldovia (SDV). All times are subject to change if marine weather condition s worsen. Check ou",
+   "text": "Forecasted heavy/severe weather has caused delays and revisions to Tustumena operations from December 2 through December 6, 2026. Key Schedule Updates Initial Delayed Departure: Now departing Kodiak (KOD) on Thursday, Dec. 3 at 9:45 PM (delayed due to heavy weather), arriving Homer (HOM) on Friday, Dec. 4 at 7:30 AM. Revised Port Calls (Dec. 4–6): Adjustments apply to sailings between Kodiak (KOD), Homer (HOM), Seldovia (SDV), Port Lions (ORI), and Ouzinkie (OUZ) through Saturday night/Sunday morning. Return to Regular Schedule: Scheduled to resume original schedule beginning Sunday, Dec. 6 at",
    "vessels": [
     "Tustumena"
    ],
    "resumes": null,
    "through": "2026-12-06",
-   "active": true
+   "active": false
   },
   {
    "title": "M/V LeConte additional holiday run",
@@ -116,14 +116,16 @@
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-07"
    ],
    "values": [
     4,
     5,
     5,
     5,
-    5
+    5,
+    6
    ]
   },
   "in_service": {
@@ -136,9 +138,11 @@
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-07"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -156,9 +160,11 @@
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-07"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -176,9 +182,11 @@
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-07"
    ],
    "values": [
+    8,
     8,
     8,
     8,
