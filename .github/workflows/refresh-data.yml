@@ -111,16 +111,18 @@ jobs:
         continue-on-error: true
         run: python3 scripts/electricity_snapshot.py
 
+      - name: Rebuild pages
+        run: python3 scripts/build_pages.py
+
       - name: Draft AI summaries
         id: summaries
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # skipped if not set
           SUMMARY_MODEL: ${{ vars.SUMMARY_MODEL }}              # optional; default claude-opus-5-5
+        # Without the key this step does nothing: a daily scheduled Claude session writes
+        # the summaries instead (see scripts/write_summaries.py).
         run: python3 scripts/write_summaries.py
-
-      - name: Rebuild pages
-        run: python3 scripts/build_pages.py
 
       - name: Commit any new data
         run: |
