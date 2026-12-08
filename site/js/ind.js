@@ -195,6 +195,36 @@
     fig.querySelectorAll('[data-t]').forEach(x => (x.textContent = fill(x.dataset.t, { date: last.rawDate, freq: last.rawFreq })));
   }
 
+  /* x-axis labels for a line chart, scaled to its span: years for two years or more,
+     months for two months to two years, days for anything shorter (a new daily log). */
+  function xAxis(G, x0, x1, X, H) {
+    const lab = (x, t) => `<text x="${X(x).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${esc(t)}</text>`;
+    const span = x1 - x0;
+    let s = '';
+    if (span >= 2) {
+      const yr0 = Math.ceil(x0), yr1 = Math.floor(x1), stepY = Math.max(1, Math.ceil((yr1 - yr0) / 6));
+      for (let y = yr0; y <= yr1; y += stepY) s += lab(y, y);
+      return s;
+    }
+    const all = G.flatMap(g => g.dates).sort(), d0 = all[0], d1 = all[all.length - 1];
+    if (span >= 2 / 12) {
+      const n = Math.ceil(span * 12), step = [1, 2, 3, 6].find(k => n / k <= 7) || 6;
+      let y = +d0.slice(0, 4), m = +d0.slice(5, 7) - 1, first = true;
+      if (+d0.slice(8, 10) > 1) m += 1;
+      while (m % step) m += 1;
+      for (; ; m += step) {
+        const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12, x = yy + mm / 12;
+        if (x > x1 + 1e-9) break;
+        s += lab(x, mm === 0 || first ? MON[mm] + ' ' + yy : MON[mm]);
+        first = false;
+      }
+      return s;
+    }
+    const days = Math.round(span * 365) + 1, step = [1, 2, 3, 7, 14].find(k => days / k <= 7) || 14;
+    for (let d = d0; d <= d1; d = shiftDays(d, step)) s += lab(xOf(d), MON[+d.slice(5, 7) - 1] + ' ' + +d.slice(8, 10));
+    return s;
+  }
+
   function line(G, o, c) {
     const W = 680, H = c.height || 260, L = 52, R = 96, T = 12, B = 28;
     const xs = G.flatMap(g => g.dates.map(xOf)), ys = G.flatMap(g => g.values);
@@ -205,8 +235,7 @@
     const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.aria || c.title || 'Chart')}">`;
     tk.forEach(t => (s += `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="${t === 0 && y0 < 0 ? '#14213D' : '#C9D2DE'}"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#5A6580">${esc(fmt(t, { ...o, dec: Math.abs(y1 - y0) < 5 && o.dec ? o.dec : 0 }))}</text>`));
-    const yr0 = Math.ceil(x0), yr1 = Math.floor(x1), stepY = Math.max(1, Math.ceil((yr1 - yr0) / 6));
-    for (let y = yr0; y <= yr1; y += stepY) s += `<text x="${X(y).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${y}</text>`;
+    s += xAxis(G, x0, x1, X, H);
     let lastLabelY = [];
     G.forEach(g => {
       s += `<polyline points="${g.dates.map((d, i) => X(xOf(d)).toFixed(1) + ',' + Y(g.values[i]).toFixed(1)).join(' ')}" fill="none" stroke="${g.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
