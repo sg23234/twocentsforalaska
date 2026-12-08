@@ -703,9 +703,6 @@ def oil_page(G, tile):
                             [{"file": O, "id": "ANS-WC", "label": "ANS"}, {"file": O, "id": "BRENT", "label": "Brent"}, {"file": O, "id": "WTI", "label": "WTI"}],
                             "Dollars per barrel. ANS: Alaska Department of Revenue via DNR, logged daily" + (f" since {month(log_start)}" if log_start else "")
                             + ". Brent and WTI: EIA via FRED. Latest: {date}.", prefix="$", zero=False, **{"from": "2025-01-01"}),
-                      chart("ANS spread to the benchmarks", "line",
-                            [{"file": O, "id": "ANS-BRENT", "label": "ANS − Brent"}, {"file": O, "id": "ANS-WTI", "label": "ANS − WTI"}],
-                            "Dollars per barrel, on days with prices for both. Brent and WTI reach FRED a few days late, so the spread runs about a week behind the ANS price. Fills in as the daily log grows.", dec=2, prefix="$"),
                       chart("ANS first purchase price, monthly", "line", [{"file": O, "id": "ANS-FPP", "label": "ANS"}],
                             "What first buyers paid for North Slope crude, dollars per barrel, as reported to EIA. A long monthly record to set the daily West Coast price against. Latest: {date}. Source: EIA, Petroleum Marketing Monthly.",
                             prefix="$", zero=False, **{"from": "2005-01-01"})),
