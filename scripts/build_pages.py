@@ -2548,11 +2548,6 @@ def feed_html(tiles, items, now, fid):
     return f'<div class="feed" id="{fid}">{body}</div>'
 
 
-def cadence_key(tiles, vocab):
-    have = [c for c in vocab if c != "Not yet tracked" and any(p["tile"]["cadence"] == c for p in tiles)]
-    return '<p class="zone-rule"><span class="vk">Updates</span> ' + " · ".join(f"<b>{E(c)}</b>" for c in have) + "</p>"
-
-
 def front_html(P):
     now = datetime.now(timezone.utc)
     items = whats_new.build()
@@ -2566,7 +2561,6 @@ def front_html(P):
     <span class="zone-kick"><i class="dot" aria-hidden="true"></i>Live flow</span>
     <h2 id="h-pulse">Real-Time Pulse</h2>
     <p>Figures that come out daily, weekly, monthly or every two months: how Alaska's economy is moving now.</p>
-    {cadence_key(pulse, PULSE_CADENCES)}
   </div>
   {feed_html(pulse, items, now, "feed-pulse")}
 </section>
@@ -2575,7 +2569,6 @@ def front_html(P):
   <div class="zone-head">
     <span class="zone-kick">Bigger picture</span>
     <h2 id="h-bench">Slower-Moving Data</h2>
-    {cadence_key(bench, BENCH_CADENCES)}
   </div>
   {feed_html(bench, items, now, "feed-bench")}
   {macro_html(P)}
@@ -2681,8 +2674,6 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 .zone-kick{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .zone-head h2{font-size:clamp(30px,4.4vw,42px);line-height:1.05}
 .zone-head p{margin:0;color:var(--body);font-size:15px;max-width:66ch}
-.zone-head .zone-rule{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
-.zone-rule b{font-weight:600;color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(180,35,24,.16)}
 .bench{background:#E1E7EE;border:1px solid #C9D2DE;border-radius:6px;padding:26px clamp(10px,3vw,28px) 30px}
 .bench .zone-head{border-bottom-color:#5A6580}
