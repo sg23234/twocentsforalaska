@@ -9,6 +9,10 @@ Sources:
   EIA API v2 (EIA_API_KEY): weekly Alaska crude production (Weekly Petroleum
       Status Report), monthly Alaska field production, and the monthly ANS
       first purchase price (Petroleum Marketing Monthly), back to the 1970s.
+  Alyeska Pipeline Service Co., historic throughput page: Trans-Alaska Pipeline
+      (TAPS) throughput into Pump Station 1, annual since 1977 and the latest six
+      months. Older months drop off the page, so the monthly figures are kept as
+      a running log, like the DNR numbers.
 
 Writes site/data/oil.json with chartable series for site/js/ind.js:
   ANS-WC     ANS West Coast price, daily, $/bbl (log, from first run on)
@@ -18,12 +22,18 @@ Writes site/data/oil.json with chartable series for site/js/ind.js:
   ANS-FPP    ANS first purchase price, monthly, $/bbl
   AK-PROD-W  Alaska crude production, weekly, thousand bbl/day
   AK-PROD-M  Alaska crude production, monthly, thousand bbl/day
+  TAPS-M     TAPS throughput, monthly daily average, barrels per day (log)
+  TAPS-YTD   TAPS throughput, year-to-date daily average at each month, bbl/day (log)
+  TAPS-A     TAPS throughput, annual daily average, bbl/day, 1977 on
+  TAPS-UTIL-M  TAPS-M as a percent of today's maximum capacity (TAPS_CAP_NOW)
+  TAPS-UTIL-A  TAPS-A as a percent of the original design capacity (TAPS_CAP_DESIGN)
 
 Each source runs on its own; if one fails the others still update and the last
 good values are kept. Exits non-zero if any part failed.
 
 Usage:  python3 scripts/fetch_oil.py
         OIL_DNR_HTML=file python3 scripts/fetch_oil.py   # parse a saved DNR page (testing)
+        OIL_TAPS_HTML=file python3 scripts/fetch_oil.py  # parse a saved Alyeska page (testing)
 """
 import csv
 import html as htmllib
@@ -44,6 +54,16 @@ DNR = "https://dog.dnr.alaska.gov/Newsroom/Index"
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}"
 EIA_SERIESID = "https://api.eia.gov/v2/seriesid/{}"
 EIA_DFP1 = "https://api.eia.gov/v2/petroleum/pri/dfp1/data/"
+TAPS = "https://alyeska-pipe.com/historic-throughput/"
+# Capacity yardsticks for "capacity used". Alyeska's TAPS Factbook (2024 update) gives the
+# maximum daily throughput with today's four operating pump stations as 1.14 million bbl/day
+# (rates above 750,000 need drag reducing agent). The line was built for about 2.14 million
+# bbl/day with all pump stations running (Alyeska fact sheet, 2004). Update TAPS_CAP_NOW if
+# Alyeska restarts or idles pump stations.
+TAPS_CAP_NOW = 1_140_000
+TAPS_CAP_DESIGN = 2_136_000
+MONTHS = {m: i for i, m in enumerate(("january", "february", "march", "april", "may", "june", "july",
+                                       "august", "september", "october", "november", "december"), 1)}
 
 
 def get(url, tries=3, timeout=90):
@@ -86,6 +106,41 @@ def merge_log(old, d, v):
     obs[d] = v
     ds = sorted(obs)
     return ds, [obs[x] for x in ds]
+
+
+# ---------- Alyeska TAPS throughput ----------
+
+def taps_tables(text):
+    """{'monthly': {date: (bpd, ytd_bpd)}, 'annual': {date: bpd}} from the historic throughput page."""
+    num = lambda c: float(re.sub(r"[^\d.]", "", c) or "nan")
+    monthly, annual = {}, {}
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, flags=re.S | re.I):
+        cells = [re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", c))).strip()
+                 for c in re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S | re.I)]
+        if not cells:
+            continue
+        m = re.fullmatch(r"([A-Za-z]+) (\d{4})", cells[0])
+        if m and m.group(1).lower() in MONTHS and len(cells) >= 5:
+            d = f"{m.group(2)}-{MONTHS[m.group(1).lower()]:02d}-01"
+            monthly[d] = (num(cells[2]), num(cells[4]))
+        elif re.fullmatch(r"(19|20)\d{2}", cells[0]) and len(cells) >= 2:
+            annual[f"{cells[0]}-01-01"] = num(cells[1])
+    monthly = {d: v for d, v in monthly.items() if 100_000 < v[0] < 2_500_000}
+    annual = {d: v for d, v in annual.items() if 100_000 < v < 2_500_000}
+    if not monthly and not annual:
+        raise RuntimeError("couldn't find the throughput tables on the Alyeska page")
+    return {"monthly": monthly, "annual": annual}
+
+
+def merge_many(old, new):
+    obs = dict(zip(old.get("dates", []), old.get("values", []))) if old else {}
+    obs.update(new)
+    ds = sorted(obs)
+    return ds, [obs[x] for x in ds]
+
+
+def pct_of(s, cap, label, units):
+    return ser(label, units, s["freq"], s["dates"], [round(v / cap * 100, 1) for v in s["values"]])
 
 
 # ---------- FRED ----------
@@ -218,8 +273,28 @@ def main():
     except Exception as e:
         problems.append(f"EIA ANS first purchase price: {e}")
 
+    try:
+        p = os.environ.get("OIL_TAPS_HTML")
+        t = taps_tables(Path(p).read_text() if p else get(TAPS).decode("utf-8", "replace"))
+        if t["monthly"]:
+            ds, vs = merge_many(os_.get("TAPS-M"), {d: v[0] for d, v in t["monthly"].items()})
+            S["TAPS-M"] = ser("Trans-Alaska Pipeline throughput, monthly daily average", "barrels per day", "monthly", ds, vs)
+            ds, vs = merge_many(os_.get("TAPS-YTD"), {d: v[1] for d, v in t["monthly"].items()})
+            S["TAPS-YTD"] = ser("Trans-Alaska Pipeline throughput, year-to-date daily average", "barrels per day", "monthly", ds, vs)
+            last = max(t["monthly"])
+            print(f"  TAPS {last[:7]}: {t['monthly'][last][0]:,.0f} bbl/d")
+        if t["annual"]:
+            ds, vs = merge_many(os_.get("TAPS-A"), t["annual"])
+            S["TAPS-A"] = ser("Trans-Alaska Pipeline throughput, annual daily average", "barrels per day", "annual", ds, vs)
+    except Exception as e:
+        problems.append(f"Alyeska TAPS throughput: {type(e).__name__}: {e}")
+    if S.get("TAPS-M"):
+        S["TAPS-UTIL-M"] = pct_of(S["TAPS-M"], TAPS_CAP_NOW, "TAPS throughput as a share of today's maximum capacity", "percent")
+    if S.get("TAPS-A"):
+        S["TAPS-UTIL-A"] = pct_of(S["TAPS-A"], TAPS_CAP_DESIGN, "TAPS throughput as a share of original design capacity", "percent")
+
     data = {"fetched": date.today().isoformat(),
-            "source": "Alaska DNR Division of Oil and Gas (from the Department of Revenue); EIA; FRED",
+            "source": "Alaska DNR Division of Oil and Gas (from the Department of Revenue); EIA; FRED; Alyeska Pipeline Service Co.",
             "series": S}
     for p in problems:
         print(f"::warning::oil {p}")
