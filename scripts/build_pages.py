@@ -377,10 +377,18 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .track{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .howto{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;background:var(--tile);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
 .howto h3{font-size:18px} .howto p{margin:0;color:var(--body)} .howto ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body)}
+.read{background:var(--tile);border:1px solid var(--rule);border-left:4px solid var(--ink);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.read[hidden]{display:none}
+.read-body{display:flex;flex-direction:column;gap:8px} .read-body p{margin:0;font-size:17px;line-height:1.6;color:var(--body);max-width:72ch}
+.read-tag{margin:0;font-size:12.5px;color:var(--muted)}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 """
 
 STATUS = {"live": "Live data", "partial": "Partly live · draft", "static": "Draft · figures updated by hand", "planned": "Draft · data in development"}
+
+
+# "The read": filled from data/summaries.json by site/js/read.js; hidden until a page has one.
+READ_BOX = '<div class="read" data-slug="{slug}" hidden><span class="kick">The read</span><div class="read-body"></div><p class="read-tag"></p></div>'
 
 
 def page_html(p):
@@ -414,6 +422,7 @@ def page_html(p):
   <span class="badge{' planned' if st in ('planned', 'static') else ''}">{E(STATUS[st])}</span>
   <p class="lead">{E(p['lead'])}</p>
 </div>
+{'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
 {f'<div class="stats{" c" + str(p["stats_cols"]) if p.get("stats_cols") else ""}">{stats}</div>' if stats else ''}
 {body}
 {f'<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{notes}</ul></section>' if notes else ''}
@@ -421,6 +430,7 @@ def page_html(p):
 <footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
 </div>
 <script src="/js/ind.js"></script>
+<script src="/js/read.js"></script>
 <script>try{{var o=JSON.parse(localStorage.getItem("tc_opened")||"{{}}");o[{json.dumps(p["slug"])}]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}}catch(e){{}}</script>
 </body>
 </html>
