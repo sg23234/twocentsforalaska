@@ -82,18 +82,6 @@
    "kept existing data (22 days old)"
   ]
  },
- "food-trucks": {
-  "source": "census",
-  "latest": {
-   "cbp-AK:ESTAB": "2023-01-01",
-   "cbp-AK:EMP": "2023-01-01",
-   "cbp-US:ESTAB": "2023-01-01"
-  },
-  "problems": [
-   "nonemp-AK:NESTAB: not returned by the source (optional)",
-   "nonemp-US:NESTAB: not returned by the source (optional)"
-  ]
- },
  "freight": {
   "source": "carrier tariffs, fuel-surcharge pages, USPS, FRED",
   "latest": {

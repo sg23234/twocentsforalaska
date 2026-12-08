@@ -642,16 +642,6 @@ def month_label(s):
         return None
 
 
-def food_trucks():
-    f = (load("manual/food-trucks").get("dec_permits") or {})
-    d = month_label(f.get("as_of"))
-    if not d or not f.get("value"):
-        return None
-    means = f"Alaska DEC counts {f['value']} permitted food trucks outside Anchorage, as of {f['as_of']}."
-    return dict(key="trucks", slug="food-trucks", title="Food trucks", date=d, freq="monthly",
-                value=f["value"], change=f"DEC permits, {f['as_of']}", means=means)
-
-
 def anc_cargo():
     h = load("manual/air-cargo").get("half_year") or {}
     per, anc = h.get("periods"), h.get("anc")
@@ -768,7 +758,7 @@ def amhs_traffic():
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
          home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
-         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, food_trucks, anc_cargo,
+         oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
 # data file behind each item, for the first-run "updated" date
@@ -779,7 +769,7 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
-           "trucks": "manual/food-trucks", "anccargo": "manual/air-cargo",
+           "anccargo": "manual/air-cargo",
            "airfare": "manual/airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker",
            "gca": "manual/natural-gas", "amhs_traffic": "manual/amhs"}
 

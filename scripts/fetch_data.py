@@ -206,17 +206,6 @@ DASHBOARDS = {
         "AK-ELEC": s("Natural gas price, electric power plants, Alaska", "dollars per Mcf", "monthly", "rate", optional=True),
         "US-ELEC": s("Natural gas price, electric power plants, United States", "dollars per Mcf", "monthly", "rate", optional=True),
     }},
-    # Food trucks: Census counts for NAICS 722330 (mobile food services), keyed
-    # "<dataset>-<geo>:<variable>". cbp = employer establishments (County Business
-    # Patterns); nonemp = businesses with no employees (Nonemployer Statistics).
-    # All optional: small Alaska cells can be withheld, and a miss only warns.
-    "food-trucks": {"source": "census", "naics": "722330", "series": {
-        "cbp-AK:ESTAB": s("Mobile food services establishments with employees, Alaska (County Business Patterns)", "establishments", "annual", "level", optional=True),
-        "cbp-AK:EMP": s("Employees at mobile food services establishments, Alaska, mid-March", "jobs", "annual", "level", optional=True),
-        "nonemp-AK:NESTAB": s("Mobile food services businesses without employees, Alaska (Nonemployer Statistics)", "businesses", "annual", "level", optional=True),
-        "cbp-US:ESTAB": s("Mobile food services establishments with employees, United States", "establishments", "annual", "level", optional=True),
-        "nonemp-US:NESTAB": s("Mobile food services businesses without employees, United States", "businesses", "annual", "level", optional=True),
-    }},
     # Business Dynamics Statistics (Census), annual, keyed "<measure>-<AK|US>".
     # Sector rows ("SEC<code>:<measure>-<geo>") feed the industry table on /firm-entry/.
     "firm-dynamics": {"source": "bds", "soft": True, "series": {
