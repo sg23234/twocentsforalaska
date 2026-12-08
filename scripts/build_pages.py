@@ -2601,8 +2601,6 @@ def front_html(P):
     <p>Figures that come out daily, weekly, monthly or every two months: how Alaska's economy is moving now.</p>
     {cadence_key(pulse, PULSE_CADENCES)}
   </div>
-  <p class="tag-key">Every tile shows its <b>Period</b>, the exact span its number covers; how often it <b>Updates</b>; and its <b>Source</b>.</p>
-  <p class="feed-key" id="feed-note"></p>
   {feed_html(pulse, items, now, "feed-pulse")}
 </section>
 
@@ -2610,7 +2608,6 @@ def front_html(P):
   <div class="zone-head">
     <span class="zone-kick">Bigger picture</span>
     <h2 id="h-bench">Slower-Moving Data</h2>
-    <p>Figures that come out quarterly, yearly or less often. Most describe a period months or years back, so read them as the backdrop rather than the latest news.</p>
     {cadence_key(bench, BENCH_CADENCES)}
   </div>
   {feed_html(bench, items, now, "feed-bench")}
@@ -2622,7 +2619,11 @@ def front_html(P):
 def macro_html(P):
     T = {p["slug"]: p["tile"] for p in P if p["slug"] in MACRO_SLUGS}
     gdp_main = T["gdp"]["main"]
-    gdp_chart = chart("Real GDP, Alaska", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Alaska", "scale": 0.001}], "Billions of chained 2017 dollars. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=200)
+    gdp_chart = chart("Real GDP, Alaska: total, non-oil and oil & gas", "line",
+                      [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
+                       {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001},
+                       {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
+                      "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=200)
     ca = ca_model()
     ca_chart = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
                     f"Billions of dollars, {ca['d']['year']}. Estimate.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
@@ -2634,10 +2635,16 @@ def macro_html(P):
       <span class="kick">Output</span>
       <h4><a href="/gdp/">Gross domestic product</a></h4>
       <div class="headline stat" data-spec="{spec_attr(gdp_main)}"><b>—</b><span data-t="Real GDP growth, {{date}}, annual rate">Real GDP growth, annual rate</span></div>
+      <div class="split">
+        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Non-oil GDP growth, {{date}}">Non-oil GDP growth</span></div>
+        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AKMINRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Oil &amp; gas GDP growth, {{date}}">Oil &amp; gas GDP growth</span></div>
+      </div>
       {vintage_html(T["gdp"])}
       {gdp_chart}
       <div class="sub">
         {sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
+        {sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
+        {sub("Oil & gas GDP, {year}", {"file": "gdp", "series": "AKMINRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
         {sub("Growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})}
         {sub("Oil & gas share", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})}
         {sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})}
@@ -2666,7 +2673,13 @@ FRONT_CSS = """
 a.tile{text-decoration:none;color:inherit}
 .panel h3 a{color:var(--ink);text-decoration:none} .panel h3 a:hover{text-decoration:underline}
 .headline.stat{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
-.headline b.na,.sub b.na{color:var(--rule)}
+.headline b.na,.sub b.na,.split b.na{color:var(--rule)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.split .stat{display:flex;flex-direction:column;gap:2px}
+.split .stat b{font-family:var(--display);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.split .stat span{font-size:12.5px;color:var(--muted)}
+.panel .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin-top:4px}
+.panel .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
 .sub .stat{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);display:flex;flex-direction:column}
 .sub .stat b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
 .sub .stat span{font-size:12.5px;color:var(--muted)}
@@ -2694,8 +2707,6 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 @media (min-width:600px){.feed .tile.new{grid-column:span 2}}
 @media (max-width:599px){.feed .tile.new{grid-column:1/-1}}
 .feed-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
-#feed-note{flex-basis:100%;color:var(--ink);font-weight:500}
-#feed-note:empty{display:none}
 /* zones: Real-Time Pulse, then Slower-Moving Data (with Macro) */
 .zone{display:flex;flex-direction:column;scroll-margin-top:16px}
 .anchor{display:block;height:0;overflow:hidden}
@@ -2706,7 +2717,6 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 .zone-head .zone-rule{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
 .zone-rule b{font-weight:600;color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(180,35,24,.16)}
-.tag-key{margin:12px 0 0;font-size:12.5px;color:var(--muted)} .tag-key b{color:var(--ink);font-weight:600}
 .bench{background:#E1E7EE;border:1px solid #C9D2DE;border-radius:6px;padding:26px clamp(10px,3vw,28px) 30px}
 .bench .zone-head{border-bottom-color:#5A6580}
 .bench .feed{margin-top:16px}
