@@ -14,11 +14,11 @@
   "fingerprint": "5d4fcf36f8c26016"
  },
  "amhs": {
-  "text": "Six of the eight Alaska Marine Highway vessels not laid up were operating on Dec 7, 2026, up from five the day before. The ferries carried 184,649 passengers in 2025, down 1.8% from 2024, and made 4,413 port departures, down 3.6%. Passengers are down 51% from the 1995 peak, vehicles 43% from 2012 and departures 40% from 2011. Day boats and shuttles in northern Southeast carried 57% of passengers in 2025, and no cross-Gulf trips ran in 2024 or 2025.",
-  "generated": "2026-12-08",
+  "text": "Five of the eight Alaska Marine Highway vessels not laid up were operating on Dec 8, 2026, down from six the day before, after the Lituya's service between Ketchikan and Annette Bay was cancelled following a potential grounding incident. The vessel was moored at Annette Bay with no passengers or vehicles aboard, pending an underwater hull inspection. The ferries carried 184,649 passengers in 2025, down 1.8% from 2024, and made 4,413 port departures, down 3.6%. Passengers are down 51% from the 1995 peak, vehicles 43% from 2012 and departures 40% from 2011.",
+  "generated": "2026-12-09",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-07",
-  "fingerprint": "5f40126e9c723ffd"
+  "data_through": "2026-12-08",
+  "fingerprint": "d556e6245ec0338c"
  },
  "business-applications": {
   "text": "Alaska had 934 business applications in October 2026, up 2.2% from October 2025, after 1,698 in September, the highest month in data going back to 2004. Applications from January through October totaled 12,308, up 43.2% from the same months of 2025, compared with a 10.9% rise for the U.S. Likely employers made up 24.3% of Alaska applications in October. These high-propensity applications totaled 2,878 through October, up 16.7% from a year earlier.",
@@ -49,11 +49,11 @@
   "fingerprint": "a7453f2e8d66e9d9"
  },
  "disruptions": {
-  "text": "Five weather disruption alerts were in effect at the morning check on Dec 7, 2026, down from 10 the day before. The National Weather Service issued 40 new disruption alerts in the seven days to Dec 7, up from 38 a day earlier. Snow and ice storms accounted for 20 of them and wind and seas for 20, with no new cold or flood alerts. No port, terminal or road notices have been logged.",
-  "generated": "2026-12-08",
+  "text": "Four weather disruption alerts were in effect at the morning check on Dec 8, 2026, down from five the day before. The National Weather Service issued 42 new disruption alerts in the seven days to Dec 8, up from 38 a day earlier. Wind and seas accounted for 23 of them and snow and ice storms for 19, with no new cold or flood alerts. No port, terminal or road notices have been logged.",
+  "generated": "2026-12-09",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-07",
-  "fingerprint": "6311bfeeb9c20410"
+  "data_through": "2026-12-08",
+  "fingerprint": "02d04ca2f817052d"
  },
  "electricity": {
   "text": "Alaska's average retail electricity price was 23.7 cents per kWh in September 2026, against 23.44 cents a year earlier and a U.S. average of 14.6 cents. Residential customers paid an average of 28 cents per kWh in September, up from 27.22 cents in September 2025. Retail electricity sales in Alaska from January through September totaled 4,682 million kWh, up 5.7% from the same months of 2025. The state's Power Cost Equalization program paid rural utilities $46M in FY2025, and its base rate is 22.11 cents per kWh for July 2026 to June 2027, up from 20.38 cents.",
@@ -154,11 +154,11 @@
   "fingerprint": "cfe9932bd95cf7a4"
  },
  "north-slope-oil": {
-  "text": "Alaska North Slope crude sold for $96.62 a barrel on the West Coast on Dec 3, 2026, and on Dec 1 it was $9.67 above Brent and $21.23 above WTI. North Slope production was 537,486 barrels a day on Dec 6, and EIA's estimate of Alaska output for the week ending Nov 27 was 12.8% above a year earlier. The Trans-Alaska Pipeline carried 526,006 barrels a day in October, 46.1% of its current maximum capacity; in 2025 it ran at 21.7% of its original design capacity. Alaska had 9,400 oil and gas jobs in October, 600 more than a year earlier.",
-  "generated": "2026-12-08",
+  "text": "Alaska North Slope crude sold for $95.35 a barrel on the West Coast on Dec 4, 2026, and on Dec 1 it was $9.67 above Brent and $21.23 above WTI. North Slope production was 537,486 barrels a day on Dec 6, and EIA's estimate of Alaska output for the week ending Nov 27 was 12.8% above a year earlier. The Trans-Alaska Pipeline carried 536,741 barrels a day in November, up 13.6% from a year earlier and 47.1% of its current maximum capacity. Alaska had 9,400 oil and gas jobs in October, 600 more than a year earlier.",
+  "generated": "2026-12-09",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-06",
-  "fingerprint": "948304ba4b146391"
+  "fingerprint": "db5a43d136c96f64"
  },
  "payroll-jobs": {
   "text": "Alaska had 333,700 payroll jobs in October 2026, not seasonally adjusted, 800 more than a year earlier, a 0.2% gain. Oil and gas added 600 jobs from a year earlier, up 6.8%, and health care added 400. Federal civilian government lost 500 jobs, down 3.6%, and professional and business services lost 200. Jobs averaged 337,400 in 2025, the last full year.",
