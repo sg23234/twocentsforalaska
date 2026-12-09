@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-08T05:44Z",
+ "checked": "2026-12-09T02:49Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -9,7 +9,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Provides service between Ketchikan and Annette Bay.",
-   "disrupted": false
+   "disrupted": true
   },
   {
    "name": "LeConte",
@@ -77,14 +77,24 @@
  ],
  "notices": [
   {
-   "title": "M/V Tustumena Revised Schedule (Dec. 2–6, 2026) Due to Severe Weather",
-   "text": "Forecasted heavy/severe weather has caused delays and revisions to Tustumena operations from December 2 through December 6, 2026. Key Schedule Updates Initial Delayed Departure: Now departing Kodiak (KOD) on Thursday, Dec. 3 at 9:45 PM (delayed due to heavy weather), arriving Homer (HOM) on Friday, Dec. 4 at 7:30 AM. Revised Port Calls (Dec. 4–6): Adjustments apply to sailings between Kodiak (KOD), Homer (HOM), Seldovia (SDV), Port Lions (ORI), and Ouzinkie (OUZ) through Saturday night/Sunday morning. Return to Regular Schedule: Scheduled to resume original schedule beginning Sunday, Dec. 6 at",
+   "title": "M/V Lituya Cleared to Resume Regular Service Wednesday, December 9, 2026",
+   "text": "Following today’s underwater inspection, the M/V Lituya has been cleared to return to regular revenue service tomorrow, Wednesday, December 9, 2026, operating on its normal schedule between Annette Bay and Ketchikan. Commercial divers completed a thorough inspection and confirmed the vessel sustained no hull damage. Only the tips of the starboard propeller blade were affected, which divers were able to smooth out on-site. AMHS appreciates the patience of our passengers and the Metlakatla community while safety inspections were completed. Travelers can book or verify reservations online at Ferr",
    "vessels": [
-    "Tustumena"
+    "Lituya"
+   ],
+   "resumes": "2026-12-09",
+   "through": "2026-12-09",
+   "active": false
+  },
+  {
+   "title": "M/V Lituya - Service Cancelled for Tuesday, December 8, 2026",
+   "text": "Earlier today, the vessel experienced a potential grounding incident. The Lituya is safely moored at Annette Bay with no passengers or vehicles aboard. Commercial divers are en route to conduct an underwater hull inspection before the vessel is cleared to resume service. Further updates regarding the schedule for Wednesday, December 9, and beyond will be shared as soon as inspection results are available.",
+   "vessels": [
+    "Lituya"
    ],
    "resumes": null,
-   "through": "2026-12-06",
-   "active": false
+   "through": "2026-12-09",
+   "active": true
   },
   {
    "title": "M/V LeConte additional holiday run",
@@ -117,7 +127,8 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
    ],
    "values": [
     4,
@@ -125,7 +136,8 @@
     5,
     5,
     5,
-    6
+    6,
+    5
    ]
   },
   "in_service": {
@@ -139,9 +151,11 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -161,9 +175,11 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -183,9 +199,11 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
    ],
    "values": [
+    8,
     8,
     8,
     8,
