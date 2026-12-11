@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-10T07:01Z",
+ "checked": "2026-12-11T08:37Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -9,7 +9,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Provides service between Ketchikan and Annette Bay.",
-   "disrupted": true
+   "disrupted": false
   },
   {
    "name": "LeConte",
@@ -94,7 +94,7 @@
    ],
    "resumes": null,
    "through": "2026-12-09",
-   "active": true
+   "active": false
   },
   {
    "title": "M/V LeConte additional holiday run",
@@ -129,7 +129,8 @@
     "2026-12-06",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-10"
    ],
    "values": [
     4,
@@ -139,7 +140,8 @@
     5,
     6,
     5,
-    5
+    5,
+    6
    ]
   },
   "in_service": {
@@ -155,9 +157,11 @@
     "2026-12-06",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-10"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -181,9 +185,11 @@
     "2026-12-06",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-10"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -207,9 +213,11 @@
     "2026-12-06",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-10"
    ],
    "values": [
+    8,
     8,
     8,
     8,
