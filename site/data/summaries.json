@@ -14,11 +14,11 @@
   "fingerprint": "5d4fcf36f8c26016"
  },
  "amhs": {
-  "text": "Five of the eight Alaska Marine Highway vessels not laid up were operating on Dec 9, 2026, the same as on Dec 8. The Lituya stayed out of the count under a notice cancelling its Dec 8 service between Ketchikan and Annette Bay after a potential grounding incident; the vessel was moored at Annette Bay with no passengers or vehicles aboard, pending an underwater hull inspection. The ferries carried 184,649 passengers in 2025, down 1.8% from 2024, and made 4,413 port departures, down 3.6%. Passengers are down 51% from the 1995 peak, vehicles 43% from 2012 and departures 40% from 2011.",
-  "generated": "2026-12-10",
+  "text": "Six Alaska Marine Highway vessels were operating on Dec 10, 2026, out of 8 not laid up, up from 5 the day before; no service notices about cancellations or repairs were active. The ferries carried 184,649 passengers in 2025, 1.8% fewer than in 2024, and made 4,413 port departures, down 3.6%. Passengers per departure rose from 32 in 2021 to 42 in 2025, and day boats and shuttles in northern Southeast carried 57% of 2025 riders. Over the longer run, passengers are down 51% from 1995 and vehicles 43% from 2012.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-09",
-  "fingerprint": "b9630282d51713ff"
+  "data_through": "2026-12-10",
+  "fingerprint": "7261d83232ff99ce"
  },
  "business-applications": {
   "text": "Alaska had 934 business applications in October 2026, up 2.2% from October 2025, after 1,698 in September, the highest month in data going back to 2004. Applications from January through October totaled 12,308, up 43.2% from the same months of 2025, compared with a 10.9% rise for the U.S. Likely employers made up 24.3% of Alaska applications in October. These high-propensity applications totaled 2,878 through October, up 16.7% from a year earlier.",
@@ -35,11 +35,11 @@
   "fingerprint": "1c0a09003049df40"
  },
  "cpi": {
-  "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, the same pace as in June and up from 1.5% in February. Excluding food and energy, prices rose 2.3% over the same 12 months. Motor fuel prices were up 31.4% from a year earlier in September. The U.S. city average rose 3.7% in the 12 months to September. October 2025 prices were not collected during the federal shutdown, so some year-over-year comparisons are missing.",
-  "generated": "2026-12-08",
+  "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, the same 12-month rate as in June. Excluding food and energy, prices rose 2.3% over the year to August. Motor fuel was 12.5% above its level a year earlier in November, down from 31.4% in September. The U.S. city average rose 3.7% in the year to November. The Anchorage and Mat-Su index stood at 284 in October, up from 283 in August.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "a95a689274e5c63f"
+  "data_through": "2026-11-01",
+  "fingerprint": "ca7752a8b55cff2c"
  },
  "current-account": {
   "text": "Alaska ran an estimated current account surplus of about $6.5B in 2024, roughly 9% of the state's GDP, with a likely range of $3B to $10B. Trade roughly balanced: Alaska sold about $36B of goods and services outside the state and bought about $34B. Net federal flows of about $12.8B, 18% of GDP, tipped the balance; without federal money in and out, Alaska would have run a deficit of about $6.3B. Federal money coming in totaled $19.6B in 2024, more than crude oil exports at $13.6B.",
@@ -49,11 +49,11 @@
   "fingerprint": "a7453f2e8d66e9d9"
  },
  "disruptions": {
-  "text": "Nine weather disruption alerts were in effect at the morning check on Dec 9, 2026, up from four the day before. The National Weather Service issued 47 new disruption alerts in the seven days to Dec 9, up from 36 a day earlier. Wind and seas accounted for 24 of them and snow and ice storms for 23, with no new cold or flood alerts. No port, terminal or road notices have been logged.",
-  "generated": "2026-12-10",
+  "text": "There were 14 weather disruption alerts in effect across Alaska's freight hubs at the morning check on Dec 10, 2026, up from 9 the day before. The National Weather Service issued 57 new disruption alerts in the seven days to Dec 10, compared with 43 in the seven days to Dec 9. Snow and ice storms accounted for 35 of the new alerts and wind and seas for 22. No cold or flood alerts were issued in that period.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-09",
-  "fingerprint": "d761644ce061df39"
+  "data_through": "2026-12-10",
+  "fingerprint": "1818c803b157377a"
  },
  "electricity": {
   "text": "Alaska's average retail electricity price was 23.7 cents per kWh in September 2026, against 23.44 cents a year earlier and a U.S. average of 14.6 cents. Residential customers paid an average of 28 cents per kWh in September, up from 27.22 cents in September 2025. Retail electricity sales in Alaska from January through September totaled 4,682 million kWh, up 5.7% from the same months of 2025. The state's Power Cost Equalization program paid rural utilities $46M in FY2025, and its base rate is 22.11 cents per kWh for July 2026 to June 2027, up from 20.38 cents.",
@@ -77,11 +77,11 @@
   "fingerprint": "cb147dd62e5afc78"
  },
  "freight": {
-  "text": "Shipping one 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 in December 2026 at TOTE's published rates, up 8.2% from a year earlier and 14% above January 2025. Flying a 1,000 lb pallet from Anchorage to Bethel on Northern Air Cargo cost $1,964 in December, down from $2,027 in November but up 49.6% from a year earlier, with a 54% fuel surcharge. The same pallet cost $1,499 by Everts and $594 by USPS bypass mail. The Port of Alaska modernization surcharge on each trailer rises from $126.50 to $357.50 on Jan 1, 2027.",
-  "generated": "2026-12-08",
+  "text": "Shipping one 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 at published rates in December 2026, unchanged from November and 8.2% more than in December 2025. That total includes TOTE's $11,583 base rate, a 27% ocean fuel surcharge and a $126.50 Port of Alaska surcharge, which rises to $357.50 on Jan 1, 2027. Flying a 1,000 lb pallet from Anchorage to Bethel on Northern Air Cargo cost $2,027 in December, 54.5% more than a year earlier, with a 59% fuel surcharge. The same pallet cost $1,532 by Everts and $594 by USPS bypass mail.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-01",
-  "fingerprint": "900040d267be6985"
+  "fingerprint": "eec8e9864e975f9f"
  },
  "gdp": {
   "text": "Alaska's real GDP fell at a 1.3% annual rate in the second quarter of 2026, and non-oil GDP, which leaves out mining, oil and gas, fell at a 0.8% rate. Real GDP was $56.2 billion at an annual rate in the second quarter, in 2017 dollars, 0.3% below a year earlier. For 2025 as a whole, real GDP grew 4.7% to $56.3 billion, below its 2012 high, while non-oil GDP reached a high of $47.3 billion. Mining, including oil and gas, and government each made up 18.0% of real GDP in the second quarter.",
@@ -91,18 +91,18 @@
   "fingerprint": "3f084e7a80adddf8"
  },
  "grocery-basket": {
-  "text": "Prices for food at home in urban Alaska were 0.9% lower in September 2026 than a year earlier, after a 1.7% rise in the 12 months to August. Food-at-home prices had risen 1.4% in the 12 months to June and 0.1% in the 12 months to July. Prices for food away from home were 1.4% higher in August than a year earlier, down from a 4.6% rise in February. A community grocery basket survey comparing Anchorage with Bethel, Nome, Kotzebue and other hubs is still to be added.",
-  "generated": "2026-12-08",
+  "text": "Food-at-home prices in urban Alaska were 0.2% lower in November 2026 than a year earlier, after a 0.9% decline in September and a 1.7% rise in August. Prices for food away from home rose 1.4% in the year to August, down from 4.6% in February. The page tracks food price inflation until a community survey comparing grocery costs in Anchorage with rural hubs such as Bethel, Nome and Kotzebue is added.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "bc82b90af21d81bb"
+  "data_through": "2026-11-01",
+  "fingerprint": "5dd69fa0d93392ca"
  },
  "home-prices": {
-  "text": "Alaska home prices rose 6.9% in the year to the third quarter of 2026, according to the FHFA index, compared with 2.9% for the U.S. The U.S. average 30-year mortgage rate was 7.21% the week of Dec 3, up from 6.19% a year earlier. Alaska permitted 670 new housing units from January through October 2026, down 14.6% from 785 in the same months of 2025. Anchorage's median December listing price was $457,250 in 2025.",
-  "generated": "2026-12-08",
+  "text": "Alaska home prices rose 6.9% in the year to the third quarter of 2026, according to the FHFA all-transactions index, compared with 2.9% for the U.S. The 30-year fixed mortgage rate averaged 7.23% nationally the week of Dec 10, up from 6.22% a year earlier. Builders were authorized to start 670 housing units in Alaska from January through October 2026, 14.6% fewer than the 785 in the same months of 2025. The median December listing price in Anchorage was $457,250 in 2025.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-03",
-  "fingerprint": "e157d2a6a7090b7a"
+  "data_through": "2026-12-10",
+  "fingerprint": "7abaf3b516917d70"
  },
  "job-postings": {
   "text": "Indeed's index of job postings in Alaska averaged 157 in November 2026, 2.4% above a year earlier and unchanged from October, with February 1, 2020 set to 100. The U.S. index was 105 in November, 3.6% above a year earlier. In the federal job openings survey, Alaska had 16,000 open jobs in December 2025, down 23.8% from a year earlier, or 0.91 openings per unemployed person. A ratio above 1 would mean more open jobs than job seekers.",
@@ -112,11 +112,11 @@
   "fingerprint": "6321ba5c84c67c48"
  },
  "jobless-claims": {
-  "text": "Alaska had 571 initial unemployment insurance claims in the week ending Nov 28, 2026, 2% fewer than in the same week a year earlier. Continued claims were 5,079 in the week ending Nov 21, down 10.8% from a year earlier, and the insured unemployment rate was 1.6%, down from 1.81%. Alaska had 800 more payroll jobs in October than a year earlier, with oil and gas up 600 and health care up 400. Average weekly hours in construction were 42.3 in October, up 1.5 from a year earlier.",
-  "generated": "2026-12-08",
+  "text": "Alaskans filed 571 initial unemployment claims in the week ending Nov 28, 2026, down from 628 the week before and 1.9% fewer than in the same week a year earlier. Continued claims were 5,079 in the week ending Nov 21, 10.8% below a year earlier, and the insured unemployment rate was 1.6%, compared with 1.81% a year earlier. Alaska had 800 more payroll jobs in October 2026 than a year earlier, including 600 more in oil and gas. Average weekly hours for all private employees were 35.6 in October, up from 35 a year earlier.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-11-28",
-  "fingerprint": "f7a779666c7a300e"
+  "data_through": "2026-12-05",
+  "fingerprint": "6705c65dc186f61a"
  },
  "labor-force-participation": {
   "text": "Alaska's labor force participation rate was 65.2% in October 2026, 0.5 percentage points lower than a year earlier and above the U.S. rate of 61.8% in November. Alaska's unemployment rate was 4.3% in October, compared with 4.0% for the U.S. in November. In 2025, 83.9% of Alaskans aged 25 to 54 were in the labor force, the highest in the data, against 84.5% nationally. People 55 and older made up 34.0% of Alaskans 16 and older in 2025, up from 30.9% in 2017; a rising share pulls the overall rate down.",
@@ -154,11 +154,11 @@
   "fingerprint": "cfe9932bd95cf7a4"
  },
  "north-slope-oil": {
-  "text": "Alaska North Slope crude sold for $93.16 a barrel on the West Coast on Dec 7, 2026, $2.03 below Brent and $9.58 above WTI that day. North Slope production was 530,540 barrels a day on Dec 7, and EIA's estimate of Alaska output for the week ending Dec 4 was 13% above a year earlier. The Trans-Alaska Pipeline carried 536,741 barrels a day in November, up 13.6% from a year earlier and 47.1% of its current maximum capacity. Alaska had 9,400 oil and gas jobs in October, 600 more than a year earlier.",
-  "generated": "2026-12-10",
+  "text": "Alaska North Slope crude sold for $93.44 a barrel on the West Coast on Dec 8, 2026, $7.92 below Brent and $9.23 above WTI. North Slope production was 540,912 barrels a day on Dec 9, and EIA's weekly estimate of Alaska output for the week of Dec 4 was 13.0% above the same week a year earlier. The Trans-Alaska Pipeline carried 536,741 barrels a day in November, 13.6% more than in November 2025, using 47.1% of its current capacity. Oil and gas employment was 9,400 in October, up 600 from a year earlier.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-08",
-  "fingerprint": "9fb9dd93bdf41e40"
+  "data_through": "2026-12-09",
+  "fingerprint": "5acdc8fbf5b9e61d"
  },
  "payroll-jobs": {
   "text": "Alaska had 333,700 payroll jobs in October 2026, not seasonally adjusted, 800 more than a year earlier, a 0.2% gain. Oil and gas added 600 jobs from a year earlier, up 6.8%, and health care added 400. Federal civilian government lost 500 jobs, down 3.6%, and professional and business services lost 200. Jobs averaged 337,400 in 2025, the last full year.",
@@ -182,11 +182,11 @@
   "fingerprint": "e826cf4730e0ce29"
  },
  "rent": {
-  "text": "The median adjusted rent for a two-bedroom apartment in Anchorage was $1,720 in March 2026, up 2.4% from a year earlier, the same as the median change across all 11 survey areas. Rents rose fastest in Mat-Su, up 12.8% to $1,567, and on the Kenai Peninsula, up 11.1% to $1,336, while two-bedroom vacancy fell to 1.8% in Mat-Su and 3.8% on the Kenai. Mat-Su's two-bedroom rent is up 81% since 2010, against 53% in Anchorage. The urban Alaska rent index was 4.0% higher in September than a year earlier.",
-  "generated": "2026-12-08",
+  "text": "The urban Alaska rent index was 5.0% higher in November 2026 than a year earlier, up from 2.6% in July. In the state's March 2026 rental survey, the median two-bedroom apartment in Anchorage rented for $1,720 with utilities, up 2.4% from a year earlier. Two-bedroom rents rose fastest in Mat-Su, up 12.8% to $1,567, and on the Kenai Peninsula, up 11.1% to $1,336, as vacancy in both areas fell. Across all 11 survey areas the median change was 2.4%.",
+  "generated": "2026-12-11",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "91167b4632b24412"
+  "data_through": "2026-11-01",
+  "fingerprint": "2e653db17def1e72"
  },
  "wage-growth": {
   "text": "Average hourly earnings for Alaska's private-sector workers were $38.41 in October 2026, up 0.7% from a year earlier. U.S. average hourly earnings were $38.10 in November, up 3.0% from a year earlier. After urban Alaska inflation, real hourly earnings were 1.8% lower in August than a year earlier. The average weekly wage across all covered jobs in Alaska was $1,459 in the second quarter of 2026, up 4.4% from a year earlier.",
