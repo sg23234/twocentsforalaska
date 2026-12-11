@@ -116,6 +116,19 @@ Each page has a "The read" box under its title, filled from `site/data/summaries
 
 To see what a page's material looks like: `python3 scripts/write_summaries.py --dry-run gdp`.
 
+### 4b. Daily email brief
+Each morning, right after writing "The read", the same scheduled Claude session writes a short email on what new information came in since the last one.
+
+1. `python3 scripts/write_brief.py --todo /tmp/brief` gathers every figure first seen since the last brief (with its page's summary and live data), plus a one-line snapshot of every other tile, and the writing rules.
+2. Claude writes the email to `/tmp/brief/brief.md`; `python3 scripts/write_brief.py --save /tmp/brief/brief.md` checks every number against that material, the same way as "The read", and saves `briefs/YYYY-MM-DD.md`.
+3. It commits the brief and pushes. The **Send daily brief** workflow (`.github/workflows/send-brief.yml`) emails it with `scripts/send_brief.py` through [Buttondown](https://buttondown.com).
+
+**Who gets it.** For now only you: the workflow creates a Buttondown *draft* and test-sends it to the address in the `BRIEF_TO` secret. Nothing reaches subscribers. To publish one, open the draft in Buttondown and press Send. When you want every morning's brief to go straight to subscribers without review, add a repository *variable* `BRIEF_MODE` = `send`.
+
+**Setup (about 5 minutes).** Make a free Buttondown account, copy the API key from Settings → API, and add two repository secrets: `BUTTONDOWN_API_KEY` and `BRIEF_TO` (your email). Without the key the brief is still saved in `briefs/` but not emailed. To resend one: Actions → Send daily brief → Run workflow, with the file name.
+
+Note: the repo is public, so saved briefs in `briefs/` can be read on GitHub, though they aren't on the site.
+
 ### 5. EIA key (needed for the electricity tile, about 2 minutes)
 The front page's Electricity tile shows Alaska's average electricity price (all sectors) and its change from a year earlier, from EIA's monthly retail sales data. EIA's API needs a free key.
 1. Register at **eia.gov/opendata/register.php**. The key arrives by email.

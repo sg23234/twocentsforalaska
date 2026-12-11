@@ -1,0 +1,43 @@
+name: Send daily brief
+
+# The scheduled Claude session commits briefs/YYYY-MM-DD.md each morning (see
+# scripts/write_brief.py). This emails each newly added brief through Buttondown.
+# For now (BRIEF_MODE unset or "review") it only goes to the BRIEF_TO address,
+# as a test send of a Buttondown draft; nothing reaches subscribers.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "briefs/*.md"
+  workflow_dispatch:
+    inputs:
+      brief:
+        description: "Brief to (re)send, e.g. briefs/2026-12-11.md"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Send new briefs
+        env:
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+          BRIEF_TO: ${{ secrets.BRIEF_TO }}
+          BRIEF_MODE: ${{ vars.BRIEF_MODE }}
+          BEFORE: ${{ github.event.before }}
+          INPUT_BRIEF: ${{ github.event.inputs.brief }}
+        run: |
+          if [ -n "$INPUT_BRIEF" ]; then
+            files="$INPUT_BRIEF"
+          else
+            # only briefs added in this push; an edit to an old one doesn't resend it
+            files=$(git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- 'briefs/*.md' 2>/dev/null || git show --name-only --diff-filter=A --format= "$GITHUB_SHA" -- 'briefs/*.md')
+          fi
+          if [ -z "$files" ]; then echo "No new brief."; exit 0; fi
+          python3 scripts/send_brief.py $files
