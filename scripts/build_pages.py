@@ -2461,8 +2461,7 @@ def personal_income_page(tile):
                stat("Personal income, {date}", "Billions, annual rate", q("AKOTOT", scale=0.001, dec=1, prefix="$", suffix="B"))]
     stats_a = [stat("Per capita personal income, {year}", "Current dollars", q("AKPCPI", prefix="$")),
                stat("U.S. per capita, {year}", "Current dollars", q("A792RC0A052NBEA", prefix="$")),
-               stat("Real per capita, {year}", "Adjusted for Alaska prices · 2017 dollars", q("AKRPIPC", prefix="$")),
-               stat("Price level, {year}", "Regional price parity · U.S. = 100", q("AKRPPALL", dec=1))]
+               stat("Real per capita, {year}", "Adjusted for Alaska prices · 2017 dollars", q("AKRPIPC", prefix="$"))]
     body = [
         section("Where the income comes from", "Billions of dollars per year. BEA splits personal income into earnings (after social insurance contributions, counted where workers live), investment income, and transfers such as Social Security, Medicare, Medicaid and the Permanent Fund dividend.",
                 chart("Personal income by source", "line", [{"file": PI, "id": "AK_NETEARN", "label": "Earnings", "scale": 0.001},
@@ -2987,7 +2986,6 @@ def macro_html(P):
         {sub("Per capita, {year}", {"file": "personal-income", "series": "AKPCPI", "prefix": "$"})}
         {sub("U.S. per capita, {year}", {"file": "personal-income", "series": "A792RC0A052NBEA", "prefix": "$"})}
         {sub("Real per capita, {year}", {"file": "personal-income", "series": "AKRPIPC", "prefix": "$"})}
-        {sub("Price level, {year} (U.S. = 100)", {"file": "personal-income", "series": "AKRPPALL", "dec": 1})}
         {sub("Residence adjustment, {date}", {"file": "personal-income", "series": "AKEADJ", "scale": 0.001, "dec": 0, "prefix": "$", "suffix": "M"})}
       </div>
       <a class="more" href="/personal-income/">Personal income page →</a>
