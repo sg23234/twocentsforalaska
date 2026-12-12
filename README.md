@@ -40,6 +40,8 @@ scripts/
                                and Anchorage degree days for the Railbelt natural gas page;
                                AMHS fleet status for the ferry page
   refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares, nonresident workers, business licenses
+  refresh-publications.yml   ← Tuesdays: annual and monthly publications behind pages that used to be
+                               hand-kept (scripts/refresh_publications.py decides what's due)
 ```
 
 The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare sees the push → site redeploys.**
@@ -66,13 +68,31 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | North Slope oil | ANS West Coast price and production logged daily from DNR (`fetch_oil.py`), WTI and Brent (FRED), Alaska production and ANS first purchase price (EIA API) | — |
 | Jobless claims | Weekly UI claims (DOL via FRED), sector jobs (DOLWD) and weekly hours (BLS via FRED) | — |
 | Port of Alaska tonnage | Found and read weekly by `fetch_port.py`: newest ten-year dock tonnage report (annual), Port Commission packets and the city's quarterly PVR reports (year to date by commodity) → `data/port.json` | Older years, Army Corps history and modernization facts (`manual/port-tonnage.json`) |
-| Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`) | Traffic by year, port departures, 2025 corridor split (`manual/amhs.json`) |
+| Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`); traffic by year and region from each new Annual Traffic Volume Report (`fetch_amhs_traffic.py` → `manual/amhs.json`) | Port departures and the corridor split (`manual/amhs.json`; an issue opens when a new report is out) |
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
 | Anchorage airfare | BTS average fares by origin airport, yearly since 2010 and the latest quarter (TransStats; new quarter about three months after it ends), and the site's own monthly averages and nonstop Anchorage–Seattle fares from BTS's DB1C ticket files (monthly since July 2025, about 2.5 months' lag). `data/airfare.json`, weekly via `fetch_airfare.py` | — |
 | Nonresident worker share | Share of workers and wages going to nonresidents since 2006, yearly totals and 11 industry groups, from DOLWD's worker residency data page (new edition each late January or February). `data/nonresident-workers.json`, weekly via `fetch_nonresident.py` | Detailed industry and area tables, fishing harvest estimate and working-age population from the PDF report (same file; the weekly run warns when they fall behind) |
 | New housing supply | Housing units permitted, Alaska and U.S. (Census via FRED), divided by population (FRED) | — |
 | Young-worker cost of living | One-bedroom rent (`data/rent.json`) and average pay (`data/qcew.json`) | Toddler care prices and the budget's assumptions (`manual/young-worker.json`); fares from `data/airfare.json` |
+
+### Publication checks (formerly hand-kept pages)
+
+`refresh-publications.yml` runs `scripts/refresh_publications.py` every Tuesday. Each source is checked weekly in the months a new edition usually appears and on the first Tuesday of other months:
+
+| Page | Source | Publishes | Checked |
+|---|---|---|---|
+| ANC air cargo | AIAS Monthly Air Service Dashboard: cargo landings and landed weight, ANC and FAI (`fetch_air_cargo.py monthly` → `data/aias-cargo.json`) | Monthly, ~2–3 months behind | Weekly |
+| ANC air cargo | AIAS half-year reports: ANC and FAI tonnage (`halfyear`) | Twice a year | Weekly |
+| ANC air cargo | FAA all-cargo landed weight (`faa`) | Preliminary June, final late Aug–Sep | Weekly Jun–Oct |
+| ANC air cargo | ACI cargo rankings via Wikipedia (`aci`) | Preliminary April, final mid-year | Weekly Apr–Aug |
+| Alaska Marine Highway System | Annual Traffic Volume Report (`fetch_amhs_traffic.py`) | Yearly, spring | Weekly Mar–Aug |
+| Alaska Railroad freight | Annual report (revenue) and freight fact sheet (tons by type, railcars) (`fetch_railroad_annual.py`) | Yearly, about April | Weekly Mar–Jun |
+| Railbelt natural gas | Enstar Gas Cost Adjustment from its Rates & Regulatory page (`fetch_enstar_gca.py`) | Filed May, effective July 1 | Weekly Apr–Aug |
+| Young-worker cost of living | Child Care Market Price Survey, watch only (`watch_childcare.py`) | Every 2–3 years | Monthly |
+| Grocery basket | Urban Alaska food CPI (`fetch_data.py cost-of-living`) | Monthly, mid-month | Tuesdays from the 9th to the 22nd |
+
+A fetcher writes new figures only when the years that overlap with the file agree. When it finds a new edition it can't read, it adds an entry to `site/data/needs-review.json` and the workflow opens a GitHub issue ("Data update needed: ...") with the link. Every fetcher can read saved copies for testing: `PUB_LOCAL=<folder> python3 scripts/fetch_amhs_traffic.py`.
 
 Payroll jobs come from DOLWD's own CSV, not FRED: for recent months the federal (BLS) numbers on FRED differ from DOLWD's monthly estimates, and DOLWD's are the ones Alaska news reports.
 

@@ -1,5 +1,5 @@
 {
- "_about": "Hand-maintained figures for the Railbelt natural gas page (/natural-gas/). Edit a value and commit; the page redraws from this file. EIA monthly prices come separately from data/natural-gas.json, written by scripts/fetch_data.py.",
+ "_about": "Figures for the Railbelt natural gas page (/natural-gas/). gca.rows is updated by scripts/fetch_enstar_gca.py from Enstar's Rates & Regulatory page (weekly Apr–Aug, monthly otherwise); the rest is hand-kept: edit and commit. EIA monthly prices come separately from data/natural-gas.json, written by scripts/fetch_data.py.",
  "as_of": "Dec 5, 2026",
  "gca": {
   "_note": "Enstar's Gas Cost Adjustment: its average cost of gas, passed through to customers at cost. Reset each July for the year to June. Add the new year after Enstar's May filing.",

@@ -1,5 +1,5 @@
 {
- "_about": "Hand-maintained numbers for the ANC air cargo page (site/air-cargo/). Edit and commit; build_pages.py redraws the page on the next refresh run. Alaska air transportation jobs are live from FRED (site/data/air-cargo.json) and are not kept here.",
+ "_about": "Numbers for the ANC air cargo page (site/air-cargo/). tonnage and world_top (ACI via Wikipedia), landed_weight and us_top (FAA) and half_year (AIAS reports) are updated by scripts/fetch_air_cargo.py on the schedule in scripts/refresh_publications.py; monthly landings come from the AIAS dashboard into data/aias-cargo.json. The rest (one-off studies) is hand-kept: edit and commit. Alaska air transportation jobs are live from FRED (site/data/air-cargo.json) and are not kept here.",
  "tonnage": {
   "label": "Cargo handled at ANC, millions of metric tons (freight and mail, including transit)",
   "source": "Airports Council International (ACI World) annual rankings, as compiled on Wikipedia's list of busiest cargo airports",
@@ -42,12 +42,6 @@
   "years": ["2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021"],
   "cargo": [40133, 36769, 35589, 35473, 38004, 38174, 39928, 41972, 41511, 50803, 54864],
   "passenger": [50606, 50114, 53987, 52585, 51344, 50700, 47737, 46256, 44785, 27628, 38405]
- },
- "recent_months": {
-  "label": "International cargo landings at ANC, recent months",
-  "source": "NorthLink Aviation monthly cargo updates, as reported by STAT Times and The Loadstar",
-  "rows": [["Nov 2025", 2949, "+14%"], ["Mar 2026", 2518, "−8%"], ["Jul 2026", 2627, ""], ["Aug 2026", 2756, "+5%"]],
-  "ltm": {"through": "Aug 2026", "landings": 30809, "change": "+2%"}
  },
  "carriers_widebody_2024": {
   "label": "Share of wide-body freighter landings at ANC by carrier, 2024",

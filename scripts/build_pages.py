@@ -687,7 +687,7 @@ def amhs_page(G, tile):
         "Day boats and shuttles in northern Southeast carry most riders. The mainline Columbia makes the fewest, longest trips and is the only link to Bellingham; "
         "no cross-Gulf trips ran in 2024 or 2025.",
         table(f"Traffic by corridor, {cr.get('year', '')}", ["Corridor", "Vessels", "Passengers", "Share", "Vehicles", "Sailings", "Passengers per sailing"],
-              trows, "Built from each vessel's 2025 totals in the AMHS traffic report; the corridor sums match the system totals. Sailings are link-volume trips. "
+              trows, f"Built from each vessel's {cr.get('year', '')} totals in the AMHS traffic report; the corridor sums match the system totals. Sailings are link-volume trips. "
               "Commercial container vans by corridor: AMHS's recent traffic reports don't publish van counts, so this column is still to come.",
               right=(2, 3, 4, 5, 6)))
 
@@ -717,7 +717,7 @@ def amhs_page(G, tile):
 
     srcs = [src("Alaska Marine Highway System, Fleet Status", "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml"),
             src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/index.shtml"),
-            src("Alaska Marine Highway System, Annual Traffic Volume Report 2025", "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
+            src(am.get("source", "Alaska Marine Highway System, Annual Traffic Volume Report"), am.get("url") or "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
             src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
     return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
         lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
@@ -1122,7 +1122,7 @@ def railroad_page(G, tile):
               howto],
         notes=["Gravel moves mostly in summer from Palmer-area pits to Anchorage, so tonnage swings with the construction season.",
                m["notes"]["railcars"],
-               "Annual figures are updated by hand each spring from ARRC's annual report and freight fact sheet. Sailings and receipts refresh every Monday."],
+               "Annual figures update automatically when ARRC posts its annual report (about April) and freight fact sheet (spring); the site checks weekly from March to June and monthly otherwise. Sailings and receipts refresh every Monday."],
         sources=[src(n, u) for n, u in m["sources"]]
                 + [src("Alaska Railroad, marine shipping schedule (Seattle–Whittier)", "https://alaskarailroad.com/freight/shipping-schedule"),
                    src("EIA API, electric power operational data: fuel receipts, Alaska (EIA-923)", "https://www.eia.gov/opendata/browser/electricity/electric-power-operational-data")],
@@ -1458,7 +1458,7 @@ def pages():
         tile=tile(value=f"${g_now['value']:.2f}" if g_now else "—",
                   change=f"{(g_now['value'] / g_prev['value'] - 1) * 100:+.1f}% from {g_prev['period']}" if g_now else "",
                   unit="Enstar cost of gas, per Mcf",
-                  period=f"Jul {g_now['start'][:4]}–Jun {int(g_now['start'][:4]) + 1}" if g_now else "No data yet",
+                  period=(f"Jul {g_now['start'][:4]}–Jun {int(g_now['start'][:4]) + 1}" if g_now['start'][5:] == "07" else g_now["period"]) if g_now else "No data yet",
                   cadence="Yearly", source="Enstar filings (RCA)", track=["gca"])))
 
     # Freight costs: series and receipts from data/freight.json (scripts/fetch_freight.py); inputs in data/manual/freight.json.
@@ -1620,7 +1620,10 @@ def pages():
     # transportation jobs live from FRED (data/air-cargo.json).
     ac = manual("air-cargo")
     ton, hy, lw = ac.get("tonnage", {}), ac.get("half_year", {}), ac.get("landed_weight", {})
-    ust, wt, ld, rm = ac.get("us_top", {}), ac.get("world_top", {}), ac.get("landings", {}), ac.get("recent_months", {})
+    ust, wt, ld = ac.get("us_top", {}), ac.get("world_top", {}), ac.get("landings", {})
+    # Monthly cargo landings and landed weight at ANC and FAI, live from the AIAS dashboard
+    am_ = load("aias-cargo")
+    ops12 = am_.get("operators_12m", {})
     wb, nb, fl, jb, tr = (ac.get(k, {}) for k in ["carriers_widebody_2024", "carriers_narrowbody_2024", "flows_2021", "jobs_2021", "air_trade_2023"])
     t_y, t_v, t_r = ton.get("years", []), ton.get("values", []), ton.get("world_rank", [])
     h_p, h_a, h_f = hy.get("periods", []), hy.get("anc", []), hy.get("fai", [])
@@ -1648,7 +1651,8 @@ def pages():
                stat("First half of " + (h_p[-1][-4:] if h_p else ""), f"Million metric tons · {fnum(h_chg, 1, suffix='%', sign=True)} from a year earlier", value=fnum(h_a[-1] / 1e6 if h_a else None, 2)),
                stat("All-cargo landed weight, " + (l_y[-1] if l_y else ""), f"Billion pounds · #1 in the U.S. (FAA) · {fnum(pct(l_v[-1], l_v[-2]) if len(l_v) > 1 else None, 1, suffix='%', sign=True)}", value=fnum(l_v[-1] if l_v else None, 1)),
                stat("Air transportation jobs, {date}", "Alaska, all airlines, passenger and cargo", jobs_spec),
-               stat("vs. a year earlier", "Air transportation jobs, same month", {"file": "air-cargo", "series": "SMU02000004348100001", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+               (stat("Cargo landings at ANC, {date}", "All-cargo flights in the month (AIAS)", {"file": "aias-cargo", "series": "ANC_landings", "dec": 0}) if am_ else
+                stat("vs. a year earlier", "Air transportation jobs, same month", {"file": "air-cargo", "series": "SMU02000004348100001", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})),
                stat("Jobs tied to cargo airlines", "Incl. FedEx and UPS, with spinoff jobs · 2021", value=fnum(jb.get("cargo_jobs")))],
         body=[section("Cargo handled each year", "Freight and mail loaded, unloaded or passing through ANC, in millions of metric tons. Anchorage counts transit freight that never leaves the plane during a refueling stop, which most airports don't.",
                       vbars(ton.get("label", "Cargo handled at ANC"), t_y, t_v,
@@ -1673,10 +1677,14 @@ def pages():
                                f"Source: {wb.get('source', '')}.", suffix="%", lw=150),
                           hbar(nb.get("label", "Narrow-body freighter landings by carrier"), [tuple(r) for r in nb.get("rows", [])],
                                f"Source: {nb.get('source', '')}. These planes carry freight between Anchorage, Seattle and rural Alaska.", suffix="%", lw=190)),
-                      table(rm.get("label", "Recent months"), ["Month", "Landings", "vs. a year earlier"],
-                            [[r[0], fnum(r[1]), r[2] or "—"] for r in rm.get("rows", [])]
-                            + ([[f"12 months to {rm['ltm']['through']}", fnum(rm["ltm"]["landings"]), rm["ltm"]["change"]]] if rm.get("ltm") else []),
-                            f"International freighters only; the trade press hasn't reported every month. Source: {rm.get('source', '')}.", right=(1, 2))),
+                      (two(chart("All-cargo landings at ANC, monthly", "bars", [{"file": "aias-cargo", "id": "ANC_landings", "label": "ANC"}],
+                                 "Every cargo flight that landed, international and in-state. Latest: {date}. Source: Alaska International Airport System, Monthly Air Service Dashboard.", dec=0),
+                           chart("Cargo landings at ANC, change from a year earlier", "line", [{"file": "aias-cargo", "id": "ANC_landings", "label": "Landings", "transform": "yoy_pct"},
+                                                                                              {"file": "aias-cargo", "id": "ANC_landed_weight", "label": "Landed weight", "transform": "yoy_pct"}],
+                                 "Percent change from the same month a year earlier. Latest: {date}. Source: AIAS Monthly Air Service Dashboard.", dec=0, suffix="%", zero=True))
+                       + hbar(ops12.get("label", "Cargo operators at ANC"), [tuple(r) for r in ops12.get("rows", [])],
+                              f"{ops12.get('from', '')[:7]} to {ops12.get('through', '')[:7]}, share of all-cargo landed weight. Source: AIAS Monthly Air Service Dashboard; updated monthly.", dec=1, suffix="%", lw=190)
+                       if am_ else "")),
               section("Jet fuel", "Most cargo planes crossing the Pacific stop in Anchorage for one reason: to refuel. A full 747 freighter can't fly from Asia to the eastern U.S. with a full load of cargo, so it lands at ANC halfway, fills up, and keeps going. That makes jet fuel the clearest measure of ANC's cargo business. More fuel pumped means more planes choosing to stop here.",
                       vbars(jf.get("label", "Jet fuel"), jf_a.get("years", []) + jf_n.get("years", []), jf_a.get("values", []) + jf_n.get("values", []),
                             f"Blue: {jf_a.get('source', '')} Orange: {jf_n.get('source', '')}. The two series measure different things (all of Alaska by calendar year, ANC alone by fiscal year), so the step from 2020 to fiscal 2023 isn't a like-for-like change. The state hasn't published ANC's own totals for earlier years; a 2020 fuel study for the Port of Alaska put ANC at a little over 15 million barrels (about 630 million gallons) in 2019.",
@@ -1711,11 +1719,12 @@ def pages():
                "Landed weight is the certificated maximum landing weight of the all-cargo aircraft that land, summed over the year. It measures flights, not freight, and is what the FAA uses to share out cargo grants to airports.",
                "ACI revises earlier years; the series here uses each year's figure as published with that year's ranking. The 2014 figure is from Air Cargo World. 2025 is preliminary.",
                "The 2021 economic impact study gives two figures for Anchorage's share of Asia-to-U.S. air cargo: 51% in its summary and 63% in its tables. The page uses the table figure.",
-               "Recent-month landings are NorthLink Aviation's counts of international cargo landings, compiled from airport data and reported in the trade press. NorthLink is developing cargo facilities at ANC."],
-        sources=[src("ACI World, 2025 airport rankings (via Wikipedia's list of busiest cargo airports)", "https://en.wikipedia.org/wiki/List_of_busiest_airports_by_cargo_traffic"),
-                 src("FAA, CY2025 all-cargo airports by landed weight, final", "https://www.faa.gov/airports/planning_capacity/passenger_allcargo_stats/passenger/ARP-CY2025-all-cargo-airports.pdf"),
+               "Monthly landings and landed weight are the state's own counts from the AIAS Monthly Air Service Dashboard, which runs about two to three months behind and is checked weekly. Annual figures (FAA landed weight, ACI tonnage, AIAS half-year tonnage) are checked on a schedule that follows each release and update automatically."],
+        sources=[src(f"ACI World, {t_y[-1] if t_y else ''} airport rankings (via Wikipedia's list of busiest cargo airports)", "https://en.wikipedia.org/wiki/List_of_busiest_airports_by_cargo_traffic"),
+                 src(f"FAA, all-cargo airports by landed weight ({ust.get('as_of', '')})", ust.get("url") or "https://www.faa.gov/airports/planning_capacity/passenger_allcargo_stats/passenger/ARP-CY2025-all-cargo-airports.pdf"),
+                 src("Alaska International Airport System, Monthly Air Service Dashboard", "https://dot.alaska.gov/aias/dashboard/"),
                  src("FAA, all-cargo data, previous years", "https://www.faa.gov/airports/planning_capacity/passenger_allcargo_stats/passenger/previous_years"),
-                 src("Alaska International Airport System, 2026 Development Report, Q1–Q2", "https://dot.alaska.gov/aias/assets/2026-AIAS-Development-Report-Q1Q2.pdf"),
+                 src(hy.get("source", "Alaska International Airport System, Development Report"), hy.get("url") or "https://dot.alaska.gov/aias/assets/2026-AIAS-Development-Report-Q1Q2.pdf"),
                  src("Alaska International Airport System, Biannual Report, Q3–Q4 2025", "https://dot.alaska.gov/aias/assets/AIAS-Biannual-Report-Q3-Q4-2025.pdf"),
                  src("Alaska International Airport System, Overview of ANC Air Cargo Activity 2016–2024", "https://dot.alaska.gov/aias/assets/Overview-of-ANC-Air-Cargo-Activity-2016-2024.pdf"),
                  src("McKinley Research Group for AEDC, ANC Economic Impact Study (2023)", "https://dot.alaska.gov/aias/assets/AEDC-ANC-Economic-Impact-Report.pdf"),
