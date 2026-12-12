@@ -409,9 +409,10 @@ def update_monthly(d):
 # ------------------------------------------------------------------ main
 
 def save(d):
-    d["monthly"] = dict(sorted((d.get("monthly") or {}).items()))
-    d["quarters"] = dict(sorted((d.get("quarters") or {}).items()))
-    OUT.write_text(json.dumps(d, indent=1) + "\n")
+    # Sort a copy: update_monthly keeps a reference to d["monthly"], so never replace it.
+    out = dict(d, monthly=dict(sorted((d.get("monthly") or {}).items())),
+               quarters=dict(sorted((d.get("quarters") or {}).items())))
+    OUT.write_text(json.dumps(out, indent=1) + "\n")
 
 
 def main():
