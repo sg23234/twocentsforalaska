@@ -12,6 +12,8 @@ on:
     paths:
       - "scripts/**"
       - "site/data/manual/**"
+      - "site/data/nonresident-workers.json"   # hand-kept report tables live here too
+      - "site/data/business-licenses.json"     # hand-kept annual counts live here too
       - "site/*/index.html"
       - ".github/workflows/refresh-data.yml"
 

@@ -1,5 +1,5 @@
 {
- "_about": "Hand-built estimate of Alaska's current account for calendar 2024, in billions of dollars. Each line has a central value, a low-high range, a confidence grade, how it was estimated and its source. scripts/build_pages.py adds the lines up, works out the goods-and-services balance from GDP minus spending by Alaskans, and combines the ranges. Edit a number here and rebuild; the page and the front-page panel follow.",
+ "_about": "Hand-built estimate of Alaska's current account for calendar 2024, in billions of dollars. Each line has a central value, a low-high range, a confidence grade, how it was estimated and its source. scripts/build_pages.py adds the lines up, works out the goods-and-services balance from GDP minus spending by Alaskans, and combines the ranges. Edit a number here and rebuild; the page and the front-page panel follow. Measured lines are filled at build time from fetched data for 'year' (see ca_auto in build_pages.py): GDP and PCE (FRED), household investment income (FRED AKODIV times 'share'), nonresident wages (data/nonresident-workers.json) and crude oil volume (TAPS throughput in data/oil.json, times the hand-set 'price'). Their values here are fallbacks.",
  "year": "2024",
  "updated": "Nov 2026",
  "absorption": {
@@ -52,6 +52,8 @@
    "low": 12.9,
    "high": 14.3,
    "confidence": "High",
+   "price": 79.86,
+   "price_basis": "average of DOR's FY2024 $85.24 and FY2025 $74.48",
    "basis": "North Slope output of about 464,500 barrels a day (average of FY2024 and FY2025) times an ANS West Coast price of about $80 (average of FY2024's $85.24 and FY2025's $74.48), for 366 days. Valued at the delivered price; tanker shipping is on the import side.",
    "source": "DOR Revenue Sources Book, Fall 2024 and Spring 2025"
   },
@@ -190,6 +192,9 @@
    "low": 6.5,
    "high": 8.7,
    "confidence": "Low",
+   "share": 0.7,
+   "share_low": 0.6,
+   "share_high": 0.8,
    "basis": "BEA counts $10.8B of dividends, interest and rent received by Alaskans in 2024, including income credited through pension funds. About 70% (range 60 to 80%) is assumed to come from outside the state, after removing rent and interest paid within Alaska.",
    "source": "BEA via FRED, AKODIV; share is an estimate"
   },

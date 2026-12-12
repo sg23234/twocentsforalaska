@@ -370,7 +370,7 @@ def firm_entry():
 
 
 def business_licenses():
-    a = load("manual/business-licenses").get("annual") or {}
+    a = (load("business-licenses") or load("manual/business-licenses")).get("annual") or {}
     fy, new = a.get("fy") or [], a.get("new") or []
     if len(new) < 2:
         return None
@@ -673,7 +673,7 @@ def airfare():
 
 
 def nonresident():
-    m = load("manual/nonresident-workers")
+    m = load("nonresident-workers") or load("manual/nonresident-workers")
     h = m.get("history") or {}
     ys, ps = h.get("years") or [], h.get("pct_workers") or []
     if len(ps) < 2:
@@ -765,12 +765,12 @@ ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electr
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "bizapps": "business-formation", "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "airprice": "air-cargo", "prod": "productivity",
-           "entry": "firm-dynamics", "licenses": "manual/business-licenses", "pop": "population", "postings": "job-postings",
+           "entry": "firm-dynamics", "licenses": "business-licenses", "pop": "population", "postings": "job-postings",
            "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
            "anccargo": "manual/air-cargo",
-           "airfare": "airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker",
+           "airfare": "airfare", "nonres": "nonresident-workers", "youngcost": "manual/young-worker",
            "gca": "manual/natural-gas", "amhs_traffic": "manual/amhs"}
 
 
