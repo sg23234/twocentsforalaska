@@ -2532,10 +2532,6 @@ def personal_income_page(tile):
     PI = "personal-income"
     q = lambda sid, **k: {"file": PI, "series": sid, **k}
     share = q("AK_TRANSFERS", calc="ratio", over=q("AKOTOT"), scale=100, dec=1, suffix="%")
-    vs_us = []
-    if f.get("pc_year"):
-        vs_us = [f"In {f['pc_year']}, Alaska's personal income per person was ${f['pc']:,.0f}, {f['pc'] / f['us'] * 100 - 100:.0f}% above the U.S. figure of ${f['us']:,.0f}. "
-                 f"After adjusting for prices, it was ${f['rpc']:,.0f} against ${f['rus']:,.0f} for the U.S., a gap of {abs(f['rpc'] / f['rus'] * 100 - 100):.0f}%."]
     rpp_note = ""
     if f.get("rpp"):
         hs = dict(f["rpp"]).get("Housing")
@@ -2557,11 +2553,6 @@ def personal_income_page(tile):
                                                             {"file": PI, "id": "AKODIV", "label": "Dividends", "scale": 0.001},
                                                             {"file": PI, "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
                       "Annual averages of quarterly figures; dividends include interest and rent, and transfers include the PFD. Latest year shown may be partial. Source: BEA via FRED; transfers worked out from BEA figures (see Data notes).", agg="mean", dec=0, prefix="$", suffix="B", **{"from": "1998-01-01"})),
-        section("Per person, before and after prices", "Alaska's income per person is above the U.S. average, and most of the gap disappears once prices are taken into account. " + (vs_us[0] if vs_us else ""),
-                chart("Per capita personal income, Alaska as a percent of the U.S.", "line",
-                      [{"file": PI, "id": "AKPCPI", "label": "Nominal", "div": {"file": PI, "series": "A792RC0A052NBEA", "scale": 100}},
-                       {"file": PI, "id": "AKRPIPC", "label": "Real", "div": {"file": PI, "series": "RPIPCUS", "scale": 100}}],
-                      "U.S. = 100. Nominal is in current dollars; real adjusts for prices using BEA's regional price parities and starts in 2008. Latest: {date}. Source: BEA via FRED.", dec=0, zero=False, **{"from": "1990-01-01"})),
         section("Workers who live outside Alaska", "BEA counts earnings where workers live. Its residence adjustment takes out pay earned in Alaska by people who live elsewhere, net of what Alaskans earn in other states.",
                 chart("Residence adjustment", "line", [{"file": PI, "id": "AKEADJ", "label": "Adjustment", "scale": 0.001}],
                       "Millions of dollars, seasonally adjusted annual rate. Negative means more earnings leave than come in. Shown from 2008: BEA's series shrinks by almost half between 2007 and 2008 and steps again in 2016, likely from updates to the commuting data behind it rather than changes in who works here. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="M", zero=False, **{"from": "2008-01-01"}),
