@@ -899,6 +899,16 @@ def derive_nonoil(data):
         S[sid] = {"label": f"Real GDP excluding mining, oil and gas ({freq}), chain-subtracted from BEA figures",
                   "units": units, "freq": freq, "kind": "level", "derived": True, **got}
         print(f"  {sid}: {len(got['values'])} obs, latest {got['dates'][-1]} = {got['values'][-1]:,.1f}")
+    # nominal non-oil GDP: current dollars add up, so plain subtraction is right here.
+    # Divided by AK_NONOIL_RGSP it gives the non-oil price index on the GDP page.
+    if "AKNGSP" in S and "AKMINNGSP" in S:
+        nt, nm = (dict(zip(S[k]["dates"], S[k]["values"])) for k in ("AKNGSP", "AKMINNGSP"))
+        dates = sorted(set(nt) & set(nm))
+        S["AK_NONOIL_NGSP"] = {"label": "GDP excluding mining, oil and gas (annual), current dollars", "units": "millions of dollars",
+                               "freq": "annual", "kind": "level", "derived": True, "dates": dates,
+                               "values": [round(nt[d] - nm[d], 1) for d in dates]}
+    else:
+        problems.append(("AK_NONOIL_NGSP", "inputs missing", False))
     return problems
 
 

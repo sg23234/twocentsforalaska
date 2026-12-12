@@ -1794,6 +1794,60 @@ def seasonal_page(G, tile):
                   date=lastd, period=f"Jan–{MON[mf_k - 1]} {yr}", cadence="Monthly", source="Alaska DOLWD"))
 
 
+def gdp_facts():
+    """Figures the GDP page quotes in its text, read at build time from data/gdp.json."""
+    S = (load("gdp").get("series") or {})
+    m = lambda k: dict(zip(S[k]["dates"], S[k]["values"])) if k in S else {}
+    n, r, mn, mr, nn, nr = (m(k) for k in ("AKNGSP", "AKRGSP", "AKMINNGSP", "AKMINRGSP", "AK_NONOIL_NGSP", "AK_NONOIL_RGSP"))
+    f = {}
+    ys = sorted(set(n) & set(r) & set(mn) & set(mr) & set(nn) & set(nr))
+    if ys:
+        y = ys[-1]
+        f.update(year=y[:4], nom=n[y] / 1000, real=r[y] / 1000, gap=(n[y] - r[y]) / 1000, p_all=n[y] / r[y] * 100 - 100,
+                 p_oil=mn[y] / mr[y] * 100 - 100, p_rest=nn[y] / nr[y] * 100 - 100)
+    nq, rq = m("AKNQGSP"), m("AKRQGSP")
+    qs = sorted(set(nq) & set(rq))
+    if len(qs) >= 2:
+        a, b = qs[-2], qs[-1]
+        f.update(q=fdate(b, "quarterly"), q_nom=((nq[b] / nq[a]) ** 4 - 1) * 100, q_real=((rq[b] / rq[a]) ** 4 - 1) * 100)
+    return f
+
+
+def gdp_body():
+    f = gdp_facts()
+    G_ = "gdp"
+    gap = []
+    if f.get("year"):
+        gap.append(f"In {f['year']}, nominal GDP was ${f['nom']:.1f}B and real GDP ${f['real']:.1f}B in 2017 dollars. The ${f['gap']:.1f}B difference is not extra output. "
+                   f"It is how much the prices of what Alaska produces have risen since 2017: about {f['p_all']:.0f}% on average. Because real GDP is stated in 2017 prices, the two lines meet in 2017 and the gap after that tracks prices.")
+    gap.append("When nominal GDP grows much faster than real GDP, rising prices are doing the work, often oil. When the two grow together, Alaska is producing more. When real GDP stalls while nominal GDP climbs, prices are rising on flat output.")
+    if f.get("q"):
+        gap.append(f"In {f['q']}, nominal GDP {'grew' if f['q_nom'] >= 0 else 'fell'} at a {abs(f['q_nom']):.1f}% annual rate while real GDP {'grew' if f['q_real'] >= 0 else 'fell'} {abs(f['q_real']):.1f}%"
+                   + (": higher prices, not more production." if f["q_nom"] > 0 >= f["q_real"] else "."))
+    prices = ""
+    if f.get("year"):
+        ab = lambda v: f"{abs(v):.0f}% {'above' if v >= 0 else 'below'}"
+        prices = (f" In {f['year']}, non-oil prices were {ab(f['p_rest'])} 2017 levels and oil and gas prices {ab(f['p_oil'])}"
+                  + (", so most of that year's gap came from price increases across the rest of the economy, not from oil." if f["p_rest"] > f["p_oil"] else ", so oil prices account for much of that year's gap."))
+    return [
+        section("Real and nominal GDP", "Real GDP measures the volume of what Alaska produces, valued at 2017 prices: barrels pumped, freight hauled, fish processed, buildings put up, services delivered. Nominal GDP values the same output at each year's own prices, which is what drives wages, profits, and oil and gas revenue to the state. This site leads with real GDP so that an oil price spike or general inflation doesn't look like growth.",
+                chart("Real and nominal GDP", "line", [{"file": G_, "id": "AKRGSP", "label": "Real", "scale": 0.001},
+                                                       {"file": G_, "id": "AKNGSP", "label": "Nominal", "scale": 0.001}],
+                      "Billions of dollars, annual. Real is in chained 2017 dollars; nominal in current dollars. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="B"),
+                text("Reading the gap", gap)),
+        section("Prices behind the gap", "Price index of Alaska's output, 2017 = 100, worked out as nominal GDP divided by real GDP. Oil and gas moves with crude prices; the rest of the economy has risen more steadily." + prices,
+                chart("Price index of Alaska's output", "line", [{"file": G_, "id": "AKNGSP", "label": "Total", "div": {"file": G_, "series": "AKRGSP", "scale": 100}},
+                                                                {"file": G_, "id": "AKMINNGSP", "label": "Oil & gas", "div": {"file": G_, "series": "AKMINRGSP", "scale": 100}},
+                                                                {"file": G_, "id": "AK_NONOIL_NGSP", "label": "Non-oil", "div": {"file": G_, "series": "AK_NONOIL_RGSP", "scale": 100}}],
+                      "2017 = 100. Annual. Oil & gas is BEA's whole mining sector. Latest: {date}. Source: BEA via FRED; worked out from BEA figures (see Data notes).", dec=0, zero=False)),
+        section("Quarterly growth", "Percent change at an annual rate: real GDP, total and non-oil, and nominal GDP.",
+                chart("Quarterly GDP growth", "bars", [{"file": G_, "id": "AKRQGSP", "label": "Real", "transform": "qgrowth"},
+                                                       {"file": G_, "id": "AK_NONOIL_RQGSP", "label": "Real non-oil", "transform": "qgrowth"},
+                                                       {"file": G_, "id": "AKNQGSP", "label": "Nominal", "transform": "qgrowth"}],
+                      "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"})),
+    ]
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -2698,13 +2752,12 @@ def pages():
     # ======================= MACRO =======================
     G = "Macro"
     P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
-        lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, so non-oil GDP is shown alongside it. Quarterly state figures are often revised by several points.",
-        body=[
-              section("Quarterly growth", "Real GDP, percent change at an annual rate, total and non-oil.",
-                      chart("Quarterly real GDP growth", "bars", [{"file": "gdp", "id": "AKRQGSP", "label": "Total", "transform": "qgrowth"},
-                                                                 {"file": "gdp", "id": "AK_NONOIL_RQGSP", "label": "Non-oil", "transform": "qgrowth"}],
-                            "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"}))],
+        lead="The value of everything produced in Alaska, from the Bureau of Economic Analysis. Real GDP, adjusted for inflation, is the headline; nominal GDP, in each year's own prices, is shown beside it. Oil and gas swing the total, so non-oil GDP is shown too. Quarterly state figures are often revised by several points.",
+        body=gdp_body(),
         notes=["State GDP comes out about three months after each quarter. Every September, BEA revises several years at once.",
+               "Quarterly figures are seasonally adjusted annual rates: a quarter's output multiplied up to a yearly pace. Growth rates are annualized, so a 1% rise in one quarter shows as about 4%. The annual figures are separate BEA estimates, not averages of the quarters, and both are revised.",
+               "Real GDP is in chained 2017 dollars: BEA measures the change in volume from year to year, weighting each industry by its current prices, and links those changes into an index expressed in 2017 dollars. That is why real and nominal GDP are equal in 2017 and why chained figures for industries don't add up to the total.",
+               "The price index on this page is nominal GDP divided by real GDP, times 100 (BEA calls it the implicit price deflator). It covers the prices of what Alaska produces, including crude oil sold outside the state, not the prices Alaskans pay, which the consumer price index measures. The non-oil index divides nominal GDP minus mining, oil and gas by the chain-subtracted real non-oil figure.",
                "GDP counts output produced in Alaska. Permanent Fund earnings and dividends are income to Alaskans but are not part of state GDP.",
                "Mining in BEA's figures is mining, quarrying, and oil and gas extraction, which in Alaska is mostly oil and gas.",
                "Non-oil GDP is real GDP minus that whole mining sector. Hard-rock mines such as Red Dog and Fort Knox come out along with oil and gas, because BEA's quarterly state figures don't separate them; they were about a quarter of the sector's output in 2024.",
@@ -3239,9 +3292,11 @@ def macro_panel(slug, P, big=False):
                      {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
                     "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=h)
         subs = [sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Nominal GDP, {year}", {"file": "gdp", "series": "AKNGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Oil & gas GDP, {year}", {"file": "gdp", "series": "AKMINRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
-                sub("Growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+                sub("Real growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+                sub("Nominal growth, {date}", {"file": "gdp", "series": "AKNQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
                 sub("Oil & gas share", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
                 sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})]
         more = "GDP page →"
