@@ -156,6 +156,7 @@ DASHBOARDS = {
     "key-sectors": {"source": "dolwd", "soft": True, "series": {
         "Total Nonfarm": s("Payroll jobs, total nonfarm", "jobs", "monthly", "level"),
         "Trade, Transportation, Utilities": s("Payroll jobs, trade, transportation and utilities", "jobs", "monthly", "level"),
+        "Trans/Warehouse/Utilities": s("Payroll jobs, transportation, warehousing and utilities", "jobs", "monthly", "level", optional=True),
         "Construction": s("Payroll jobs, construction", "jobs", "monthly", "level"),
         "Mining and Logging": s("Payroll jobs, mining and logging (includes oil and gas)", "jobs", "monthly", "level"),
         "Oil & Gas": s("Payroll jobs, oil and gas", "jobs", "monthly", "level"),
@@ -168,6 +169,7 @@ DASHBOARDS = {
         "Local Government": s("Payroll jobs, local government (incl. schools)", "jobs", "monthly", "level"),
         "State Government": s("Payroll jobs, state government", "jobs", "monthly", "level"),
         "Federal Government": s("Payroll jobs, federal government (civilian)", "jobs", "monthly", "level"),
+        "Government": s("Payroll jobs, government (federal, state, local and tribal)", "jobs", "monthly", "level", optional=True),
     }},
     # ANC air cargo page: BLS state payroll detail via FRED, thousands of jobs,
     # not seasonally adjusted. Optional so a FRED hiccup only warns.

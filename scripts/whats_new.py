@@ -113,7 +113,7 @@ def payroll():
     # which industries drove the change
     moves = []
     for sid, x in load("key-sectors")["series"].items():
-        if sid in ("Total Nonfarm", "Mining and Logging") or not x.get("dates"):
+        if sid in ("Total Nonfarm", "Mining and Logging", "Government", "Trans/Warehouse/Utilities") or not x.get("dates"):
             continue
         a, b = at(x, d), at(x, yago(d))
         if a is not None and b is not None:

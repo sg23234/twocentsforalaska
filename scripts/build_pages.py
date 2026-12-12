@@ -1556,6 +1556,244 @@ def young_worker_page(G, tile):
                   cadence="Yearly", source="DOLWD, ISER, BTS"))
 
 
+# ---------------------------------------------------------------- seasonal payroll swing
+
+SEASONAL_SECTORS = [  # (DOLWD name, short label, color)
+    ("Manufacturing", "Manufacturing (mostly seafood)", ACC),
+    ("Leisure & Hospitality", "Leisure and hospitality", ORANGE),
+    ("Trans/Warehouse/Utilities", "Transportation, warehousing, utilities", BLUE),
+    ("Construction", "Construction", "#6B4C9A"),
+]
+BASELINE_SECTORS = [
+    ("Government", "Government", INK),
+    ("Health Care", "Health care", "#7A8599"),
+    ("Oil & Gas", "Oil and gas", "#2E7D6B"),
+]
+SUMMER = range(5, 10)  # May–September: where the summer peak is looked for
+
+
+def para(*parts):
+    """A paragraph mixing plain text and (label, href) links, for prose that points to other pages."""
+    return "<p>" + "".join(f'<a href="{E(x[1])}">{E(x[0])}</a>' if isinstance(x, tuple) else E(x) for x in parts if x) + "</p>"
+
+
+def textlinks(title, paras):
+    paras = [p for p in paras if p]
+    return f'<div class="textblock"><h3>{E(title)}</h3>{"".join(paras)}</div>' if paras else ""
+
+
+def seasonal_page(G, tile):
+    """The summer payroll swing: which industries stretch between January and midsummer and which
+    barely move. Everything is worked out here from data/key-sectors.json (DOLWD CES, refreshed by
+    fetch_data.py) and data/nonresident-workers.json, so the figures and the prose move with the data.
+    The analysis text below is written to the numbers: when a comparison stops holding, its sentence
+    changes or drops out rather than going stale."""
+    ks = load("key-sectors").get("series") or {}
+    if not all(ks.get(n) for n, _, _ in SEASONAL_SECTORS + BASELINE_SECTORS) or not ks.get("Total Nonfarm"):
+        return None
+
+    def by_year(name):
+        out = {}
+        for d, v in zip(ks[name]["dates"], ks[name]["values"]):
+            if v is not None:
+                out.setdefault(int(d[:4]), {})[int(d[5:7])] = v
+        return out
+
+    Y = {n: by_year(n) for n in ks}
+    tot = Y["Total Nonfarm"]
+    # The year shown: the latest with January through September, so its summer peak is in.
+    yr = max(y for y, m in tot.items() if all(k in m for k in range(1, 10)))
+    last_m = max(tot[yr])
+    lastd = f"{yr}-{last_m:02d}-01"
+
+    def peak(name, y):
+        m = Y[name].get(y, {})
+        ks_ = [k for k in SUMMER if k in m]
+        if 1 not in m or not ks_:
+            return None
+        k = max(ks_, key=lambda k: m[k])
+        return k, m[k], m[1]
+
+    def swing(name, y, jobs=False):
+        p = peak(name, y)
+        return None if not p else (p[1] - p[2]) if jobs else (p[1] / p[2] - 1) * 100
+
+    def avg(xs):
+        xs = [x for x in xs if x is not None]
+        return sum(xs) / len(xs) if xs else None
+
+    def ann(name, y):
+        m = Y[name].get(y, {})
+        ms = [k for k in range(1, last_m + 1)] if y == yr else list(range(1, 13))
+        return avg([m.get(k) for k in ms]) if all(k in m for k in ms) else None
+
+    years = sorted(y for y in tot if y <= yr and peak("Manufacturing", y))
+    tens = [y for y in years if 2010 <= y <= 2019]
+    mf, mf_k, mf_jan = peak("Manufacturing", yr)[1], peak("Manufacturing", yr)[0], peak("Manufacturing", yr)[2]
+    mf_sw, mf_10 = swing("Manufacturing", yr), avg([swing("Manufacturing", y) for y in tens])
+    # lowest manufacturing summer peak since ... (2020's pandemic summer set aside)
+    mf_since = next((y for y in sorted(years, reverse=True) if y < yr and y != 2020 and peak("Manufacturing", y)[1] <= mf), None)
+    mf_1519 = avg([peak("Manufacturing", y)[1] for y in years if 2015 <= y <= 2019])
+    lh_sw, lh_10 = swing("Leisure & Hospitality", yr), avg([swing("Leisure & Hospitality", y) for y in tens])
+    tw_k, tw, tw_jan = peak("Trans/Warehouse/Utilities", yr)
+    tw_sw = swing("Trans/Warehouse/Utilities", yr)
+    tw_run = 0  # consecutive years with a new summer high
+    for y in sorted(years, reverse=True):
+        prev = [peak("Trans/Warehouse/Utilities", x)[1] for x in years if x < y]
+        if prev and peak("Trans/Warehouse/Utilities", y)[1] > max(prev):
+            tw_run += 1
+        else:
+            break
+    co_k, co, co_jan = peak("Construction", yr)
+    co_sw, co_10 = swing("Construction", yr), avg([swing("Construction", y) for y in tens])
+    co_jobs, co_jobs10 = swing("Construction", yr, True), avg([swing("Construction", y, True) for y in tens])
+    co_peak10 = avg([peak("Construction", y)[1] for y in tens])
+    co_jan_max = max((Y["Construction"][y][1], y) for y in years)
+    tn_k, tn, tn_jan = peak("Total Nonfarm", yr)
+    tn_jobs, tn_10 = tn - tn_jan, avg([swing("Total Nonfarm", y, True) for y in tens])
+    tn_rest = [(swing("Total Nonfarm", y, True), y) for y in years if y != 2020]  # 2020: no summer hiring to speak of
+    tn_low = tn_jobs <= min(v for v, _ in tn_rest)
+    tn_tie = [y for v, y in tn_rest if y != yr and v == tn_jobs]
+    lg = Y.get("Local Government", {}).get(yr, {})
+    lg_drop = (lg[1] - min(lg[k] for k in SUMMER if k in lg)) if lg.get(1) else None
+
+    gov, hc, og = ann("Government", yr), ann("Health Care", yr), ann("Oil & Gas", yr)
+    mfa, tna = ann("Manufacturing", yr), ann("Total Nonfarm", yr)
+    share = (gov + hc) / tna * 100
+    y0 = min(y for y in years if ann("Health Care", y) and ann("Government", y))
+    share0 = (ann("Government", y0) + ann("Health Care", y0)) / ann("Total Nonfarm", y0) * 100
+    hc0 = ann("Health Care", y0)
+    gov_pk = max((ann("Government", y), y) for y in years if y < yr and ann("Government", y))
+    og_pk = max((ann("Oil & Gas", y), y) for y in years if ann("Oil & Gas", y))
+    og_lo = min((ann("Oil & Gas", y), y) for y in years if ann("Oil & Gas", y))
+
+    nr = load("nonresident-workers") or {}
+    nrg = {r[0]: r[3] for r in (nr.get("industry_groups") or {}).get("rows", [])}
+    nr_y = (nr.get("industry_groups") or {}).get("year")
+    nh = nr.get("history") or {}
+    nr_tot = (nh.get("pct_workers") or [None])[-1]
+    nr_top = nr_tot is not None and nr_tot >= max(nh.get("pct_workers") or [0])
+
+    MF = lambda k: MONTHS_FULL[k - 1]
+    k_ = lambda v, dec=1: fnum(v / 1000, dec, suffix="k")
+    pc = lambda v, sign=True: fnum(v, 0, suffix="%", sign=sign)
+    YTD = f"January–{MF(last_m)} average" if last_m < 12 else "full-year average"
+
+    # Chart 1: this year by month, January = 100
+    mlabs = [MON[k - 1] for k in range(1, last_m + 1)]
+    idx = lambda n: [Y[n][yr][k] / Y[n][yr][1] * 100 if k in Y[n][yr] else None for k in range(1, last_m + 1)]
+    ch_idx = lines(f"Payroll jobs by month, {yr} (January = 100)", mlabs,
+                   [(lab, idx(n), c) for n, lab, c in SEASONAL_SECTORS + BASELINE_SECTORS],
+                   f"Each industry's jobs divided by its own January {yr} level. Preliminary. Source: Alaska DOLWD, Current Employment Statistics, not seasonally adjusted.",
+                   dec=0, step=25)
+    # Chart 2: levels of the seasonal industries over the past few years (rebuilt on every refresh)
+    span = [(y, k) for y in range(yr - 3, yr + 1) for k in range(1, 13) if k in tot.get(y, {})]
+    ch_lvl = lines("Seasonal industries, payroll jobs by month (thousands)", [str(y) if k == 1 else "" for y, k in span],
+                   [(lab, [Y[n].get(y, {}).get(k, 0) / 1000 or None for y, k in span], c) for n, lab, c in SEASONAL_SECTORS],
+                   f"Not seasonally adjusted. Latest: {month(lastd)} (preliminary). Source: Alaska DOLWD, Current Employment Statistics.",
+                   dec=1, step=10)
+    # Chart 3: the summer swing by year
+    ylabs = [str(y) if y % 5 == 0 else "" for y in years]
+    ch_hist = lines("Summer swing by year: peak month vs. January", ylabs,
+                    [(lab, [swing(n, y) for y in years], c) for n, lab, c in SEASONAL_SECTORS],
+                    f"Percent by which each industry's highest month from May to September was above January of the same year, {years[0]}–{yr}. In 2020 the pandemic wiped out most summer hiring. Source: Alaska DOLWD, Current Employment Statistics.",
+                    dec=0, step=50)
+    # Chart 4: the baseline, annual averages
+    by = [y for y in years if y >= y0]
+    ch_base = lines("Average payroll jobs per year (thousands)", [str(y) if y % 5 == 0 else "" for y in by],
+                    [(lab, [(ann(n, y) or 0) / 1000 or None for y in by], c) for n, lab, c in BASELINE_SECTORS + SEASONAL_SECTORS[:1]],
+                    f"Annual averages; {yr} is the {YTD}. Source: Alaska DOLWD, Current Employment Statistics.", dec=1, step=20)
+    nr_order = ["Seafood Processing", "Leisure and Hospitality", "Oil Industry", "Construction", "Trade, Transportation and Utilities", "Educational and Health Services"]
+    ch_nr = hbar(f"Share of workers who were nonresidents, {nr_y}", sorted([(g, nrg[g]) for g in nr_order if g in nrg], key=lambda r: -r[1]),
+                 "Everyone who worked in the industry during the year. Source: Alaska DOLWD, Nonresidents Working in Alaska.",
+                 dec=1, suffix="%", highlight="Seafood", lw=300) if nrg else ""
+
+    # ---------------------------------------------------------------- analysis prose
+    # Written to the numbers above. Review here: every figure is filled from the data at build time.
+    lead = (f"Alaska's payrolls stretch by about {fnum(round(tn_jobs, -2))} jobs between January and midsummer, then contract again. "
+            "Which industries stretch, and which barely move, shows where the economy adjusts quickly to demand and where it may be running into limits.")
+
+    s1 = textlinks("What the numbers show", [
+        para(f"Construction rose from {k_(co_jan)} jobs in January {yr} to {k_(co)} in {MF(co_k)}, up {pc(co_sw, False)}. "
+             f"In the 2010s its summer swing averaged {pc(co_10, False)}, or about {fnum(round(co_jobs10, -2))} jobs; in {yr} it was {fnum(round(co_jobs, -2))}."),
+        para("The narrower swing comes from a higher winter base, not a smaller summer. "
+             + (f"January construction employment, {k_(co_jan)}, was " + ("the highest on record" if co_jan_max[1] == yr else f"second only to {k_(co_jan_max[0])} in {co_jan_max[1]}") + f" (the series starts in {years[0]}), "
+                if co_jan >= sorted(Y['Construction'][y][1] for y in years)[-2] else f"January construction employment was {k_(co_jan)}, ")
+             + f"while the summer peak, {k_(co)}, was " + ("above" if co > co_peak10 else "below") + f" the 2010s average of {k_(co_peak10)}. "
+             "More work may now run through winter, North Slope oil field construction among it, but the monthly survey doesn't split construction by region or project, so this page can't confirm the cause."),
+        para(f"Transportation, warehousing and utilities peaked at {k_(tw)} in {MF(tw_k)}, {pc(tw_sw, False)} above January"
+             + (f", and set a new summer high for the {['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'][tw_run] if tw_run < 7 else str(tw_run) + 'th'} year in a row." if tw_run >= 2 else ".")
+             + " That's summer capacity growing, not hitting a ceiling, at least in the jobs that got filled."),
+    ])
+    s1b = textlinks("What they can't show", [
+        para("Payroll counts measure jobs that were filled, not jobs that went unfilled or projects that never started. "
+             "A housing shortage, slow permitting or costly shipping (including the Jones Act's limits on coastwise shipping) could each cap summer capacity, but none of them shows up directly in these figures. "
+             "A binding limit would show up as rising pay, postings that stay open, and rents and freight rates that climb in summer: see ",
+             ("Wage growth", "/wage-growth/"), ", ", ("Job postings", "/job-postings/"), ", ", ("Median rent", "/rent/"), ", ",
+             ("Freight costs", "/freight/"), " and ", ("New housing supply", "/new-housing/"), "."),
+    ])
+    s2 = textlinks("What the numbers show", [
+        para(f"In {yr} so far, government averaged {k_(gov)} payroll jobs and health care {k_(hc)}: {k_(gov + hc)} together, or {fnum(share, 1)}% of all payroll jobs. "
+             f"Oil and gas averaged {k_(og)}. Manufacturing averaged {k_(mfa)}, with a January floor of {k_(mf_jan)}."),
+        para(f"The mix inside that third has shifted. Government jobs peaked at an average of {k_(gov_pk[0])} in {gov_pk[1]} and are {fnum((1 - gov / gov_pk[0]) * 100, 0)}% lower now; "
+             f"health care has grown from {k_(hc0)} in {y0} to {k_(hc)}" + (", nearly doubling" if 1.8 <= hc / hc0 < 2 else ", more than doubling" if hc / hc0 >= 2 else "")
+             + f". The combined share was {fnum(share0, 1)}% in {y0}, so the baseline's weight has changed less than its makeup."),
+        para("Health care is the textbook case of what economists call Baumol's cost disease: a labor-intensive service whose productivity grows slowly, so its costs and its share of jobs tend to rise as the rest of the economy gets more productive. "
+             f"Oil and gas, by contrast, averaged {k_(og_pk[0])} jobs in {og_pk[1]}, fell to {k_(og_lo[0])} in {og_lo[1]}, and is at {k_(og)} now."),
+        para("Government isn't quite flat either: " + (f"local government drops by about {fnum(round(lg_drop, -2))} jobs from January to its summer low as school staff come off payrolls, offsetting part of the private summer surge." if lg_drop else "school staff come off local government payrolls each summer.")),
+    ])
+    s2b = textlinks("What they can't show", [
+        para("The payroll survey counts jobs by industry, not by who pays for them. Much of Alaska's health care is paid for through Medicaid, Medicare, the tribal health system and other federal programs, "
+             "but the split between privately and publicly funded jobs isn't measured here, so the question of how much of the state's payroll stability rests on transfers stays open. "
+             "For income from transfers, including the Permanent Fund dividend, see ", ("Personal income", "/personal-income/"), "."),
+    ])
+    s3 = textlinks("What the numbers show", [
+        para(f"Statewide, payroll jobs rose by {fnum(round(tn_jobs, -2))} from January to {MF(tn_k)} {yr}, compared with an average of {fnum(round(tn_10, -2))} in the 2010s"
+             + ((f", tied with {tn_tie[-1]} for the smallest" if tn_tie else ", the smallest") + f" January-to-summer gain since the series begins in {years[0]}, apart from the pandemic year 2020." if tn_low else ".")),
+        para(f"Most of the shortfall is in seafood processing. Manufacturing jobs rose {pc(mf_sw, False)} from January to {MF(mf_k)} ({k_(mf_jan)} to {k_(mf)}), against a 2010s average swing of {pc(mf_10, False)}. "
+             + (f"The {MF(mf_k)} peak was the lowest since {mf_since}, setting aside 2020, and {k_(mf_1519 - mf)} below the 2015–2019 average of {k_(mf_1519)}." if mf_since else f"The {MF(mf_k)} peak was {k_(mf_1519 - mf)} below the 2015–2019 average of {k_(mf_1519)}.")),
+        para(f"Leisure and hospitality swung {pc(lh_sw, False)}, " + ("close to" if abs(lh_sw - lh_10) < 4 else "above" if lh_sw > lh_10 else "below") + f" its 2010s average of {pc(lh_10, False)}. "
+             + (f"The summer workforce leans on people from outside: in {nr_y}, {fnum(nrg.get('Seafood Processing'), 1)}% of seafood processing workers and {fnum(nrg.get('Leisure and Hospitality'), 1)}% of leisure and hospitality workers were not Alaska residents"
+                + (f", and the nonresident share of all workers, {fnum(nr_tot, 1)}%, was the highest since the yearly series began in {nh['years'][0]}." if nr_top else ".") if nrg else "")),
+        para("Read together, these point less to Alaska failing to draw seasonal workers than to fewer seasonal jobs on offer in seafood processing: "
+             "the processing peak has shrunk while tourism's swing held and the share of workers coming from outside the state rose.") if nrg and mf_sw < mf_10 and abs(lh_sw - lh_10) < 6 else "",
+    ])
+    s3b = textlinks("What they can't show", [
+        para("These figures can't separate a drop in demand (plant closures, prices, smaller harvests) from a drop in supply (workers choosing other places, including lower-cost states where pay is rising). "
+             "Payroll counts show only the jobs that were filled. Telling the two apart would take seafood processing pay, processor announcements and the next nonresident report. See ",
+             ("Nonresident worker share", "/nonresident-workers/"), " and ", ("Net migration", "/net-migration/"), "."),
+    ])
+
+    return dict(slug="seasonal-jobs", group=G, title="Summer payroll surge", row="Labor market", status="live",
+        lead=lead,
+        stats=[stat(f"Manufacturing, {MON[mf_k - 1]} vs. Jan {yr}", f"{k_(mf)} vs. {k_(mf_jan)} jobs · 2010s average {pc(mf_10)}", value=pc(mf_sw)),
+               stat(f"Transportation and warehousing, {MON[tw_k - 1]} {yr} peak", f"Incl. utilities · {pc(tw_sw)} from January", value=k_(tw)),
+               stat("Government and health care", f"Share of payroll jobs, {yr} so far · {k_(gov + hc)} jobs vs. {k_(og)} in oil and gas", value=fnum(share, 1, suffix="%")),
+               stat("Jobs added, January to summer", f"All industries, Jan to {MON[tn_k - 1]} {yr} · 2010s average {fnum(round(tn_10, -2), sign=True)}", value=fnum(round(tn_jobs, -2), sign=True)),
+               stat(f"{yr} figures", "Revised each March when DOLWD benchmarks to unemployment insurance records", value="Preliminary")],
+        body=[section("How each industry moves through the year", f"Monthly payroll jobs in {yr}, scaled so January equals 100: seasonal industries swing while the baseline barely moves. Below, the seasonal industries' actual levels over the past four years.",
+                      ch_idx, ch_lvl),
+              section("Binding constraints and summer capacity", "Construction and transportation each add thousands of jobs between January and August. Whether that's a market clearing easily or one pressing against limits depends on what happens at the margin.",
+                      s1, s1b),
+              section("The baseline: goods vs. transfers and services", "Government and health care barely follow the seasons, and together they make up about a third of Alaska's payroll jobs. Oil and gas and the winter floor of seafood processing are a fraction of that.",
+                      ch_base, s2, s2b),
+              section("Revealed preference and seasonal migration", "The summer surge depends on people coming from elsewhere. How big it is each year is one test of how attractive Alaska's seasonal work still is.",
+                      ch_hist, s3, ch_nr, s3b)],
+        notes=["Current Employment Statistics (CES) counts payroll jobs by place of work, from a monthly survey of employers. A person with two jobs is counted twice; the self-employed, most commercial fishermen and uniformed military aren't counted.",
+               "Figures are not seasonally adjusted, which is the point of this page.",
+               f"{yr} figures are preliminary. Each March, DOLWD revises the previous year's estimates to match the Quarterly Census of Employment and Wages (QCEW), a near-complete count from unemployment insurance tax records. Seasonal industries can be revised noticeably.",
+               "Summer swing: the highest month from May through September compared with January of the same year.",
+               "Manufacturing in Alaska is mostly seafood processing; DOLWD doesn't publish a separate monthly seafood processing figure for recent months.",
+               "Government includes federal civilian, state, local (including school districts) and tribal government. Health care counts private employers, including nonprofits; hospitals run by government are counted under government.",
+               "The nonresident shares come from DOLWD's annual report, which counts people who worked at any point in the year rather than jobs, and runs about two years behind."],
+        sources=[src("Alaska DOLWD, monthly employment by industry (CES)", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html"),
+                 src("Alaska DOLWD, CES data as CSV", "https://live.laborstats.alaska.gov/labforce/csv/000000/01/ces.csv"),
+                 src("Alaska DOLWD, Quarterly Census of Employment and Wages (QCEW)", "https://live.laborstats.alaska.gov/article/current-quarterly-census-employment-and-wages-qcew"),
+                 src("Alaska DOLWD, Alaska Worker Residency Information", nr.get("data_page", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information"))],
+        tile=tile(value=pc(mf_sw), change=f"2010s avg {pc(mf_10)}", unit=f"manufacturing jobs, {MON[mf_k - 1]} vs. Jan (mostly seafood)",
+                  date=lastd, period=f"Jan–{MON[mf_k - 1]} {yr}", cadence="Monthly", source="Alaska DOLWD"))
+
+
 def pages():
     P = []
     ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -2185,7 +2423,7 @@ def pages():
             if v is not None and p:
                 rows.append((meta["label"].replace("Payroll jobs, ", "").capitalize(), v, v - p, (v / p - 1) * 100))
         tot = [r for r in rows if r[0].startswith("Total")]
-        rows = tot + sorted([r for r in rows if not r[0].startswith("Total") and r[0] != "Mining and logging (includes oil and gas)"], key=lambda r: -r[1])
+        rows = tot + sorted([r for r in rows if not r[0].startswith("Total") and not r[0].startswith(("Mining and logging", "Government (", "Transportation, warehousing"))], key=lambda r: -r[1])
     P.append(dict(slug="payroll-jobs", group=G, title="Payroll jobs", row="Labor market", status="live",
         lead="The number of wage and salary jobs in Alaska, counted from a monthly survey of employers by the Alaska Department of Labor and Workforce Development. It is the most timely broad measure of the state's economy.",
         stats=[stat("Payroll jobs, {date}", "Not seasonally adjusted", {"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}),
@@ -2205,6 +2443,10 @@ def pages():
         sources=[src("Alaska DOLWD, monthly employment by industry", "https://live.laborstats.alaska.gov/labforce/000000/01/ces.html")],
         tile=tile({"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}, {"file": "key-sectors", "series": "Total Nonfarm", "calc": "yoy_diff", "sign": True, "after": " y/y"}, unit="nonfarm payroll jobs",
                   period="{date}", cadence="Monthly", source="Alaska DOLWD")))
+
+    sj = seasonal_page(G, tile)
+    if sj:
+        P.append(sj)
 
     P.append(claims_page(G, tile))
 
