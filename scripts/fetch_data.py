@@ -89,6 +89,26 @@ DASHBOARDS = {
         "AKNQGSP": s("GDP, current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
         "AKMINNQGSP": s("GDP, mining (incl. oil & gas), current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
     }},
+    # BEA state personal income (SQINC/SAINC, SARPI, SARPP) via FRED. FRED carries no
+    # state transfer-receipts series, so derive_personal_income() works it out from the
+    # BEA identity: personal income = net earnings by residence + dividends, interest
+    # and rent + transfer receipts.
+    "personal-income": {"source": "fred", "series": {
+        "AKOTOT": s("Personal income, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
+        "AKENET": s("Net earnings by place of residence, quarterly SAAR", "thousands of dollars, annual rate", "quarterly", "level"),
+        "AKODIV": s("Dividends, interest and rent, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
+        "AKEPLA": s("Earnings by place of work, quarterly SAAR", "thousands of dollars, annual rate", "quarterly", "level", optional=True),
+        "AKEADJ": s("Residence adjustment, quarterly SAAR", "thousands of dollars, annual rate", "quarterly", "level", optional=True),
+        "AKPCPI": s("Per capita personal income, Alaska", "dollars", "annual", "level"),
+        "A792RC0A052NBEA": s("Per capita personal income, United States", "dollars", "annual", "level", optional=True),
+        "AKRPI": s("Real personal income (RPP- and PCE-adjusted)", "millions of chained 2017 dollars", "annual", "level", optional=True),
+        "AKRPIPC": s("Real per capita personal income, Alaska", "chained 2017 dollars", "annual", "level", optional=True),
+        "RPIPCUS": s("Real per capita personal income, United States", "chained 2017 dollars", "annual", "level", optional=True),
+        "AKRPPALL": s("Regional price parity, all items (U.S. = 100)", "index, U.S. = 100", "annual", "index", optional=True),
+        "AKRPPGOOD": s("Regional price parity, goods (U.S. = 100)", "index, U.S. = 100", "annual", "index", optional=True),
+        "AKRPPSERVERENT": s("Regional price parity, housing services (U.S. = 100)", "index, U.S. = 100", "annual", "index", optional=True),
+        "AKRPPSERVEOTH": s("Regional price parity, other services (U.S. = 100)", "index, U.S. = 100", "annual", "index", optional=True),
+    }},
     "population": {"source": "fred", "series": {
         "AKPOP": s("Resident population (Census Bureau estimate, July 1)", "thousands of people", "annual", "level"),
         "B230RC0A052NBEA": s("Resident population, United States (BEA, midyear)", "thousands of people", "annual", "level", optional=True),
@@ -880,7 +900,29 @@ def derive_nonoil(data):
     return problems
 
 
-DERIVE = {"gdp": derive_nonoil}
+def derive_personal_income(data):
+    """Add transfer receipts and personal income excluding transfers (quarterly, millions
+    SAAR) from the identity PI = net earnings by residence + DIR + transfers. Returns problems."""
+    S = data["series"]
+    if not all(k in S for k in ("AKOTOT", "AKENET", "AKODIV")):
+        return [("AK_TRANSFERS", "inputs missing", False)]
+    tot, net, dir_ = (dict(zip(S[k]["dates"], S[k]["values"])) for k in ("AKOTOT", "AKENET", "AKODIV"))
+    dates = sorted(set(tot) & set(net) & set(dir_))
+    if not dates:
+        return [("AK_TRANSFERS", "inputs don't overlap", False)]
+    tr = [round(tot[d] - net[d] / 1000 - dir_[d], 1) for d in dates]
+    base = dict(units="millions of dollars, annual rate", freq="quarterly", kind="level", derived=True, dates=dates)
+    S["AK_NETEARN"] = {"label": "Net earnings by place of residence, quarterly SAAR (AKENET in millions)", **base,
+                       "values": [round(net[d] / 1000, 1) for d in dates]}
+    S["AK_TRANSFERS"] = {"label": "Personal current transfer receipts, quarterly SAAR, worked out as personal income minus net earnings and dividends, interest and rent",
+                         **base, "values": tr}
+    S["AK_PI_EX_TRANSFERS"] = {"label": "Personal income excluding transfer receipts, quarterly SAAR", **base,
+                               "values": [round(tot[d] - t, 1) for d, t in zip(dates, tr)]}
+    print(f"  AK_TRANSFERS: {len(dates)} obs, latest {dates[-1]} = {tr[-1]:,.1f}")
+    return []
+
+
+DERIVE = {"gdp": derive_nonoil, "personal-income": derive_personal_income}
 
 
 def write_if_changed(slug, data):

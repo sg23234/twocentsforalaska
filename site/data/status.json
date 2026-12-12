@@ -250,6 +250,28 @@
    "US-ELEC": "2026-09-01"
   }
  },
+ "personal-income": {
+  "source": "fred",
+  "latest": {
+   "AKOTOT": "2026-04-01",
+   "AKENET": "2026-04-01",
+   "AKODIV": "2026-04-01",
+   "AKEPLA": "2026-04-01",
+   "AKEADJ": "2026-04-01",
+   "AKPCPI": "2025-01-01",
+   "A792RC0A052NBEA": "2025-01-01",
+   "AKRPI": "2025-01-01",
+   "AKRPIPC": "2025-01-01",
+   "RPIPCUS": "2025-01-01",
+   "AKRPPALL": "2025-01-01",
+   "AKRPPGOOD": "2025-01-01",
+   "AKRPPSERVERENT": "2025-01-01",
+   "AKRPPSERVEOTH": "2025-01-01",
+   "AK_NETEARN": "2026-04-01",
+   "AK_TRANSFERS": "2026-04-01",
+   "AK_PI_EX_TRANSFERS": "2026-04-01"
+  }
+ },
  "population": {
   "source": "fred",
   "latest": {

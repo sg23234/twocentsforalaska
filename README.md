@@ -51,6 +51,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Page | Live (updates itself) | Hand-kept in `data/manual/` |
 |---|---|---|
 | GDP | BEA via FRED, all charts | — |
+| Personal income | BEA state personal income, per capita, real income and regional price parities via FRED (`data/personal-income.json`); transfer receipts (incl. the PFD) worked out as personal income minus net earnings and dividends, interest and rent, since FRED has no state transfers series | — (disposable income, industry earnings and boroughs would need a BEA API key) |
 | Cost of living | Urban Alaska CPI by category (BLS API) | Annual inflation (official annual averages) |
 | Housing | Building permits, mortgage rate (FRED) | Anchorage prices and vacancy |
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |

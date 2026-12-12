@@ -2388,9 +2388,139 @@ def pages():
         tile=tile({"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}, None, unit="real GDP, annual rate",
                   period="{date}", cadence="Quarterly", source="BEA")))
 
+    P.append(personal_income_page(tile))
     P.append(current_account_page(tile))
 
     return P
+
+
+# ---------------------------------------------------------------- personal income
+
+PI_SPEC = {"file": "personal-income", "series": "AKOTOT", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}
+
+
+def pi_facts():
+    """Figures the personal income page quotes in its text, read at build time."""
+    d, nr = load("personal-income"), load("nonresident-workers")
+    S = d.get("series") or {}
+    f = {}
+    rpp = {k: last(d, k) for k in ("AKRPPALL", "AKRPPGOOD", "AKRPPSERVERENT", "AKRPPSERVEOTH")}
+    if rpp["AKRPPALL"][0]:
+        f["rpp_year"] = rpp["AKRPPALL"][0][:4]
+        f["rpp"] = [(lab, rpp[k][1] - 100) for lab, k in (("All items", "AKRPPALL"), ("Goods", "AKRPPGOOD"),
+                                                          ("Housing", "AKRPPSERVERENT"), ("Other services", "AKRPPSERVEOTH")) if rpp[k][1] is not None]
+    pc, us = last(d, "AKPCPI"), last(d, "A792RC0A052NBEA")
+    rpc, rus = last(d, "AKRPIPC"), last(d, "RPIPCUS")
+    if pc[0] and us[0] == pc[0] and rpc[0] == pc[0] and rus[0] == pc[0]:
+        f.update(pc_year=pc[0][:4], pc=pc[1], us=us[1], rpc=rpc[1], rus=rus[1])
+    adj = S.get("AKEADJ")
+    if adj:  # annual average of the quarterly SAAR figures, thousands -> billions
+        by = {}
+        for dt, v in zip(adj["dates"], adj["values"]):
+            by.setdefault(dt[:4], []).append(v)
+        f["adj"] = {y: sum(v) / len(v) / 1e6 for y, v in by.items() if len(v) == 4}
+    tot = nr.get("totals") or {}
+    if tot:
+        y = max(tot)
+        if tot[y].get("nonres_wages") and str(y) in f.get("adj", {}):
+            f.update(nr_year=str(y), nr_wages=tot[y]["nonres_wages"] / 1e9, adj_nr=f["adj"][str(y)])
+    tr = S.get("AK_TRANSFERS")
+    if tr and "2022-10-01" in tr["dates"] and "2023-01-01" in tr["dates"]:
+        i = tr["dates"].index("2023-01-01")
+        f["pfd_drop"] = (tr["values"][i - 1] - tr["values"][i]) / 1000
+    return f
+
+
+def personal_income_page(tile):
+    f = pi_facts()
+    PI = "personal-income"
+    q = lambda sid, **k: {"file": PI, "series": sid, **k}
+    share = q("AK_TRANSFERS", calc="ratio", over=q("AKOTOT"), scale=100, dec=1, suffix="%")
+    vs_us = []
+    if f.get("pc_year"):
+        vs_us = [f"In {f['pc_year']}, Alaska's personal income per person was ${f['pc']:,.0f}, {f['pc'] / f['us'] * 100 - 100:.0f}% above the U.S. figure of ${f['us']:,.0f}. "
+                 f"After adjusting for prices, it was ${f['rpc']:,.0f} against ${f['rus']:,.0f} for the U.S., a gap of {abs(f['rpc'] / f['rus'] * 100 - 100):.0f}%."]
+    rpp_note = ""
+    if f.get("rpp"):
+        hs = dict(f["rpp"]).get("Housing")
+        rpp_note = (f"BEA's regional price parities put Alaska's overall price level {fnum(dict(f['rpp'])['All items'], 1, sign=True)}% from the U.S. average in {f['rpp_year']}. "
+                    + (f"Goods cost more than average, while housing costs, which BEA measures from rents, came out {fnum(hs, 1, sign=True)}% from average." if hs is not None else ""))
+    resid = ""
+    if f.get("nr_year"):
+        resid = (f"For comparison, Alaska DOLWD counts ${f['nr_wages']:.1f}B in {f['nr_year']} wages paid to workers who were not Alaska residents, "
+                 f"while BEA's net residence adjustment for the same year was {bn(f['adj_nr'], sign=True, dec=2)}. The two are built differently: "
+                 "BEA's figure is net of income Alaskans earn in other states, and it is estimated mostly from Census commuting data, which may miss short seasonal stays. "
+                 "Some of the wages DOLWD counts as nonresident may therefore remain in BEA's resident income.")
+    pfd = ""
+    if f.get("pfd_drop"):
+        pfd = (f"Transfer receipts fell by about ${f['pfd_drop']:.1f}B at an annual rate from the fourth quarter of 2022 to the first quarter of 2023, "
+               "when the dividend dropped from $3,284 (including a $662 energy relief payment) to $1,312.")
+    stats_q = [stat("Personal income growth, {date}", "Annual rate · current dollars", PI_SPEC),
+               stat("Excluding transfers", "Growth, annual rate · {date}", q("AK_PI_EX_TRANSFERS", calc="qgrowth", dec=1, suffix="%", sign=True)),
+               stat("Transfers share of income", "{date} · includes the PFD", share),
+               stat("Personal income, {date}", "Billions, annual rate", q("AKOTOT", scale=0.001, dec=1, prefix="$", suffix="B"))]
+    stats_a = [stat("Per capita personal income, {year}", "Current dollars", q("AKPCPI", prefix="$")),
+               stat("U.S. per capita, {year}", "Current dollars", q("A792RC0A052NBEA", prefix="$")),
+               stat("Real per capita, {year}", "Adjusted for Alaska prices · 2017 dollars", q("AKRPIPC", prefix="$")),
+               stat("Price level, {year}", "Regional price parity · U.S. = 100", q("AKRPPALL", dec=1))]
+    body = [
+        section("Where the income comes from", "Billions of dollars per year. BEA splits personal income into earnings (after social insurance contributions, counted where workers live), investment income, and transfers such as Social Security, Medicare, Medicaid and the Permanent Fund dividend.",
+                chart("Personal income by source", "line", [{"file": PI, "id": "AK_NETEARN", "label": "Earnings", "scale": 0.001},
+                                                            {"file": PI, "id": "AKODIV", "label": "Dividends", "scale": 0.001},
+                                                            {"file": PI, "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
+                      "Annual averages of quarterly figures; dividends include interest and rent, and transfers include the PFD. Latest year shown may be partial. Source: BEA via FRED; transfers worked out from BEA figures (see Data notes).", agg="mean", dec=0, prefix="$", suffix="B", **{"from": "1998-01-01"})),
+        section("Growth with and without transfers", "Personal income, percent change from a year earlier. Leaving out transfers takes out the dividend and one-time federal payments such as the 2020 and 2021 stimulus checks, so the second line tracks what Alaskans earn and receive from investments.",
+                chart("Personal income growth, total and excluding transfers", "line",
+                      [{"file": PI, "id": "AKOTOT", "label": "Total", "transform": "yoy_pct"},
+                       {"file": PI, "id": "AK_PI_EX_TRANSFERS", "label": "Market", "transform": "yoy_pct"}],
+                      "Quarterly, seasonally adjusted, current dollars. Market income is personal income excluding transfers: earnings plus dividends, interest and rent. Latest: {date}. Source: BEA via FRED.", dec=0, suffix="%", zero=False, **{"from": "2010-01-01"})),
+        section("Transfers each quarter", "Billions of dollars at an annual rate. The 2020 and 2021 jumps are federal pandemic payments. Changes in the dividend move the whole year rather than one quarter (see Data notes).",
+                chart("Transfer receipts, quarterly", "bars", [{"file": PI, "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
+                      "Seasonally adjusted annual rate. Latest: {date}. Worked out as personal income minus net earnings and dividends, interest and rent.", dec=1, prefix="$", suffix="B", **{"from": "2016-01-01"})),
+        section("Per person, before and after prices", "Alaska's income per person is above the U.S. average, and most of the gap disappears once prices are taken into account. " + (vs_us[0] if vs_us else ""),
+                chart("Per capita personal income, Alaska as a percent of the U.S.", "line",
+                      [{"file": PI, "id": "AKPCPI", "label": "Nominal", "div": {"file": PI, "series": "A792RC0A052NBEA", "scale": 100}},
+                       {"file": PI, "id": "AKRPIPC", "label": "Real", "div": {"file": PI, "series": "RPIPCUS", "scale": 100}}],
+                      "U.S. = 100. Nominal is in current dollars; real adjusts for prices using BEA's regional price parities and starts in 2008. Latest: {date}. Source: BEA via FRED.", dec=0, zero=False, **{"from": "1990-01-01"}),
+                hbar(f"Alaska prices compared with the U.S., {f.get('rpp_year', '')}", f.get("rpp", []),
+                     "Percent above or below the U.S. average (regional price parities). Housing is measured from rents. Source: BEA via FRED.", dec=1, suffix="%", highlight=r"^All items$") if f.get("rpp") else ""),
+        section("Workers who live outside Alaska", "BEA counts earnings where workers live. Its residence adjustment takes out pay earned in Alaska by people who live elsewhere, net of what Alaskans earn in other states.",
+                chart("Residence adjustment", "line", [{"file": PI, "id": "AKEADJ", "label": "Adjustment", "scale": 0.001}],
+                      "Millions of dollars, seasonally adjusted annual rate. Negative means more earnings leave than come in. Shown from 2008: BEA's series shrinks by almost half between 2007 and 2008 and steps again in 2016, likely from updates to the commuting data behind it rather than changes in who works here. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="M", zero=False, **{"from": "2008-01-01"}),
+                text("How it compares", [resid]) if resid else ""),
+        plan(["Disposable personal income (income after taxes; Alaska has no state income tax).",
+              "Earnings by industry: oil and gas, federal civilian, military, seafood, construction and health care.",
+              "Borough and census area figures: income per person and the share from transfers."],
+             title="What this page could add with a BEA data key"),
+    ]
+    notes = [
+        "Personal income is income received by people who live in Alaska: earnings from work, dividends, interest and rent, and transfer receipts, minus contributions for social insurance. It is not the same as GDP, which counts what is produced in the state, wherever the income goes.",
+        "The Permanent Fund dividend is counted in transfer receipts, alongside Social Security, Medicare, Medicaid and veterans' benefits. It is not in GDP.",
+        "In BEA's seasonally adjusted quarterly figures, the October dividend payment doesn't show up as a fourth-quarter spike. A change in the dividend shifts transfer receipts for the whole year instead. " + pfd,
+        "FRED doesn't carry Alaska's transfer receipts as a series, so this page works them out from BEA's own definition: personal income minus net earnings by place of residence and dividends, interest and rent.",
+        "Quarterly figures are seasonally adjusted annual rates in current dollars. Real (price-adjusted) personal income is published only once a year, and BEA adjusts it for both national inflation and Alaska's price level.",
+        rpp_note,
+        "Regional price parities are a statewide average. Prices in rural Alaska, where much of the food and fuel is flown or barged in, are higher than the statewide figure suggests.",
+        "State personal income comes out about three months after each quarter, on the same day as state GDP. Every September, BEA revises several years at once.",
+    ]
+    sources = [src("BEA, State Personal Income", "https://www.bea.gov/data/income-saving/personal-income-by-state"),
+               src("BEA, Regional Price Parities by State and Metro Area", "https://www.bea.gov/data/prices-inflation/regional-price-parities-state-and-metro-area"),
+               src("FRED, AKOTOT (personal income, quarterly)", "https://fred.stlouisfed.org/series/AKOTOT"),
+               src("FRED, AKENET (net earnings by place of residence)", "https://fred.stlouisfed.org/series/AKENET"),
+               src("FRED, AKODIV (dividends, interest and rent)", "https://fred.stlouisfed.org/series/AKODIV"),
+               src("FRED, AKEADJ (residence adjustment)", "https://fred.stlouisfed.org/series/AKEADJ"),
+               src("FRED, AKPCPI (per capita personal income)", "https://fred.stlouisfed.org/series/AKPCPI"),
+               src("FRED, A792RC0A052NBEA (U.S. per capita personal income)", "https://fred.stlouisfed.org/series/A792RC0A052NBEA"),
+               src("FRED, AKRPI and AKRPIPC (real personal income)", "https://fred.stlouisfed.org/series/AKRPIPC"),
+               src("FRED, RPIPCUS (U.S. real per capita personal income)", "https://fred.stlouisfed.org/series/RPIPCUS"),
+               src("FRED, AKRPPALL (regional price parity, all items)", "https://fred.stlouisfed.org/series/AKRPPALL"),
+               src("Alaska DOLWD, worker residency data", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information")]
+    return dict(slug="personal-income", group="Macro", title="Personal income", row="Macro", status="live",
+        lead="What Alaskans earn and receive, from the Bureau of Economic Analysis: pay from work, investment income, and transfers, including the Permanent Fund dividend. Unlike GDP, it counts income where people live, so it includes the dividend and leaves out pay that goes to workers living outside the state.",
+        stat_groups=[stat_group("Quarterly", "Latest quarter · seasonally adjusted", stats_q, cols=4),
+                     stat_group("Annual", "Latest full year", stats_a, cols=4)],
+        body=body, notes=[n for n in notes if n], sources=sources,
+        tile=tile(PI_SPEC, None, unit="personal income, annual rate", period="{date}", cadence="Quarterly", source="BEA"))
 
 
 # ---------------------------------------------------------------- current account
@@ -2672,7 +2802,7 @@ ROW_INTRO = {
 # shows on the tile, so a tile can't say "Yearly" and sit in the Pulse.
 PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
 BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
-MACRO_SLUGS = ("gdp", "current-account")
+MACRO_SLUGS = ("gdp", "personal-income", "current-account")
 
 NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a>'
        '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
@@ -2810,12 +2940,17 @@ def macro_html(P):
                        {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001},
                        {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
                       "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=200)
+    pi_chart = chart("Personal income, Alaska: total, market income and transfers", "line",
+                     [{"file": "personal-income", "id": "AKOTOT", "label": "Total", "scale": 0.001},
+                      {"file": "personal-income", "id": "AK_PI_EX_TRANSFERS", "label": "Market", "scale": 0.001},
+                      {"file": "personal-income", "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
+                     "Billions of dollars, yearly averages of quarterly figures. Market is income excluding transfers: earnings plus dividends, interest and rent. Transfers include the Permanent Fund dividend, Social Security, Medicare and Medicaid. Source: BEA.", agg="mean", dec=0, prefix="$", suffix="B", height=200, **{"from": "1998-01-01"})
     ca = ca_model()
     ca_chart = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
                     f"Billions of dollars, {ca['d']['year']}. Estimate.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
     sub = lambda label, spec: f'<div class="stat" data-spec="{spec_attr(spec)}"><b>—</b><span data-t="{E(label)}">{E(label)}</span></div>'
     return f"""<div id="macro" class="macro-block">
-    <div class="sub-head"><h3>Macro</h3><p>The state as a whole: what it produces, and what it earns from and pays to the outside world.</p></div>
+    <div class="sub-head"><h3>Macro</h3><p>The state as a whole: what it produces, what its residents earn, and what it earns from and pays to the outside world.</p></div>
     <div class="macro">
     <article class="panel">
       <span class="kick">Output</span>
@@ -2836,6 +2971,26 @@ def macro_html(P):
         {sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})}
       </div>
       <a class="more" href="/gdp/">GDP page →</a>
+    </article>
+    <article class="panel">
+      <span class="kick">Income</span>
+      <h4><a href="/personal-income/">Personal income</a></h4>
+      <div class="headline stat" data-spec="{spec_attr(T["personal-income"]["main"])}"><b>—</b><span data-t="Personal income growth, {{date}}, annual rate">Personal income growth, annual rate</span></div>
+      <div class="split">
+        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_PI_EX_TRANSFERS", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Excluding transfers, {{date}}">Excluding transfers</span></div>
+        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_TRANSFERS", "calc": "ratio", "over": {"file": "personal-income", "series": "AKOTOT"}, "scale": 100, "dec": 1, "suffix": "%"})}"><b>—</b><span data-t="Transfers share, incl. PFD, {{date}}">Transfers share, incl. PFD</span></div>
+      </div>
+      {vintage_html(T["personal-income"])}
+      {pi_chart}
+      <div class="sub">
+        {sub("Personal income, {date}", {"file": "personal-income", "series": "AKOTOT", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
+        {sub("Per capita, {year}", {"file": "personal-income", "series": "AKPCPI", "prefix": "$"})}
+        {sub("U.S. per capita, {year}", {"file": "personal-income", "series": "A792RC0A052NBEA", "prefix": "$"})}
+        {sub("Real per capita, {year}", {"file": "personal-income", "series": "AKRPIPC", "prefix": "$"})}
+        {sub("Price level, {year} (U.S. = 100)", {"file": "personal-income", "series": "AKRPPALL", "dec": 1})}
+        {sub("Residence adjustment, {date}", {"file": "personal-income", "series": "AKEADJ", "scale": 0.001, "dec": 0, "prefix": "$", "suffix": "M"})}
+      </div>
+      <a class="more" href="/personal-income/">Personal income page →</a>
     </article>
     <article class="panel">
       <span class="kick">External balance</span>
