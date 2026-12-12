@@ -503,37 +503,13 @@ ALERT_CSS = """<style>
 def disruption_page(G, tile):
     """Weather and port disruption flags: live NWS alerts (js/alerts.js), daily log (disruptions.json), hand-kept notices."""
     D = "disruptions"
-    d = load(D)
-    rules = manual("disruption-rules")
     notices = manual("disruption-notices").get("notices", [])
-    first = d.get("first_day")
-    hub_lab = {h["key"]: h["label"] for h in rules.get("hubs", [])}
-    hub_lab["other"] = "Elsewhere in Alaska"
-    cat_lab = {c["key"]: c["label"] for c in rules.get("categories", [])}
-    days = d.get("days", {})
-    recent = sorted(days)[-30:]
-    hub_rows, cat_tot = [], {}
-    if recent:
-        tot = {}
-        for x in recent:
-            for h, n in days[x].get("hubs", {}).items():
-                tot[h] = tot.get(h, 0) + n
-            for c, n in days[x].get("cats", {}).items():
-                cat_tot[c] = cat_tot.get(c, 0) + n
-        hub_rows = sorted(((hub_lab.get(h, h), n) for h, n in tot.items()), key=lambda r: -r[1])
-    span = f"{len(recent)} days to {month(recent[-1]) if recent else ''}"
     live = ('<div id="live-alerts" class="al"><p class="note">Loading alerts from the National Weather Service…</p></div>'
             + ALERT_CSS + '<script src="/js/alerts.js" defer></script>')
     notice_tbl = (table("Logged notices", ["Date", "Place", "What happened", "Source"],
                         [(n.get("date", "") + (f" to {n['end']}" if n.get("end") else ""), n.get("place", ""), n.get("what", ""), n.get("source", "")) for n in notices],
                         "Kept by hand in data/manual/disruption-notices.json.")
                   if notices else text("Nothing logged yet", ["Port closures, sailing delays, highway closures and early ends to river barge season go here as they happen. Weather alerts above are automatic; these are added by hand."]))
-    trend = [chart("New disruption alerts, 7-day total", "line",
-                   [{"file": D, "id": "issued7:winter", "label": "Snow and ice"}, {"file": D, "id": "issued7:wind", "label": "Wind and seas"},
-                    {"file": D, "id": "issued7:cold", "label": "Cold"}, {"file": D, "id": "issued7:flood", "label": "Flood and ice jams"}],
-                   "New NWS alerts of each kind issued in the past seven days, counted every morning" + (f" since {first}" if first else "") + ". Fills in as the log grows.", dec=0)]
-    if hub_rows:
-        trend.append(hbar(f"New alerts by freight hub, last {span}", hub_rows, "An alert covering several hubs counts once for each. Source: NWS alerts.", lw=290))
     return dict(slug="disruptions", group=G, title="Weather and port disruptions", row="Physical volumes", status="live",
         lead="Storms, sea and river ice, extreme cold and port or terminal bottlenecks cause short, sharp spikes in freight delays, spoilage and inventory costs that monthly and annual numbers smooth away. This page flags them as they happen at the places Alaska's freight moves through.",
         stats=[stat("Disruption alerts in effect", "At the morning check · {date}", {"file": D, "series": "active"}),
@@ -541,8 +517,7 @@ def disruption_page(G, tile):
                stat("Snow and ice storms", "New alerts, past 7 days", {"file": D, "series": "issued7:winter"}),
                stat("Wind and seas", "Gales, storms, freezing spray · past 7 days", {"file": D, "series": "issued7:wind"})],
         body=[section("In effect now", "Weather alerts that can hold up trucks, barges, ships, trains or planes, sorted by freight hub. Warnings are marked in red.", live),
-              section("Port, terminal and road notices", "Disruptions the weather service doesn't cover.", notice_tbl),
-              section("This season", "How often disruption alerts are going out, from a daily count of new NWS alerts.", *trend)],
+              section("Port, terminal and road notices", "Disruptions the weather service doesn't cover.", notice_tbl)],
         notes=["Counts include warnings, watches and advisories for the alert types listed in data/manual/disruption-rules.json; small craft advisories are left out because they run most days somewhere in the Gulf.",
                "An alert is placed in a hub when its area description names a place in that hub. Alerts for other areas are grouped as elsewhere in Alaska.",
                "Sea and river ice conditions, highway closures and port operations are not in the weather alerts feed; see the links below."],
