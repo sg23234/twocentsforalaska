@@ -214,16 +214,18 @@ def cells(row_html):
 
 
 def aci_tables(page):
-    """[(year, preliminary, rows)] for each yearly table, newest first."""
-    out, prev_end = [], 0
+    """[(year, preliminary, rows)] for each yearly table, newest first. The year comes from the
+    section heading just above the table ("2025 statistics", "2024 final statistics"); a
+    heading without "final" is ACI's preliminary release."""
+    out = []
+    heads = [(h.start(), h.group(1), h.group(2)) for h in re.finditer(r'<h[23][^>]*id="((?:19|20)\d\d)_([^"]*)"', page)]
     for m in re.finditer(r"<table[^>]*wikitable[^>]*>(.*?)</table>", page, re.S):
-        intro = re.sub(r"<[^>]+>", " ", page[prev_end:m.start()])
-        prev_end = m.end()
-        ym = re.search(r"\b(20\d\d)\b", intro[-600:])
-        if not ym:
+        above = [h for h in heads if h[0] < m.start()]
+        if not above:
             continue
+        _, year, rest = above[-1]
         rows = [cells(r) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), re.S)]
-        out.append((int(ym.group(1)), "prelim" in intro[-600:].lower(), [r for r in rows if r]))
+        out.append((int(year), "final" not in rest.lower(), [r for r in rows if r]))
     return out
 
 

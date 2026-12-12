@@ -20,7 +20,6 @@ import pubcheck as pc
 PAGES = [
     "https://health.alaska.gov/en/topics/child-care/forms-guidance-publications/child-care-reports-updates/",
     "https://www.threadalaska.org/learn-and-grow/blog",
-    "https://content.govdelivery.com/accounts/AKDHSS/bulletins",
 ]
 PAGE = "young-worker"
 
