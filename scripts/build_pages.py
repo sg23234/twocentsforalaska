@@ -427,7 +427,7 @@ def page_html(p):
 {body}
 {f'<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{notes}</ul></section>' if notes else ''}
 {f'<section class="sec sources"><div class="sech"><h2>Sources</h2></div><ul>{srcs}</ul></section>' if srcs else ''}
-<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
 </div>
 <script src="/js/ind.js"></script>
 <script src="/js/read.js"></script>
@@ -503,37 +503,13 @@ ALERT_CSS = """<style>
 def disruption_page(G, tile):
     """Weather and port disruption flags: live NWS alerts (js/alerts.js), daily log (disruptions.json), hand-kept notices."""
     D = "disruptions"
-    d = load(D)
-    rules = manual("disruption-rules")
     notices = manual("disruption-notices").get("notices", [])
-    first = d.get("first_day")
-    hub_lab = {h["key"]: h["label"] for h in rules.get("hubs", [])}
-    hub_lab["other"] = "Elsewhere in Alaska"
-    cat_lab = {c["key"]: c["label"] for c in rules.get("categories", [])}
-    days = d.get("days", {})
-    recent = sorted(days)[-30:]
-    hub_rows, cat_tot = [], {}
-    if recent:
-        tot = {}
-        for x in recent:
-            for h, n in days[x].get("hubs", {}).items():
-                tot[h] = tot.get(h, 0) + n
-            for c, n in days[x].get("cats", {}).items():
-                cat_tot[c] = cat_tot.get(c, 0) + n
-        hub_rows = sorted(((hub_lab.get(h, h), n) for h, n in tot.items()), key=lambda r: -r[1])
-    span = f"{len(recent)} days to {month(recent[-1]) if recent else ''}"
     live = ('<div id="live-alerts" class="al"><p class="note">Loading alerts from the National Weather Service…</p></div>'
             + ALERT_CSS + '<script src="/js/alerts.js" defer></script>')
     notice_tbl = (table("Logged notices", ["Date", "Place", "What happened", "Source"],
                         [(n.get("date", "") + (f" to {n['end']}" if n.get("end") else ""), n.get("place", ""), n.get("what", ""), n.get("source", "")) for n in notices],
                         "Kept by hand in data/manual/disruption-notices.json.")
                   if notices else text("Nothing logged yet", ["Port closures, sailing delays, highway closures and early ends to river barge season go here as they happen. Weather alerts above are automatic; these are added by hand."]))
-    trend = [chart("New disruption alerts, 7-day total", "line",
-                   [{"file": D, "id": "issued7:winter", "label": "Snow and ice"}, {"file": D, "id": "issued7:wind", "label": "Wind and seas"},
-                    {"file": D, "id": "issued7:cold", "label": "Cold"}, {"file": D, "id": "issued7:flood", "label": "Flood and ice jams"}],
-                   "New NWS alerts of each kind issued in the past seven days, counted every morning" + (f" since {first}" if first else "") + ". Fills in as the log grows.", dec=0)]
-    if hub_rows:
-        trend.append(hbar(f"New alerts by freight hub, last {span}", hub_rows, "An alert covering several hubs counts once for each. Source: NWS alerts.", lw=290))
     return dict(slug="disruptions", group=G, title="Weather and port disruptions", row="Physical volumes", status="live",
         lead="Storms, sea and river ice, extreme cold and port or terminal bottlenecks cause short, sharp spikes in freight delays, spoilage and inventory costs that monthly and annual numbers smooth away. This page flags them as they happen at the places Alaska's freight moves through.",
         stats=[stat("Disruption alerts in effect", "At the morning check · {date}", {"file": D, "series": "active"}),
@@ -541,8 +517,7 @@ def disruption_page(G, tile):
                stat("Snow and ice storms", "New alerts, past 7 days", {"file": D, "series": "issued7:winter"}),
                stat("Wind and seas", "Gales, storms, freezing spray · past 7 days", {"file": D, "series": "issued7:wind"})],
         body=[section("In effect now", "Weather alerts that can hold up trucks, barges, ships, trains or planes, sorted by freight hub. Warnings are marked in red.", live),
-              section("Port, terminal and road notices", "Disruptions the weather service doesn't cover.", notice_tbl),
-              section("This season", "How often disruption alerts are going out, from a daily count of new NWS alerts.", *trend)],
+              section("Port, terminal and road notices", "Disruptions the weather service doesn't cover.", notice_tbl)],
         notes=["Counts include warnings, watches and advisories for the alert types listed in data/manual/disruption-rules.json; small craft advisories are left out because they run most days somewhere in the Gulf.",
                "An alert is placed in a hub when its area description names a place in that hub. Alerts for other areas are grouped as elsewhere in Alaska.",
                "Sea and river ice conditions, highway closures and port operations are not in the weather alerts feed; see the links below."],
@@ -2825,6 +2800,122 @@ def build_sources(P):
     p.write_text(s)
 
 
+# ---------------------------------------------------------------- terms and privacy
+# /terms/: plain-language terms of use and privacy notice. Keep it true to what the site
+# does: if you add an analytics script, a cookie, a sign-up form or another outside
+# service, update this page in the same change and move TERMS_UPDATED.
+
+TERMS_UPDATED = "December 12, 2026"
+
+TERMS = [
+    ("The short version", [
+        "Two Cents for Alaska is a free site that collects public data on Alaska's economy. You don't need an account, it sets no cookies, and it runs no advertising or tracking scripts of its own.",
+        "The numbers come from public sources and can contain errors, go out of date or be revised. Short summaries labeled “The read” are drafted by an AI model. Nothing here is financial, investment, legal or tax advice. Check the original source before you rely on a figure.",
+    ]),
+    ("What the site keeps about you", [
+        "Nothing on a server. There are no accounts, no comment forms and no cookies.",
+        "Your own browser remembers a few things in its local storage so the front page can show what is new since your last visit: when you last visited, and which pages you have opened and when. That information stays on your device and is never sent to the site or anyone else. Clearing your browser's site data removes it.",
+    ]),
+    ("Outside services your browser connects to", [
+        ["Cloudflare hosts the site. Like any web host, it receives the standard details of each request, such as your IP address, browser type and the page you asked for, and it may give the site owner traffic totals (for example, how many visits a page had), not information about you personally. See ",
+         ("Cloudflare's privacy policy", "https://www.cloudflare.com/privacypolicy/"), "."],
+        ["Google Fonts supplies the typefaces. Loading them sends your IP address and browser details to Google. See ",
+         ("Google's privacy notes for Google Fonts", "https://developers.google.com/fonts/faq/privacy"), "."],
+        ["The Disruptions page asks the National Weather Service (api.weather.gov) for the weather alerts in effect right now, directly from your browser."],
+        ["Pages link to many outside sites, mostly government agencies. Those sites have their own terms and privacy practices."],
+    ]),
+    ("The daily email brief", [
+        ["The site has a daily email brief, sent through Buttondown, an email newsletter service. If you are on the list, Buttondown stores your email address and sends the brief on the site's behalf. Your address is used only to send the brief. It is not sold or shared with anyone else. Every email has an unsubscribe link. Buttondown may record whether an email was opened or a link was clicked; see ",
+         ("Buttondown's privacy policy", "https://buttondown.com/legal/privacy"), "."],
+        ["The brief is drafted by Claude, an AI model, from the figures on the site, and says so at the bottom of each email."],
+    ]),
+    ("AI-drafted summaries", [
+        "AI tools help gather the data, write the code and draft the text on this site. The short summaries labeled “The read” are drafted by Claude, an AI model made by Anthropic, from each page's own figures, and each one is labeled with the date it was drafted.",
+        "Before a summary is published, a script checks that every number in it matches the page's data. The wording is not reviewed by a person each day, so a summary can still describe a figure imprecisely, leave out context or emphasize the wrong thing. The charts, tables and source links on each page are the reference; the summary is a reading aid.",
+    ]),
+    ("About the data", [
+        ["Every figure comes from public sources, listed on each page and on the ",
+         ("Sources", "/sources/"), " page with how it is calculated and how often it updates."],
+        ["Agencies revise their numbers, sometimes by a lot, and this site may show a figure before or after a revision. Some figures are entered by hand from reports and update only when someone gets to them. Some measures, such as indexes and per-person figures, are this site's own calculations from public data. Data feeds also break: a page can show stale numbers if a source changes its format or goes offline."],
+        ["If you spot an error, the original source is the authority. Corrections are welcome; see ",
+         ("About this site", "/sources/#about"), " for who runs the site."],
+    ]),
+    ("No advice, no warranty", [
+        "This site is for general information only. It is not financial, investment, legal, tax or professional advice, and it is not a recommendation to buy, sell or do anything. Make your own decisions and talk to a qualified professional where it matters.",
+        "The site is provided as is, without warranties of any kind, including accuracy, completeness, timeliness or fitness for a particular purpose. To the extent the law allows, the site's owner is not liable for any loss or damage that comes from using it or relying on it.",
+    ]),
+    ("Using what you find here", [
+        "You are welcome to quote, link to and share what you find here. When you use a figure, please cite the original public source it comes from; a mention of Two Cents for Alaska is appreciated. Don't present the site's text as your own or imply that the site endorses you.",
+        "Please don't overload the site with automated requests. The data files are small and update at most daily.",
+    ]),
+    ("Children", [
+        "The site is not directed at children and does not knowingly collect information from anyone, children included.",
+    ]),
+    ("Changes", [
+        "If the site starts doing something new with information, such as adding analytics or a sign-up form, this page will be updated first, and the date at the top will change.",
+    ]),
+]
+
+TERMS_CSS = """
+.terms{display:flex;flex-direction:column;gap:30px;max-width:76ch}
+.terms section{display:flex;flex-direction:column;gap:10px}
+.terms h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.terms p{margin:0;color:var(--body)}
+.terms ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--body)}
+"""
+
+
+def terms_text(part):
+    if isinstance(part, str):
+        return E(part)
+    out = ""
+    for x in part:
+        out += f'<a href="{E(x[1])}"' + ('' if x[1].startswith("/") else ' target="_blank" rel="noopener"') + f">{E(x[0])}</a>" if isinstance(x, tuple) else E(x)
+    return out
+
+
+def build_terms():
+    secs = ""
+    for title, paras in TERMS:
+        lists = any(isinstance(x, list) for x in paras) and title.startswith("Outside")
+        body = ("<ul>" + "".join(f"<li>{terms_text(x)}</li>" for x in paras) + "</ul>") if lists else "".join(f"<p>{terms_text(x)}</p>" for x in paras)
+        secs += f"<section><h2>{E(title)}</h2>{body}</section>\n"
+    html_ = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terms and privacy · Two Cents for Alaska</title>
+<meta name="description" content="What Two Cents for Alaska collects (almost nothing), the outside services it uses, how AI-drafted summaries are made, and the limits of the data.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>{CSS}{TERMS_CSS}</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py (TERMS). Edit it there, not this file. -->
+<div class="wrap">
+<header class="mast">
+  {NAV}
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+<div class="head">
+  <span class="kick">About this site</span>
+  <h1>Terms and privacy</h1>
+  <p class="lead">What this site collects, which outside services it uses, how its AI-drafted text is made and what you can and can't rely on. Last updated {E(TERMS_UPDATED)}.</p>
+</div>
+<div class="terms">
+{secs}</div>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
+</div>
+</body>
+</html>
+"""
+    out = SITE / "terms" / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html_)
+
+
 # ---------------------------------------------------------------- release calendar
 # /calendar/: the big releases coming up for the Slower-Moving Data section (state GDP,
 # home prices, population and migration), modeled on Econvitals' release calendar but
@@ -3053,7 +3144,7 @@ def build_calendar(P):
 </section>
 <section class="sec notes"><div class="sech"><h2>Notes</h2></div><ul>{"".join(f"<li>{n}</li>" for n in notes)}</ul></section>
 <section class="sec sources"><div class="sech"><h2>Release schedules</h2></div><ul>{"".join(srcs)}</ul></section>
-<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
 </div>
 <script>
 (function(){{
@@ -3084,6 +3175,18 @@ def build_calendar(P):
     (SITE / "calendar" / "releases.ics").write_text(cal_ics(items), newline="")
 
 
+def sync_footer():
+    """Every page's footer links to /terms/. Hand-written pages (front page, Sources,
+    Electricity, Railbelt natural gas) keep their own footers; add the link if missing."""
+    for p in [SITE / "index.html"] + [SITE / s / "index.html" for s in ("sources", "electricity", "natural-gas")]:
+        if p.exists():
+            s = p.read_text()
+            if 'href="/terms/"' not in s:
+                t = s.replace("</footer>", ' · <a href="/terms/">Terms and privacy</a></footer>', 1)
+                if t != s:
+                    p.write_text(t)
+
+
 def sync_nav():
     """Hand-written pages (Electricity, Railbelt natural gas, Sources) carry their own copy of
     the masthead nav; keep it the same as the built pages'."""
@@ -3109,6 +3212,8 @@ def main():
     build_front(P)
     build_sources(P)
     build_calendar(P)
+    build_terms()
+    sync_footer()
     sync_nav()
     print(f"built {n} pages, the front page and the release calendar")
 
