@@ -110,6 +110,12 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .panel.big .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:4px}
 .panel.big .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
 @media (max-width:820px){.panel.big{grid-template-columns:1fr}}
+/* Every other page: its homepage tile, larger, beside the page's main chart (lead_panel()) */
+.panel.big .headline .hchg{font-size:18px;font-weight:600;color:var(--ink)}
+.panel.big .headline .hchg:empty{display:none}
+.panel.lead figure.chart h3{display:block;font-size:15px}
+.panel.lead .sub .stat em{font-style:normal;font-size:12px;color:var(--muted)}
+.lead-sec{display:flex;flex-direction:column}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 
 .cal-tools{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px}
