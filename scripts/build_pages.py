@@ -328,6 +328,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .head h1{font-size:clamp(34px,5vw,50px);line-height:1.05}
 .head .lead{margin:0;font-size:18px;color:var(--body);max-width:68ch}
 .badge{display:inline-block;width:fit-content;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--ink)}
+.badge.warn{color:var(--accent);border-color:var(--accent)}
 .badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .stats.c3{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 20px) / 3)),1fr))}
@@ -385,6 +386,79 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
 """
 
 STATUS = {"live": "Live data", "partial": "Partly live · draft", "static": "Draft · figures updated by hand", "planned": "Draft · data in development"}
+HEALTH = {"failing": "last update failed", "stale": "data out of date"}
+# How old a series' newest observation can be, in months, before its page is marked out of
+# date. Generous, since most agencies publish with a lag; annual series aren't checked.
+STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
+
+
+def status_label(p):
+    """The page's status, downgraded when one of its live feeds failed on the last run or
+    has gone stale (see feed_health)."""
+    st = p.get("status", "live")
+    h = p.get("health")
+    return f"{STATUS[st]} · {HEALTH[h]}" if h and st in ("live", "partial") else STATUS[st]
+
+
+def page_specs(p):
+    """Every live spec (stat, chart, tile) on a page, as parsed JSON."""
+    text = "".join(p.get("stats", [])) + "".join(b for b in p.get("body", []) if b)
+    out = [json.loads(html.unescape(m)) for m in re.findall(r'data-(?:spec|chart|pspec)="([^"]*)"', text)]
+    t = p.get("tile") or {}
+    out += [t[k] for k in ("main",) if isinstance(t.get(k), dict)]
+    return out
+
+
+def feed_refs(obj, acc):
+    if isinstance(obj, dict):
+        if isinstance(obj.get("file"), str):
+            acc.setdefault(obj["file"], set())
+            if isinstance(obj.get("series"), str):
+                acc[obj["file"]].add(obj["series"])
+        for v in obj.values():
+            feed_refs(v, acc)
+    elif isinstance(obj, list):
+        for v in obj:
+            feed_refs(v, acc)
+    return acc
+
+
+def months_old(d, today):
+    try:
+        y, m = int(d[:4]), int(d[5:7]) if len(d) >= 7 else 1
+    except ValueError:
+        return 0
+    return (today.year - y) * 12 + today.month - m
+
+
+def feed_health(p, status, today):
+    """'failing' if a data file the page reads had a required series fail on the last
+    fetch (the old numbers are still shown), 'stale' if a series it shows is far older
+    than its frequency allows, otherwise None. Returns (health, reason)."""
+    refs = feed_refs(page_specs(p), {})
+    for f in sorted(refs):
+        hard = [x for x in (status.get(f) or {}).get("problems", []) if not x.endswith("(optional)")]
+        if hard:
+            return "failing", f"{f}: {hard[0][:160]}"
+    for f, sids in sorted(refs.items()):
+        series = load(f).get("series") or {}
+        for sid in sorted(sids):
+            s = series.get(sid) or {}
+            lim = STALE_MONTHS.get(s.get("freq"))
+            if lim and s.get("dates") and months_old(s["dates"][-1], today) > lim:
+                return "stale", f"{f} {sid}: latest {s['dates'][-1]}"
+    return None, None
+
+
+def mark_health(P):
+    status, today = load("status"), Date.today()
+    for p in P:
+        if p.get("custom") or p.get("status", "live") not in ("live", "partial"):
+            continue
+        h, why = feed_health(p, status, today)
+        if h:
+            p["health"] = h
+            print(f"  {p['slug']}: {HEALTH[h]} ({why})")
 
 
 # "The read": filled from data/summaries.json by site/js/read.js; hidden until a page has one.
@@ -419,7 +493,7 @@ def page_html(p):
 <div class="head">
   <span class="kick">{E(p['group'])}</span>
   <h1>{E(p['title'])}</h1>
-  <span class="badge{' planned' if st in ('planned', 'static') else ''}">{E(STATUS[st])}</span>
+  <span class="badge{' planned' if st in ('planned', 'static') else ' warn' if p.get('health') else ''}">{E(status_label(p))}</span>
   <p class="lead">{E(p['lead'])}</p>
 </div>
 {'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
@@ -427,7 +501,7 @@ def page_html(p):
 {body}
 {f'<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{notes}</ul></section>' if notes else ''}
 {f'<section class="sec sources"><div class="sech"><h2>Sources</h2></div><ul>{srcs}</ul></section>' if srcs else ''}
-<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
 </div>
 <script src="/js/ind.js"></script>
 <script src="/js/read.js"></script>
@@ -1067,8 +1141,9 @@ def receipt_html(kick, lines_, total, note):
 
 def airfare_page(G, tile):
     """Average domestic itinerary fare from Anchorage (BTS), with Fairbanks, Juneau, Seattle and
-    the U.S. average. Hand-kept in data/manual/airfare.json."""
-    m = manual("airfare")
+    the U.S. average, plus the site's monthly figures from BTS ticket data (Anchorage, Seattle,
+    U.S., and nonstop Anchorage–Seattle). data/airfare.json, kept by scripts/fetch_airfare.py."""
+    m = load("airfare")
     a, q = m.get("annual") or {}, m.get("latest_quarter") or {}
     yrs, nom, real = a.get("years") or [], a.get("nominal") or {}, a.get("real") or {}
     f, per = q.get("fares") or {}, q.get("period", "")
@@ -1087,13 +1162,45 @@ def airfare_page(G, tile):
                   + (f" In {yrs[0]}–{yrs[2]} Anchorage fares ran {min(prem_s[:3]):.0f}% to {max(prem_s[:3]):.0f}% above the U.S. average; since 2015 the gap has ranged from {min(rec_p):.0f}% to {max(rec_p):.0f}%." if len(prem_s) > 3 and rec_p else ""))
     trows = ([[per] + [fnum(f.get(k), 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")]] if f else []) + \
             [[str(y)] + [fnum(nom[k][i], 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")] for i, y in reversed(list(enumerate(yrs)))]
-    return dict(slug="airfare", group=G, title="Anchorage airfare", row="Input costs", status="static",
+    # Monthly figures from the DB1C ticket files: [fare total, passengers] per month.
+    mo = m.get("monthly") or {}
+    mks = sorted(mo)
+    avg = lambda pair: pair[0] / pair[1] if pair and pair[1] >= 30 else None
+    m_or = lambda code: [avg((mo[k].get("origins") or {}).get(code)) for k in mks]
+    m_rt = [avg((mo[k].get("anc_sea") or {}).get("rt")) for k in mks]
+    m_ow = [avg((mo[k].get("anc_sea") or {}).get("ow")) for k in mks]
+    mlabs = [datetime.strptime(k, "%Y%m").strftime("%b %y") for k in mks]
+    mlast = datetime.strptime(mks[-1], "%Y%m").strftime("%B %Y") if mks else ""
+    m_anc, m_us = (m_or("ANC")[-1], m_or("US")[-1]) if mks else (None, None)
+    m_rt_last = m_rt[-1] if mks else None
+    # The site's monthly figures rolled up to quarters, beside BTS's official number.
+    qcmp = []
+    for qk, qf in sorted((m.get("quarters") or {}).items()):
+        y, qn = qk[:4], int(qk[-1])
+        ms_ = [f"{y}{3 * (qn - 1) + i:02d}" for i in (1, 2, 3)]
+        if all(x in mo for x in ms_):
+            tot = [sum((mo[x]["origins"].get(c) or [0, 0])[j] for x in ms_) for c in ("ANC", "US") for j in (0, 1)]
+            qcmp.append([f"Q{qn} {y}", fnum(qf.get("ANC"), 0, "$"), fnum(tot[0] / tot[1] if tot[1] else None, 0, "$"),
+                         fnum(qf.get("US"), 0, "$"), fnum(tot[2] / tot[3] if tot[3] else None, 0, "$")])
+    monthly_sec = section("Month by month, including Anchorage to Seattle",
+                          "BTS's ticket data now comes monthly, about two and a half months after each month ends. From it this site works out its own monthly averages, including the fare for nonstop trips between Anchorage and Seattle, which the government doesn't publish.",
+                          lines("Average fare by month", mlabs,
+                                [x for x in [("From Anchorage", m_or("ANC"), ACC), ("From Seattle", m_or("SEA"), BLUE), ("U.S. average", m_or("US"), ORANGE)] if any(v is not None for v in x[1])],
+                                "Average domestic itinerary fare, current dollars. Computed by this site from BTS's 40% ticket sample (DB1C). Source: BTS.", step=100) if mks else "",
+                          lines("Nonstop Anchorage–Seattle fare by month", mlabs,
+                                [x for x in [("Round trip", m_rt, ACC), ("One way", m_ow, BLUE)] if any(v is not None for v in x[1])],
+                                "Average fare paid for nonstop trips from Anchorage to Seattle, round trip (back to Anchorage) or one way, current dollars. Computed by this site from BTS's 40% ticket sample. Source: BTS.", step=100) if mks else "",
+                          table("Checking the site's figures against BTS", ["Quarter", "Anchorage, BTS", "Anchorage, this site", "U.S., BTS", "U.S., this site"], qcmp,
+                                "The site's monthly averages combined into quarters, beside BTS's published averages for the same quarter.", right=(1, 2, 3, 4)) if qcmp else "") if mks else ""
+    return dict(slug="airfare", group=G, title="Anchorage airfare", row="Input costs", status="live",
         lead="What it costs to fly out of Anchorage. For Alaskans, a plane ticket is a basic cost of doing business and of keeping family ties: many trips Outside start with a flight to Seattle. This page tracks the average fare paid for domestic trips starting in Anchorage, against Seattle and the U.S. average.",
         stats=[stat(f"Average fare from Anchorage, {per}", "Domestic trips, mostly round trips", value=fnum(anc, 0, "$")),
                stat("Above the U.S. average", f"{per} · U.S. average {fnum(us, 0, '$')}", value=fnum(prem, 0, suffix="%", sign=True)),
                stat(f"Seattle, {per}", "Same measure", value=fnum(sea, 0, "$")),
                stat(f"Anchorage, {ly} average", f"{fnum(yprem, 0, suffix='%', sign=True)} vs. the U.S." if yprem is not None else "", value=fnum(ya, 0, "$")),
-               stat(f"Change since {yrs[0] if yrs else ''}, after inflation", f"Anchorage, in {base} dollars", value=fnum(rchg, 0, suffix="%", sign=True))],
+               stat(f"Change since {yrs[0] if yrs else ''}, after inflation", f"Anchorage, in {base} dollars", value=fnum(rchg, 0, suffix="%", sign=True))]
+              + ([stat(f"Nonstop Anchorage–Seattle round trip, {mlast}", "This site's estimate from BTS ticket data", value=fnum(m_rt_last, 0, "$")),
+                  stat(f"Average fare from Anchorage, {mlast}", f"This site's estimate · U.S. {fnum(m_us, 0, '$')}", value=fnum(m_anc, 0, "$"))] if mks else []),
         body=[section("Fares since 2010, after inflation", f"Average domestic itinerary fare by origin airport, in {base} dollars.",
                       lines("Average fare, inflation-adjusted", labs,
                             [("Anchorage", real.get("ANC", []), ACC), ("Seattle", real.get("SEA", []), BLUE), ("U.S. average", real.get("US", []), ORANGE)],
@@ -1105,14 +1212,17 @@ def airfare_page(G, tile):
               section("Alaska's three biggest airports", "Fairbanks and Juneau fares run close to Anchorage's.",
                       table("Average domestic fare by origin airport", ["Period", "Anchorage", "Fairbanks", "Juneau", "Seattle", "U.S."], trows,
                             "Current dollars, not adjusted for inflation. Years are calendar years. Source: BTS.", right=(1, 2, 3, 4, 5)) if trows else ""),
+              monthly_sec,
               text("What this measures", [
                   "BTS averages the fare paid for every domestic itinerary that starts at an airport, using a sample of tickets. An itinerary counts as a round trip unless the traveler bought only a one-way ticket. The averages leave out bag fees and other extras, and free frequent-flyer tickets.",
-                  "Most trips out of Anchorage connect through or end in Seattle, but the government doesn't publish a fare for the Anchorage–Seattle route by itself. Its city-pair fare report covers only the 48 contiguous states. So this page compares Anchorage's average fare with Seattle's and the nation's."])],
+                  "Most trips out of Anchorage connect through or end in Seattle, but the government doesn't publish a fare for the Anchorage–Seattle route by itself. Its city-pair fare report covers only the 48 contiguous states. So this page compares Anchorage's average fare with Seattle's and the nation's, and works out the Anchorage–Seattle fare itself from BTS's ticket data.",
+                  "The monthly figures are this site's own. Since July 2025 airlines report a 40% sample of tickets to BTS every month. The site averages the fares in each month's file using the screens BTS lists for its published averages: fares under $50, fares over $3 a mile and fares BTS marks as unreliable are left out. BTS also drops bulk fares, which the public file doesn't flag, so the site's numbers come close to BTS's but won't match exactly. Monthly figures start in July 2025, when the new sample began."])],
         notes=[m.get("sample_change", ""),
                "Inflation-adjusted fares are BTS's own, in the base year BTS uses for its current release.",
-               f"Next update: {m.get('next_update', '')}. Figures are kept by hand in data/manual/airfare.json."],
+               f"Next BTS quarter: {m.get('next_update', '')}. A new month of ticket data usually arrives mid-month. The site checks both every Monday."],
         sources=[src("BTS TransStats, Average Domestic Airline Itinerary Fares by origin airport", "https://transtats.bts.gov/AverageFare/"),
                  src("BTS, Air fares", "https://www.bts.gov/airfares"),
+                 src("BTS, Origin and Destination Survey, DB1C ticket files (monthly 40% sample)", "https://www.bts.gov/topics/airlines-and-airports/origin-and-destination-survey-data-ticket"),
                  src("U.S. DOT, Domestic Airline Consumer Airfare Report (48 contiguous states only)", "https://www.transportation.gov/policy/aviation-policy/domestic-airline-consumer-airfare-report")],
         tile=tile(value=fnum(anc, 0, "$") if anc else None, change=f"{fnum(prem, 0, suffix='%', sign=True)} vs U.S." if prem is not None else "",
                   unit="avg fare from ANC", date=per,
@@ -1255,7 +1365,7 @@ def housing_supply_page(G, tile):
 def young_worker_page(G, tile):
     """Monthly cost of a one-bedroom apartment, toddler care and two trips home a year, by area.
     Rent is live (data/rent.json); childcare and assumptions in data/manual/young-worker.json;
-    fares in data/manual/airfare.json. The arithmetic lives in whats_new.young_costs()."""
+    fares in data/airfare.json. The arithmetic lives in whats_new.young_costs()."""
     m = manual("young-worker")
     rows, info = whats_new.young_costs()
     if not rows:
@@ -2761,7 +2871,7 @@ def build_sources(P):
         for pg in items:
             links = "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a></li>' for n, u in pg.get("sources", []))
             out += (f'<div class="src" id="{pg["slug"]}"><h3><a href="/{pg["slug"]}/" style="color:inherit">{E(pg["title"])}</a></h3><dl>'
-                    f'<dt>Status</dt><dd>{E(STATUS[pg.get("status", "live")])}</dd>'
+                    f'<dt>Status</dt><dd>{E(status_label(pg))}</dd>'
                     + (f'<dt>Sources</dt><dd><ul style="margin:0;padding-left:18px">{links}</ul></dd>' if links else '<dt>Sources</dt><dd>To be chosen; see the page for what is planned.</dd>')
                     + "</dl></div>")
         out += "</section>"
@@ -2771,6 +2881,122 @@ def build_sources(P):
     else:
         s = s.replace("<footer>", out + "\n\n<footer>", 1)
     p.write_text(s)
+
+
+# ---------------------------------------------------------------- terms and privacy
+# /terms/: plain-language terms of use and privacy notice. Keep it true to what the site
+# does: if you add an analytics script, a cookie, a sign-up form or another outside
+# service, update this page in the same change and move TERMS_UPDATED.
+
+TERMS_UPDATED = "December 12, 2026"
+
+TERMS = [
+    ("The short version", [
+        "Two Cents for Alaska is a free site that collects public data on Alaska's economy. You don't need an account, it sets no cookies, and it runs no advertising or tracking scripts of its own.",
+        "The numbers come from public sources and can contain errors, go out of date or be revised. Short summaries labeled “The read” are drafted by an AI model. Nothing here is financial, investment, legal or tax advice. Check the original source before you rely on a figure.",
+    ]),
+    ("What the site keeps about you", [
+        "Nothing on a server. There are no accounts, no comment forms and no cookies.",
+        "Your own browser remembers a few things in its local storage so the front page can show what is new since your last visit: when you last visited, and which pages you have opened and when. That information stays on your device and is never sent to the site or anyone else. Clearing your browser's site data removes it.",
+    ]),
+    ("Outside services your browser connects to", [
+        ["Cloudflare hosts the site. Like any web host, it receives the standard details of each request, such as your IP address, browser type and the page you asked for, and it may give the site owner traffic totals (for example, how many visits a page had), not information about you personally. See ",
+         ("Cloudflare's privacy policy", "https://www.cloudflare.com/privacypolicy/"), "."],
+        ["Google Fonts supplies the typefaces. Loading them sends your IP address and browser details to Google. See ",
+         ("Google's privacy notes for Google Fonts", "https://developers.google.com/fonts/faq/privacy"), "."],
+        ["The Disruptions page asks the National Weather Service (api.weather.gov) for the weather alerts in effect right now, directly from your browser."],
+        ["Pages link to many outside sites, mostly government agencies. Those sites have their own terms and privacy practices."],
+    ]),
+    ("The daily email brief", [
+        ["The site has a daily email brief, sent through Buttondown, an email newsletter service. If you are on the list, Buttondown stores your email address and sends the brief on the site's behalf. Your address is used only to send the brief. It is not sold or shared with anyone else. Every email has an unsubscribe link. Buttondown may record whether an email was opened or a link was clicked; see ",
+         ("Buttondown's privacy policy", "https://buttondown.com/legal/privacy"), "."],
+        ["The brief is drafted by Claude, an AI model, from the figures on the site, and says so at the bottom of each email."],
+    ]),
+    ("AI-drafted summaries", [
+        "AI tools help gather the data, write the code and draft the text on this site. The short summaries labeled “The read” are drafted by Claude, an AI model made by Anthropic, from each page's own figures, and each one is labeled with the date it was drafted.",
+        "Before a summary is published, a script checks that every number in it matches the page's data. The wording is not reviewed by a person each day, so a summary can still describe a figure imprecisely, leave out context or emphasize the wrong thing. The charts, tables and source links on each page are the reference; the summary is a reading aid.",
+    ]),
+    ("About the data", [
+        ["Every figure comes from public sources, listed on each page and on the ",
+         ("Sources", "/sources/"), " page with how it is calculated and how often it updates."],
+        ["Agencies revise their numbers, sometimes by a lot, and this site may show a figure before or after a revision. Some figures are entered by hand from reports and update only when someone gets to them. Some measures, such as indexes and per-person figures, are this site's own calculations from public data. Data feeds also break: a page can show stale numbers if a source changes its format or goes offline."],
+        ["If you spot an error, the original source is the authority. Corrections are welcome; see ",
+         ("About this site", "/sources/#about"), " for who runs the site."],
+    ]),
+    ("No advice, no warranty", [
+        "This site is for general information only. It is not financial, investment, legal, tax or professional advice, and it is not a recommendation to buy, sell or do anything. Make your own decisions and talk to a qualified professional where it matters.",
+        "The site is provided as is, without warranties of any kind, including accuracy, completeness, timeliness or fitness for a particular purpose. To the extent the law allows, the site's owner is not liable for any loss or damage that comes from using it or relying on it.",
+    ]),
+    ("Using what you find here", [
+        "You are welcome to quote, link to and share what you find here. When you use a figure, please cite the original public source it comes from; a mention of Two Cents for Alaska is appreciated. Don't present the site's text as your own or imply that the site endorses you.",
+        "Please don't overload the site with automated requests. The data files are small and update at most daily.",
+    ]),
+    ("Children", [
+        "The site is not directed at children and does not knowingly collect information from anyone, children included.",
+    ]),
+    ("Changes", [
+        "If the site starts doing something new with information, such as adding analytics or a sign-up form, this page will be updated first, and the date at the top will change.",
+    ]),
+]
+
+TERMS_CSS = """
+.terms{display:flex;flex-direction:column;gap:30px;max-width:76ch}
+.terms section{display:flex;flex-direction:column;gap:10px}
+.terms h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.terms p{margin:0;color:var(--body)}
+.terms ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--body)}
+"""
+
+
+def terms_text(part):
+    if isinstance(part, str):
+        return E(part)
+    out = ""
+    for x in part:
+        out += f'<a href="{E(x[1])}"' + ('' if x[1].startswith("/") else ' target="_blank" rel="noopener"') + f">{E(x[0])}</a>" if isinstance(x, tuple) else E(x)
+    return out
+
+
+def build_terms():
+    secs = ""
+    for title, paras in TERMS:
+        lists = any(isinstance(x, list) for x in paras) and title.startswith("Outside")
+        body = ("<ul>" + "".join(f"<li>{terms_text(x)}</li>" for x in paras) + "</ul>") if lists else "".join(f"<p>{terms_text(x)}</p>" for x in paras)
+        secs += f"<section><h2>{E(title)}</h2>{body}</section>\n"
+    html_ = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terms and privacy · Two Cents for Alaska</title>
+<meta name="description" content="What Two Cents for Alaska collects (almost nothing), the outside services it uses, how AI-drafted summaries are made, and the limits of the data.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>{CSS}{TERMS_CSS}</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py (TERMS). Edit it there, not this file. -->
+<div class="wrap">
+<header class="mast">
+  {NAV}
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+<div class="head">
+  <span class="kick">About this site</span>
+  <h1>Terms and privacy</h1>
+  <p class="lead">What this site collects, which outside services it uses, how its AI-drafted text is made and what you can and can't rely on. Last updated {E(TERMS_UPDATED)}.</p>
+</div>
+<div class="terms">
+{secs}</div>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
+</div>
+</body>
+</html>
+"""
+    out = SITE / "terms" / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html_)
 
 
 # ---------------------------------------------------------------- release calendar
@@ -3001,7 +3227,7 @@ def build_calendar(P):
 </section>
 <section class="sec notes"><div class="sech"><h2>Notes</h2></div><ul>{"".join(f"<li>{n}</li>" for n in notes)}</ul></section>
 <section class="sec sources"><div class="sech"><h2>Release schedules</h2></div><ul>{"".join(srcs)}</ul></section>
-<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/">Front page</a></footer>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
 </div>
 <script>
 (function(){{
@@ -3032,6 +3258,18 @@ def build_calendar(P):
     (SITE / "calendar" / "releases.ics").write_text(cal_ics(items), newline="")
 
 
+def sync_footer():
+    """Every page's footer links to /terms/. Hand-written pages (front page, Sources,
+    Electricity, Railbelt natural gas) keep their own footers; add the link if missing."""
+    for p in [SITE / "index.html"] + [SITE / s / "index.html" for s in ("sources", "electricity", "natural-gas")]:
+        if p.exists():
+            s = p.read_text()
+            if 'href="/terms/"' not in s:
+                t = s.replace("</footer>", ' · <a href="/terms/">Terms and privacy</a></footer>', 1)
+                if t != s:
+                    p.write_text(t)
+
+
 def sync_nav():
     """Hand-written pages (Electricity, Railbelt natural gas, Sources) carry their own copy of
     the masthead nav; keep it the same as the built pages'."""
@@ -3046,6 +3284,7 @@ def sync_nav():
 def main():
     P = pages()
     check_vintage(P)
+    mark_health(P)
     n = 0
     for p in P:
         if p.get("custom"):
@@ -3057,6 +3296,8 @@ def main():
     build_front(P)
     build_sources(P)
     build_calendar(P)
+    build_terms()
+    sync_footer()
     sync_nav()
     print(f"built {n} pages, the front page and the release calendar")
 

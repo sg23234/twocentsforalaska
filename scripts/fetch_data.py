@@ -36,6 +36,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -556,35 +557,71 @@ def fetch_census(series_ids, naics):
 
 # ---------- Census Business Dynamics Statistics ----------
 
-BDS_URL = "https://www2.census.gov/programs-surveys/bds/tables/time-series/{v}/bds{v}{tab}.csv"
+BDS_DIR = "https://www2.census.gov/programs-surveys/bds/tables/time-series/"
+BDS_URL = BDS_DIR + "{v}/bds{v}{tab}.csv"
+_bds_vintages = None
+
+
+def bds_vintages():
+    """Published vintages, newest first, read from the directory index. Census's
+    firewall answers a request for a vintage that isn't out yet with a 200 "Request
+    Rejected" HTML page rather than a 404, so guessing years can't tell "not out yet"
+    from "broken". Falls back to counting down from last year if the index can't be read."""
+    global _bds_vintages
+    if _bds_vintages is None:
+        guess = list(range(date.today().year - 1, 2021, -1))
+        try:
+            with urllib.request.urlopen(urllib.request.Request(BDS_DIR, headers=UA), timeout=60) as r:
+                page = r.read().decode("utf-8", errors="replace")
+            found = sorted({int(y) for y in re.findall(r'href="(\d{4})/"', page)}, reverse=True)
+            _bds_vintages = found or guess
+        except Exception as e:
+            note("warning", f"BDS directory index: {type(e).__name__}: {e}; guessing vintages")
+            _bds_vintages = guess
+    return _bds_vintages
+
+
+def is_html(text):
+    head = text.lstrip()[:300].lower()
+    return head.startswith("<") or "request rejected" in head
 
 
 def bds_table(tab, tries=2):
     """Rows of one BDS table (tab: '' economy-wide, '_st' by state, '_fa' by firm age, ...),
     from the newest vintage published. Returns (vintage, rows)."""
-    for v in range(date.today().year - 1, 2021, -1):
+    rejected = []
+    for v in bds_vintages():
         url = BDS_URL.format(v=v, tab=tab)
         for attempt in range(tries):
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
                     text = r.read().decode("utf-8-sig", errors="replace")
-                rows = [{k.strip().lower(): (x or "").strip() for k, x in row.items() if k} for row in csv.DictReader(io.StringIO(text))]
-                if rows:
-                    need = {"year", "firms", "emp"} | ({"st"} if "_st" in tab else set()) | ({"fage"} if "fa" in tab else set()) | ({"sector"} if "sec" in tab else set())
-                    if not need <= set(rows[0]):
-                        raise ValueError(f"BDS bds{v}{tab}.csv columns changed; has {sorted(rows[0])[:25]}")
-                    return v, rows
-                break
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     break               # this vintage isn't out yet; try the one before
                 if attempt == tries - 1:
                     raise RuntimeError(f"BDS {url}: HTTP {e.code}") from e
+                time.sleep(5)
+                continue
             except Exception as e:
                 if attempt == tries - 1:
                     raise RuntimeError(f"BDS {url}: {type(e).__name__}: {e}") from e
-            time.sleep(5)
-    raise RuntimeError(f"BDS table bds<vintage>{tab}.csv not found for any vintage")
+                time.sleep(5)
+                continue
+            if is_html(text):
+                # The firewall's "Request Rejected" page (or some other error page) instead
+                # of a CSV. Treat it like a missing file and try the vintage before.
+                rejected.append(v)
+                break
+            rows = [{k.strip().lower(): (x or "").strip() for k, x in row.items() if k} for row in csv.DictReader(io.StringIO(text))]
+            if not rows:
+                break
+            need = {"year", "firms", "emp"} | ({"st"} if "_st" in tab else set()) | ({"fage"} if "fa" in tab else set()) | ({"sector"} if "sec" in tab else set())
+            if not need <= set(rows[0]):
+                raise ValueError(f"BDS bds{v}{tab}.csv columns changed; has {sorted(rows[0])[:25]}")
+            return v, rows
+    why = f"; Census sent an HTML page instead of CSV for {', '.join(map(str, rejected))}" if rejected else ""
+    raise RuntimeError(f"BDS table bds<vintage>{tab}.csv not found for any vintage{why}")
 
 
 def num(x):
@@ -610,7 +647,9 @@ def fetch_bds(series_ids):
             acc.setdefault(sid, {})[f"{int(year)}-01-01"] = v
 
     totals = {}                             # (geo, year) -> row
+    global _bds_vintages
     vint, us = bds_table("")
+    _bds_vintages = [vint]                  # read every other table from the same vintage
     _, st = bds_table("_st")
     for geo, rows in (("US", us), ("AK", [r for r in st if is_ak(r)])):
         for r in rows:

@@ -3,7 +3,9 @@ name: Refresh freight rates, port tonnage and railroad proxies (weekly)
 # The main refresh runs twice a month. Carriers post tariffs and fuel surcharges as they
 # change, so this lighter job checks them every Monday. (Cook Inlet gas and Anchorage
 # weather moved to refresh-daily.yml.) The Alaska Railroad's rail-barge schedule and EIA's
-# monthly coal and fuel receipts for the Railroad page are checked here too.
+# monthly coal and fuel receipts for the Railroad page are checked here too, and so are BTS's
+# airfares for the Anchorage airfare page: the quarterly average fares (TransStats) and the
+# monthly DB1C ticket files, from which the site computes monthly and Anchorage-Seattle fares.
 on:
   schedule:
     - cron: "41 17 * * 1"   # 9:41 a.m. Alaska standard time, Mondays
@@ -33,6 +35,11 @@ jobs:
         env:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: python3 scripts/fetch_railroad.py
+      - name: Fetch BTS airfares (quarterly averages, monthly ticket files)
+        id: airfare
+        continue-on-error: true
+        timeout-minutes: 90       # each monthly ticket file is a large download
+        run: python3 scripts/fetch_airfare.py
       - name: Fetch freight rates and rebuild the freight index
         run: |
           pip install --quiet pypdf
@@ -45,7 +52,7 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add site/data/freight.json site/data/port.json site/data/railroad.json site/data/freight-observations.json site/data/status.json site/index.html site/*/index.html
+          git add site/data/freight.json site/data/port.json site/data/railroad.json site/data/freight-observations.json site/data/airfare.json site/data/status.json site/index.html site/*/index.html
           if git diff --cached --quiet; then
             echo "No changes."
           else

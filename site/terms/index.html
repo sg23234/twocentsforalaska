@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terms and privacy · Two Cents for Alaska</title>
+<meta name="description" content="What Two Cents for Alaska collects (almost nothing), the outside services it uses, how AI-drafted summaries are made, and the limits of the data.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#EEF2F5;--ink:#14213D;--body:#33405C;--muted:#5A6580;--rule:#C9D2DE;--tile:#FFFFFF;--accent:#B42318;
+--display:"Fraunces",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(64px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+a{color:var(--accent)} a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
+.kick{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mast{display:flex;flex-direction:column;align-items:center;gap:10px;padding-block:28px 18px;border-bottom:4px double var(--ink);text-align:center}
+.mast nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.mast nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent} .mast nav a:hover{border-color:var(--accent)}
+.name{font-family:var(--display);font-size:clamp(30px,5vw,44px);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.head{display:flex;flex-direction:column;gap:12px}
+.head h1{font-size:clamp(34px,5vw,50px);line-height:1.05}
+.head .lead{margin:0;font-size:18px;color:var(--body);max-width:68ch}
+.badge{display:inline-block;width:fit-content;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--ink)}
+.badge.warn{color:var(--accent);border-color:var(--accent)}
+.badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.stats.c3{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 20px) / 3)),1fr))}
+.stat{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:2px;min-height:118px}
+.stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;order:2;margin-top:auto}
+.stat b.na{color:var(--rule)}
+.stat span{font-size:13px;font-weight:600;color:var(--ink);order:1}
+.stat em{font-style:normal;font-size:12.5px;color:var(--muted);order:3}
+.sec{display:flex;flex-direction:column;gap:18px}
+.sech{display:flex;flex-direction:column;gap:4px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.sech h2{font-size:28px} .sech p{margin:0;font-size:15px;color:var(--body);max-width:72ch}
+figure.chart{margin:0;display:flex;flex-direction:column;gap:8px}
+figure.chart h3{font-size:19px}
+figure.chart svg{width:100%;height:auto;display:block}
+figure.chart figcaption{font-size:12.5px;color:var(--muted)}
+svg text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:28px}
+.tbl{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;padding:9px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--body)}
+th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
+.receipts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.receipt{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;display:flex;flex-direction:column;gap:4px}
+.receipt .rl{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--rule);font-size:15px;color:var(--body)}
+.receipt .rl span:last-child,.receipt .rt span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.receipt .rt{display:flex;justify-content:space-between;padding-top:12px;font-family:var(--display);font-size:28px;font-weight:700}
+.receipt p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.plan,.textblock{border:1px dashed var(--muted);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.textblock{border-style:solid;border-color:var(--rule)}
+.plan h3,.textblock h3{font-size:18px} .plan ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:var(--body)}
+.textblock p{margin:0;color:var(--body)} .textblock ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--body)}
+.notes ul,.sources ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body);font-size:14.5px}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.hero{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.hero .hn{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.hero .hn b{font-family:var(--display);font-size:clamp(48px,8vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hero .hn .u{font-size:18px;font-weight:600}
+.hero .hn .chg{font-size:18px;font-weight:600;color:var(--accent)}
+.hero .hs{margin:0;font-size:14px;color:var(--muted)}
+.mix{display:flex;width:100%;height:34px;border-radius:3px;overflow:hidden}
+.mix span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.mixkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--body)}
+.mixkey i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.track{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.howto{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;background:var(--tile);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.howto h3{font-size:18px} .howto p{margin:0;color:var(--body)} .howto ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;color:var(--body)}
+.read{background:var(--tile);border:1px solid var(--rule);border-left:4px solid var(--ink);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.read[hidden]{display:none}
+.read-body{display:flex;flex-direction:column;gap:8px} .read-body p{margin:0;font-size:17px;line-height:1.6;color:var(--body);max-width:72ch}
+.read-tag{margin:0;font-size:12.5px;color:var(--muted)}
+footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
+
+.terms{display:flex;flex-direction:column;gap:30px;max-width:76ch}
+.terms section{display:flex;flex-direction:column;gap:10px}
+.terms h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.terms p{margin:0;color:var(--body)}
+.terms ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--body)}
+</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py (TERMS). Edit it there, not this file. -->
+<div class="wrap">
+<header class="mast">
+  <nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+<div class="head">
+  <span class="kick">About this site</span>
+  <h1>Terms and privacy</h1>
+  <p class="lead">What this site collects, which outside services it uses, how its AI-drafted text is made and what you can and can't rely on. Last updated December 12, 2026.</p>
+</div>
+<div class="terms">
+<section><h2>The short version</h2><p>Two Cents for Alaska is a free site that collects public data on Alaska&#x27;s economy. You don&#x27;t need an account, it sets no cookies, and it runs no advertising or tracking scripts of its own.</p><p>The numbers come from public sources and can contain errors, go out of date or be revised. Short summaries labeled “The read” are drafted by an AI model. Nothing here is financial, investment, legal or tax advice. Check the original source before you rely on a figure.</p></section>
+<section><h2>What the site keeps about you</h2><p>Nothing on a server. There are no accounts, no comment forms and no cookies.</p><p>Your own browser remembers a few things in its local storage so the front page can show what is new since your last visit: when you last visited, and which pages you have opened and when. That information stays on your device and is never sent to the site or anyone else. Clearing your browser&#x27;s site data removes it.</p></section>
+<section><h2>Outside services your browser connects to</h2><ul><li>Cloudflare hosts the site. Like any web host, it receives the standard details of each request, such as your IP address, browser type and the page you asked for, and it may give the site owner traffic totals (for example, how many visits a page had), not information about you personally. See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare&#x27;s privacy policy</a>.</li><li>Google Fonts supplies the typefaces. Loading them sends your IP address and browser details to Google. See <a href="https://developers.google.com/fonts/faq/privacy" target="_blank" rel="noopener">Google&#x27;s privacy notes for Google Fonts</a>.</li><li>The Disruptions page asks the National Weather Service (api.weather.gov) for the weather alerts in effect right now, directly from your browser.</li><li>Pages link to many outside sites, mostly government agencies. Those sites have their own terms and privacy practices.</li></ul></section>
+<section><h2>The daily email brief</h2><p>The site has a daily email brief, sent through Buttondown, an email newsletter service. If you are on the list, Buttondown stores your email address and sends the brief on the site&#x27;s behalf. Your address is used only to send the brief. It is not sold or shared with anyone else. Every email has an unsubscribe link. Buttondown may record whether an email was opened or a link was clicked; see <a href="https://buttondown.com/legal/privacy" target="_blank" rel="noopener">Buttondown&#x27;s privacy policy</a>.</p><p>The brief is drafted by Claude, an AI model, from the figures on the site, and says so at the bottom of each email.</p></section>
+<section><h2>AI-drafted summaries</h2><p>AI tools help gather the data, write the code and draft the text on this site. The short summaries labeled “The read” are drafted by Claude, an AI model made by Anthropic, from each page&#x27;s own figures, and each one is labeled with the date it was drafted.</p><p>Before a summary is published, a script checks that every number in it matches the page&#x27;s data. The wording is not reviewed by a person each day, so a summary can still describe a figure imprecisely, leave out context or emphasize the wrong thing. The charts, tables and source links on each page are the reference; the summary is a reading aid.</p></section>
+<section><h2>About the data</h2><p>Every figure comes from public sources, listed on each page and on the <a href="/sources/">Sources</a> page with how it is calculated and how often it updates.</p><p>Agencies revise their numbers, sometimes by a lot, and this site may show a figure before or after a revision. Some figures are entered by hand from reports and update only when someone gets to them. Some measures, such as indexes and per-person figures, are this site&#x27;s own calculations from public data. Data feeds also break: a page can show stale numbers if a source changes its format or goes offline.</p><p>If you spot an error, the original source is the authority. Corrections are welcome; see <a href="/sources/#about">About this site</a> for who runs the site.</p></section>
+<section><h2>No advice, no warranty</h2><p>This site is for general information only. It is not financial, investment, legal, tax or professional advice, and it is not a recommendation to buy, sell or do anything. Make your own decisions and talk to a qualified professional where it matters.</p><p>The site is provided as is, without warranties of any kind, including accuracy, completeness, timeliness or fitness for a particular purpose. To the extent the law allows, the site&#x27;s owner is not liable for any loss or damage that comes from using it or relying on it.</p></section>
+<section><h2>Using what you find here</h2><p>You are welcome to quote, link to and share what you find here. When you use a figure, please cite the original public source it comes from; a mention of Two Cents for Alaska is appreciated. Don&#x27;t present the site&#x27;s text as your own or imply that the site endorses you.</p><p>Please don&#x27;t overload the site with automated requests. The data files are small and update at most daily.</p></section>
+<section><h2>Children</h2><p>The site is not directed at children and does not knowingly collect information from anyone, children included.</p></section>
+<section><h2>Changes</h2><p>If the site starts doing something new with information, such as adding analytics or a sign-up form, this page will be updated first, and the date at the top will change.</p></section>
+</div>
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
+</div>
+</body>
+</html>
