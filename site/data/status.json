@@ -10,17 +10,17 @@
  "business-formation": {
   "source": "fred",
   "latest": {
-   "BABATOTALNSAAK": "2026-10-01",
-   "BAHBATOTALNSAAK": "2026-10-01",
-   "BABATOTALNSAUS": "2026-10-01"
+   "BABATOTALNSAAK": "2026-11-01",
+   "BAHBATOTALNSAAK": "2026-11-01",
+   "BABATOTALNSAUS": "2026-11-01"
   }
  },
  "claims": {
   "source": "fred",
   "latest": {
-   "AKICLAIMS": "2026-11-28",
-   "AKCCLAIMS": "2026-11-21",
-   "AKINSUREDUR": "2026-11-21",
+   "AKICLAIMS": "2026-12-05",
+   "AKCCLAIMS": "2026-11-28",
+   "AKINSUREDUR": "2026-11-28",
    "ICNSA": "2026-12-05"
   }
  },
@@ -79,7 +79,7 @@
   "latest": {},
   "problems": [
    "*: BDS https://www2.census.gov/programs-surveys/bds/tables/time-series/2025/bds2025.csv: ValueError: BDS bds2025.csv columns changed; has ['<html><head><title>request rejected</title></head><body>the requested url was rejected. please consult with your administrator.<br><br>your support id is: 9104687535145381691<br><br><a href=\\'javascript:history.back();\\'>[go back]</a><script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\" integrity=\"sha512-uknk8gbxkabxkcxyulko16elelgukcvjwtpsnmexe0too3zafaxtscnwec1odav5/bikhawapscaid2xcmp+bw==\" data-cf-beacon=\\'{\"version\":\"2024.11.0\"', 'spa:2}\\' crossorigin=\"anonymous\"></script>', 'token:\"7e4353b0de94489d8c328f144e852cc3\"']",
-   "kept existing data (25 days old)"
+   "kept existing data (26 days old)"
   ]
  },
  "freight": {
@@ -146,8 +146,8 @@
  "job-postings": {
   "source": "indeed",
   "latest": {
-   "AK": "2026-11-01",
-   "US": "2026-11-01"
+   "AK": "2026-12-01",
+   "US": "2026-12-01"
   }
  },
  "key-sectors": {
