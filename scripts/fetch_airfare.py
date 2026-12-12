@@ -16,8 +16,8 @@ Two sources, both free with no key:
    file this script computes, for the month: the average itinerary fare for trips starting at
    ANC, FAI, JNU and SEA and for all U.S. trips, plus the average fare for nonstop trips from
    Anchorage to Seattle (one-way, or round trip back to Anchorage). These are the site's own
-   averages, using the same screens BTS lists for its published averages (fare at least $50,
-   fare per mile no more than $3, credible dollar amounts), so they come close to BTS's
+   averages, using the screens BTS lists for its published averages (fare at least $50,
+   fare per mile no more than $3), so they come close to BTS's
    official figures but won't match exactly. BTS's published averages also drop bulk fares,
    which the public DB1C file doesn't flag.
 
@@ -28,7 +28,7 @@ Writes site/data/airfare.json, keeping the keys the airfare page always used
                         "anc_sea": {"all"|"rt"|"ow": [fare_sum, passengers]}}}
 
 Usage:  python3 scripts/fetch_airfare.py
-        AIRFARE_MAX_FILES=3   ticket files to process per run (default 4; newest first)
+        AIRFARE_MAX_FILES=3   ticket files to process per run (default 14; newest first, ~30 s each)
         AIRFARE_SKIP_TICKETS=1   only check the quarterly averages
         AIRFARE_LOCAL_HTML=page.html  parse a saved TransStats page instead (testing)
         AIRFARE_LOCAL_ZIP=file.zip:YYYYMM  process a saved ticket zip instead (testing)
@@ -260,7 +260,7 @@ class Tally:
             c = c[:-2]
         self.cred[c] = self.cred.get(c, 0) + 1
         fare = fare if isinstance(fare, (int, float)) else num(fare)
-        if fare is None or fare < 50 or c == "0":
+        if fare is None or fare < 50:   # DollarCred is logged, not used: in DB1C every ticket carries 0
             return
         yld = yld if isinstance(yld, (int, float)) else num(yld)
         if yld is not None and yld > 3:
@@ -381,7 +381,7 @@ def update_monthly(d):
     if not files:
         raise ValueError("no DB1C ticket files known")
     todo = [ym for ym in sorted(files, reverse=True) if (mo.get(ym) or {}).get("file") != files[ym][0]]
-    cap = int(os.environ.get("AIRFARE_MAX_FILES", "4"))
+    cap = int(os.environ.get("AIRFARE_MAX_FILES", "14"))
     if not todo:
         log("  all months up to date")
         return False
