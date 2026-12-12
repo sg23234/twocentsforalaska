@@ -10,7 +10,9 @@ Two sources, both free with no key:
 
 2. BTS Origin and Destination Survey, DB1C ticket files ("OD40", a 40% ticket sample,
    monthly since July 2025). One zip per month, posted about 2.5 months after the month ends
-   and sometimes re-posted with revisions (the release date is in the file name). From each
+   and sometimes re-posted with revisions (the release date is in the file name). The BTS page
+   that lists them refuses GitHub's runners, so new files are found by checking the public
+   download server for each possible release date since the last run. From each
    file this script computes, for the month: the average itinerary fare for trips starting at
    ANC, FAI, JNU and SEA and for all U.S. trips, plus the average fare for nonstop trips from
    Anchorage to Seattle (one-way, or round trip back to Anchorage). These are the site's own
@@ -165,15 +167,79 @@ def update_averages(d):
 
 # ------------------------------------------------------------------ DB1C ticket files
 
-def ticket_files():
-    """{'YYYYMM': (file_name, url)} from the BTS ticket download page."""
-    page = get(TICKET_PAGE).decode("utf-8", "replace")
-    out = {}
-    for m in re.finditer(r'(https?://[^"\'\s>]+/(DB1C\.TICKET\.(\d{6})\.[^"\'\s>/]+\.zip))', page):
-        url, name, ym = m.groups()
-        if ym >= FIRST_MONTH:
-            out[ym] = (name, html.unescape(url))
+BLOB = "https://ostrapeispubdownloadprod.blob.core.windows.net/ostrapeis-pub-download-prod/ond40/products/db1c_public/"
+# Files listed on the BTS ticket page as of Dec 2026. www.bts.gov answers GitHub's runners with
+# HTTP 403, so the script starts from this list (plus files it already processed) and finds
+# newer files by asking BTS's public download server about each possible release date.
+KNOWN = {"202507": "18SEP2026", "202508": "21SEP2026", "202509": "21SEP2026", "202510": "21SEP2026",
+         "202511": "22SEP2026", "202512": "22SEP2026", "202601": "01JUN2026", "202602": "02JUN2026",
+         "202603": "02JUL2026", "202604": "15JUL2026", "202605": "20AUG2026", "202606": "16SEP2026",
+         "202607": "15OCT2026", "202608": "17NOV2026"}
+
+
+def ticket_name(ym, rel):
+    return f"DB1C.TICKET.{ym}.{rel}.zip"
+
+
+def rel_date(name):
+    m = re.search(r"\.(\d{2}[A-Z]{3}\d{4})\.zip$", name or "")
+    return datetime.strptime(m.group(1).title(), "%d%b%Y").date() if m else None
+
+
+def exists(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def months_through(today):
+    out, k = [], FIRST_MONTH
+    while k <= f"{today.year}{today.month:02d}":
+        out.append(k)
+        k = f"{int(k[:4]) + (k[4:] == '12')}{int(k[4:]) % 12 + 1:02d}"
     return out
+
+
+def probe_releases(files, today=None, since=None):
+    """For each month, ask the download server for a file released on each day after the newest
+    one known (or, for a month with none, from about five weeks after the month) through today.
+    since: dates up to this day were already checked by an earlier run."""
+    from concurrent.futures import ThreadPoolExecutor
+    today = today or date.today()
+    jobs = []
+    for ym in months_through(today):
+        dd = (rel_date(files[ym][0]) + timedelta(days=1)) if ym in files else \
+            date(int(ym[:4]), int(ym[4:]), 28) + timedelta(days=35)
+        if since:
+            dd = max(dd, since + timedelta(days=1))
+        while dd <= today:
+            jobs.append((ym, dd))
+            dd += timedelta(days=1)
+    log(f"  checking {len(jobs):,} possible new file names on the download server")
+    found = {}
+    with ThreadPoolExecutor(8) as ex:
+        hits = ex.map(lambda j: (j, exists(BLOB + ticket_name(j[0], j[1].strftime("%d%b%Y").upper()))), jobs)
+        for (ym, dd), ok in hits:
+            if ok and (ym not in found or dd > found[ym]):
+                found[ym] = dd
+    for ym, dd in sorted(found.items()):
+        name = ticket_name(ym, dd.strftime("%d%b%Y").upper())
+        log(f"  new file: {name}")
+        files[ym] = (name, BLOB + name)
+    return files
+
+
+def ticket_files(mo, today=None, since=None):
+    """{'YYYYMM': (file_name, url)}: the known list, newer files already processed, and any
+    newer files found on the download server."""
+    files = {ym: (ticket_name(ym, rel), BLOB + ticket_name(ym, rel)) for ym, rel in KNOWN.items()}
+    for ym, v in mo.items():
+        n = v.get("file") or ""
+        if n.startswith("DB1C.TICKET.") and (rel_date(n) or date.min) > (rel_date(files.get(ym, ("",))[0]) or date.min):
+            files[ym] = (n, BLOB + n)
+    return probe_releases(files, today, since)
 
 
 def crunch(fh):
@@ -269,10 +335,12 @@ def update_monthly(d):
         path, ym = local.rsplit(":", 1)
         mo[ym] = dict(file=Path(path).name, processed=date.today().isoformat(), **process_zip(path))
         return True
-    files = ticket_files()
+    since = d.get("ticket_probe_through")
+    files = ticket_files(mo, since=date.fromisoformat(since) if since else None)
+    d["ticket_probe_through"] = (date.today() - timedelta(days=1)).isoformat()   # today's may still be posting
     log(f"DB1C ticket files listed: {', '.join(sorted(files)) or 'none'}")
     if not files:
-        raise ValueError("no DB1C ticket files found on the BTS page")
+        raise ValueError("no DB1C ticket files known")
     todo = [ym for ym in sorted(files, reverse=True) if (mo.get(ym) or {}).get("file") != files[ym][0]]
     cap = int(os.environ.get("AIRFARE_MAX_FILES", "4"))
     if not todo:
