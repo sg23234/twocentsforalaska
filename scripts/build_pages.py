@@ -2793,7 +2793,7 @@ PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
 BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
 MACRO_SLUGS = ("gdp", "personal-income", "current-account")
 
-NAV = ('<nav aria-label="Sections"><a href="/#macro">Macro</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
+NAV = ('<nav aria-label="Sections"><a href="/#macro">The Big Picture</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
        '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
 FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only (the order it names is out of date): keep as is, build_front() finds the block by it
@@ -2942,7 +2942,7 @@ def macro_html(P):
     return f"""<section id="macro" class="zone macro-zone" aria-labelledby="h-macro">
   <div class="zone-head">
     <span class="zone-kick">The whole state</span>
-    <h2 id="h-macro">Macro</h2>
+    <h2 id="h-macro">The Big Picture</h2>
     <p>The state as a whole: what it produces, what its residents earn, and what it earns from and pays to the outside world.</p>
   </div>
   <div class="macro-block">
