@@ -1874,13 +1874,6 @@ def pages():
 
     P.append(amhs_page(G, tile))
 
-    P.append(dict(slug="barge", group=G, title="Barge volumes", row="Physical volumes", status="planned",
-        lead="Barges supply most coastal and river communities: fuel, groceries, building materials and vehicles for towns off the road system, much of it in a short summer season on the Yukon, Kuskokwim and western coast.",
-        body=[plan(["Barge freight to coastal and river communities. Carriers don't publish volumes, and Army Corps harbor counts for recent years aren't loaded yet."])],
-        sources=[src("U.S. Army Corps of Engineers, Waterborne Commerce Statistics", "https://www.iwr.usace.army.mil/About/Technical-Centers/WCSC-Waterborne-Commerce-Statistics-Center/")],
-        tile=tile(unit="tons to coastal and river towns",
-                  period="No data yet", cadence="Not yet tracked", source="Army Corps (planned)")))
-
     P.append(oil_page(G, tile))
     P.append(disruption_page(G, tile))
 
