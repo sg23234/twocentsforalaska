@@ -658,7 +658,7 @@ def anc_cargo():
 
 
 def airfare():
-    m = load("manual/airfare")
+    m = load("airfare")
     q = m.get("latest_quarter") or {}
     f = q.get("fares") or {}
     anc, us = f.get("ANC"), f.get("US")
@@ -689,9 +689,9 @@ def nonresident():
 
 def young_costs():
     """Monthly cost for a young worker by area: one-bedroom rent (data/rent.json) + toddler care
-    + two trips home a year (data/manual/airfare.json, latest full year), with average pay (QCEW).
+    + two trips home a year (data/airfare.json, latest full year), with average pay (QCEW).
     Shared with build_pages.py. Returns (rows, info); rows is empty if an input is missing."""
-    m, r, af, qc = load("manual/young-worker"), load("rent"), load("manual/airfare"), load("qcew")
+    m, r, af, qc = load("manual/young-worker"), load("rent"), load("airfare"), load("qcew")
     ly = str(r.get("latest_year") or "")
     det = (r.get("detail") or {}).get(ly) or {}
     a = af.get("annual") or {}
@@ -770,7 +770,7 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
            "anccargo": "manual/air-cargo",
-           "airfare": "manual/airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker",
+           "airfare": "airfare", "nonres": "manual/nonresident-workers", "youngcost": "manual/young-worker",
            "gca": "manual/natural-gas", "amhs_traffic": "manual/amhs"}
 
 
