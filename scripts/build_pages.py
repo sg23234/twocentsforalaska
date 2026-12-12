@@ -183,21 +183,34 @@ def chart(title, kind, series, caption="", **opts):
 
 
 def hbar(title, rows, caption="", dec=0, prefix="", suffix="", highlight=None, lw=210):
-    """Static horizontal bars: rows = [(label, value)]."""
+    """Static horizontal bars: rows = [(label, value)]. When any value is negative the bars
+    diverge from a zero line: positive to the right, negative to the left."""
     rows = [r for r in rows if r[1] is not None]
     if not rows:
         return ""
-    mx = max(abs(v) for _, v in rows) or 1
     W, Lw, Rw, RH = 680, lw, 80, 30
+    signed = any(v < 0 for _, v in rows)
+    pos = max([v for _, v in rows if v > 0], default=0)
+    neg = max([-v for _, v in rows if v < 0], default=0)
+    span = W - Lw - Rw - (Rw if signed and neg else 0)  # room for value labels on each side that has bars
+    unit = span / ((pos + neg) or 1)
+    x0 = Lw + (Rw if signed and neg else 0) + neg * unit  # the zero line
     H = 8 + RH * len(rows)
     s = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(title)}">'
+    if signed:
+        s += f'<line x1="{x0:.1f}" y1="2" x2="{x0:.1f}" y2="{H - 2}" stroke="{INK}" stroke-width="1"></line>'
     for i, (lab, v) in enumerate(rows):
         y = 6 + i * RH
-        w = abs(v) / mx * (W - Lw - Rw)
+        w = abs(v) * unit
         col = ACC if highlight and re.search(highlight, lab) else (ORANGE if v < 0 else BLUE)
-        s += (f'<text x="{Lw - 10}" y="{y + 17}" text-anchor="end" font-size="13" fill="{INK}">{E(lab)}</text>'
-              f'<rect x="{Lw}" y="{y + 5}" width="{w:.1f}" height="16" fill="{col}"></rect>'
-              f'<text x="{Lw + w + 8:.1f}" y="{y + 17}" font-size="13" font-weight="600" fill="{INK}">{E(fnum(v, dec, prefix, suffix, sign=any(x < 0 for _, x in rows)))}</text>')
+        txt = E(fnum(v, dec, prefix, suffix, sign=signed))
+        if v < 0:
+            bar = f'<rect x="{x0 - w:.1f}" y="{y + 5}" width="{w:.1f}" height="16" fill="{col}"></rect>'
+            val = f'<text x="{x0 - w - 8:.1f}" y="{y + 17}" text-anchor="end" font-size="13" font-weight="600" fill="{INK}">{txt}</text>'
+        else:
+            bar = f'<rect x="{x0:.1f}" y="{y + 5}" width="{w:.1f}" height="16" fill="{col}"></rect>'
+            val = f'<text x="{x0 + w + 8:.1f}" y="{y + 17}" font-size="13" font-weight="600" fill="{INK}">{txt}</text>'
+        s += f'<text x="{Lw - 10}" y="{y + 17}" text-anchor="end" font-size="13" fill="{INK}">{E(lab)}</text>' + bar + val
     s += "</svg>"
     return f'<figure class="chart"><h3>{E(title)}</h3><div class="plot">{s}</div><figcaption>{E(caption)}</figcaption></figure>'
 
@@ -2314,7 +2327,7 @@ def pages():
                             [{"file": "cost-of-living", "id": "CUURS49GSA0", "label": "Urban Alaska", "transform": "yoy_pct"}, {"file": "cost-of-living", "id": "CUUR0000SA0", "label": "U.S.", "transform": "yoy_pct"}],
                             "Urban Alaska is published every two months; U.S. monthly. Latest: {date}.", dec=1, suffix="%", zero=False, **{"from": "2018-01-01"})),
               section("What's driving prices", f"12-month change by category, {month(d1) if d1 else ''}.",
-                      hbar("Price change by category", cat, "Source: BLS, Urban Alaska CPI-U.", dec=1, suffix="%") if cat else ""),
+                      hbar("Price change by category", cat, "Source: BLS, Urban Alaska CPI-U.", dec=1, suffix="%", lw=270) if cat else ""),
               section("Inflation by year", "Annual average change.",
                       vbars("Annual inflation", ai.get("years", []), [("Urban Alaska", ai.get("urban_alaska", [])), ("U.S. city average", ai.get("us_city_average", []))],
                             f"Source: {ai.get('source', '')}. Next: {ai.get('next_update', '')}.", dec=1, suffix="%") if ai.get("years") else "")],
@@ -2958,7 +2971,7 @@ def macro_panel(slug, P, big=False):
         ca = ca_model()
         head = f'<div class="headline"><b>{bn(ca["ca"], sign=True)}</b><span>Annual balance, {ca["d"]["year"]} estimate · likely range {bn(ca["lo"], sign=True, dec=0)} to {bn(ca["hi"], sign=True, dec=0)}</span></div>'
         fig = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
-                   f"Billions of dollars, {ca['d']['year']}. Estimate." + (" Blue is money coming in on balance, orange is money going out." if big else ""), dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
+                   f"Billions of dollars, {ca['d']['year']}. Estimate. Bars right of the line are money coming in on balance; bars to the left, money going out.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
         subs = [fixed(bn(ca["tb"], sign=True), "Goods & services"), fixed(bn(ca["primary"], sign=True), "Primary income"),
                 fixed(bn(ca["secondary"], sign=True), "Transfers"), fixed(bn(ca["ex_fed"], sign=True), "Without federal flows")]
         if big:  # the page's own stat row had this one too, so it moves up here rather than being lost
