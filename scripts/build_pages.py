@@ -2720,9 +2720,23 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 """
 
 
+ISSUE_ONE = Date(2026, 12, 11)  # Issue No. 1; the number goes up by one each day in Alaska time
+
+
+def issue_line(today=None):
+    """The masthead's issue number and date. Both come from the day of the build in
+    Alaska time, so the daily refresh moves them forward every morning, and a rebuild
+    later the same day keeps the same issue."""
+    today = today or datetime.now(ZoneInfo("America/Anchorage")).date()
+    no = (today - ISSUE_ONE).days + 1
+    when = f"{today:%A}, {today:%B} {today.day}, {today.year}"
+    return f'<span class="issue">Issue No. {no:,} · {when} · The day in Alaska\'s economy</span>'
+
+
 def build_front(P):
     p = SITE / "index.html"
     s = p.read_text()
+    s = re.sub(r'<span class="issue">.*?</span>', lambda m: issue_line(), s, count=1, flags=re.S)
     # the separate "What's new" list is gone: its job is done by the tile feeds
     s = re.sub(r'<!-- WHATS NEW[^>]*-->\s*', "", s)
     s = re.sub(r'<section id="new".*?</section>\s*', "", s, count=1, flags=re.S)
