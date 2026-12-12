@@ -170,6 +170,12 @@ def stat(label, sub="", spec=None, value=None):
     return f'<div class="stat"><b>{E(value)}</b><span>{E(label)}</span>' + (f"<em>{E(sub)}</em>" if sub else "") + "</div>"
 
 
+def stat_group(title, note, stats, cols=None):
+    """A labeled row of headline stats, for pages that split the top tiles (e.g. quarterly vs annual)."""
+    return (f'<div class="statg"><div class="statg-h"><h2>{E(title)}</h2>' + (f"<p>{E(note)}</p>" if note else "")
+            + f'</div><div class="stats{" c" + str(cols) if cols else ""}">{"".join(stats)}</div></div>')
+
+
 def chart(title, kind, series, caption="", **opts):
     c = {"kind": kind, "series": series, "title": title, **opts}
     return (f'<figure class="chart" data-chart="{spec_attr(c)}"><h3>{E(title)}</h3><div class="plot"></div>'
@@ -332,6 +338,13 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .stats.c3{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 20px) / 3)),1fr))}
+.stats.c2{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 10px) / 2)),1fr))}
+.stats.c4{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 30px) / 4)),1fr))}
+.statgs{display:flex;flex-direction:column;gap:22px}
+.statg{display:flex;flex-direction:column;gap:10px}
+.statg-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px}
+.statg-h h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+.statg-h p{margin:0;font-size:12.5px;color:var(--muted)}
 .stat{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:2px;min-height:118px}
 .stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;order:2;margin-top:auto}
 .stat b.na{color:var(--rule)}
@@ -405,7 +418,7 @@ def status_label(p):
 
 def page_specs(p):
     """Every live spec (stat, chart, tile) on a page, as parsed JSON."""
-    text = "".join(p.get("stats", [])) + "".join(b for b in p.get("body", []) if b)
+    text = "".join(p.get("stats", [])) + "".join(p.get("stat_groups", [])) + "".join(b for b in p.get("body", []) if b)
     out = [json.loads(html.unescape(m)) for m in re.findall(r'data-(?:spec|chart|pspec)="([^"]*)"', text)]
     t = p.get("tile") or {}
     out += [t[k] for k in ("main",) if isinstance(t.get(k), dict)]
@@ -504,6 +517,7 @@ def page_html(p):
 </div>
 {'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
 {f'<div class="stats{" c" + str(p["stats_cols"]) if p.get("stats_cols") else ""}">{stats}</div>' if stats else ''}
+{f'<div class="statgs">{"".join(p["stat_groups"])}</div>' if p.get("stat_groups") else ''}
 {body}
 {f'<section class="sec notes"><div class="sech"><h2>Data notes</h2></div><ul>{notes}</ul></section>' if notes else ''}
 {f'<section class="sec sources"><div class="sech"><h2>Sources</h2></div><ul>{srcs}</ul></section>' if srcs else ''}
@@ -2341,14 +2355,16 @@ def pages():
 
     # ======================= MACRO =======================
     G = "Macro"
-    P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live", stats_cols=3,
+    P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
         lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, so non-oil GDP is shown alongside it. Quarterly state figures are often revised by several points.",
-        stats=[stat("Real GDP growth, {date}", "Annual rate", {"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
-               stat("Non-oil GDP growth, {date}", "Annual rate · excludes mining, oil and gas", {"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
-               stat("Real GDP, {year}", "Billions of chained 2017 dollars", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
-               stat("Growth, {year}", "From the year before", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
-               stat("Mining, incl. oil and gas, share", "Of real GDP · {date}", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
-               stat("Government share", "Of real GDP · {date}", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})],
+        stat_groups=[stat_group("Quarterly", "Latest quarter · growth at an annual rate", [
+                   stat("Real GDP growth, {date}", "Annual rate", {"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
+                   stat("Non-oil GDP growth, {date}", "Annual rate · excludes mining, oil and gas", {"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
+                   stat("Mining, incl. oil and gas, share", "Of real GDP · {date}", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
+                   stat("Government share", "Of real GDP · {date}", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})], cols=4),
+                     stat_group("Annual", "Latest full year", [
+                   stat("Real GDP, {year}", "Billions of chained 2017 dollars", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                   stat("Growth, {year}", "From the year before", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})], cols=4)],
         body=[section("Real GDP since 1997", "Billions of chained 2017 dollars. Non-oil GDP leaves out mining, oil and gas, so it tracks the rest of the economy.",
                       chart("Real GDP, total and non-oil", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
                                                                    {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001}],
