@@ -2516,8 +2516,8 @@ def personal_income_page(tile):
                src("Alaska DOLWD, worker residency data", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information")]
     return dict(slug="personal-income", group="Macro", title="Personal income", row="Macro", status="live",
         lead="What Alaskans earn and receive, from the Bureau of Economic Analysis: pay from work, investment income, and transfers, including the Permanent Fund dividend. Unlike GDP, it counts income where people live, so it includes the dividend and leaves out pay that goes to workers living outside the state.",
-        stat_groups=[stat_group("Quarterly", "Latest quarter · seasonally adjusted", stats_q, cols=4),
-                     stat_group("Annual", "Latest full year", stats_a, cols=4)],
+        stat_groups=[stat_group("Annual", "Latest full year", stats_a, cols=4),
+                     stat_group("Quarterly", "Latest quarter · seasonally adjusted", stats_q, cols=4)],
         body=body, notes=[n for n in notes if n], sources=sources,
         tile=tile(PI_SPEC, None, unit="personal income, annual rate", period="{date}", cadence="Quarterly", source="BEA"))
 
