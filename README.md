@@ -6,7 +6,7 @@ Source for **twocentsforalaska.org**, a monthly read on Alaska's economy.
 
 ```
 site/                        ← everything the public sees (Cloudflare Pages serves this folder)
-  index.html                 ← front page: Real-Time Pulse, then Slower-Moving Data with Macro, built by build_pages.py
+  index.html                 ← front page: Macro, then Slower-Moving Data, then Real-Time Pulse, built by build_pages.py
   <slug>/index.html …        ← one page per front-page box (built by build_pages.py; electricity/ is hand-written)
   js/ind.js                  ← fills live numbers and charts on those pages and the front-page tiles
   js/feed.js                 ← orders and lights the tiles in each front-page section per visitor (browser storage only):
