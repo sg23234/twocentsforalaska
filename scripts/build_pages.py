@@ -2793,10 +2793,10 @@ PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
 BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
 MACRO_SLUGS = ("gdp", "personal-income", "current-account")
 
-NAV = ('<nav aria-label="Sections"><a href="/#pulse">Pulse</a><a href="/#benchmarks">Slower-Moving Data</a>'
+NAV = ('<nav aria-label="Sections"><a href="/#macro">Macro</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
        '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
-FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only: keep as is, build_front() finds the block by it
+FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only (the order it names is out of date): keep as is, build_front() finds the block by it
 FRONT_END = "<!-- /FRONT PAGE -->"
 
 
@@ -2900,6 +2900,16 @@ def front_html(P):
     pulse = [p for p in tiles if p["tile"]["cadence"] in PULSE_CADENCES]
     bench = [p for p in tiles if p["tile"]["cadence"] in BENCH_CADENCES]
     return f"""{FRONT_START}
+{macro_html(P)}
+
+<section id="benchmarks" class="zone bench" aria-labelledby="h-bench">
+  <div class="zone-head">
+    <span class="zone-kick">Bigger picture</span>
+    <h2 id="h-bench">Slower-Moving Data</h2>
+  </div>
+  {feed_html(bench, items, now, "feed-bench")}
+</section>
+
 <section id="pulse" class="zone pulse" aria-labelledby="h-pulse">
   <span id="latest" class="anchor"></span>
   <div class="zone-head">
@@ -2908,15 +2918,6 @@ def front_html(P):
     <p>Figures that come out daily, weekly, monthly or every two months: how Alaska's economy is moving now.</p>
   </div>
   {feed_html(pulse, items, now, "feed-pulse")}
-</section>
-
-<section id="benchmarks" class="zone bench" aria-labelledby="h-bench">
-  <div class="zone-head">
-    <span class="zone-kick">Bigger picture</span>
-    <h2 id="h-bench">Slower-Moving Data</h2>
-  </div>
-  {feed_html(bench, items, now, "feed-bench")}
-  {macro_html(P)}
 </section>
 {FRONT_END}"""
 
@@ -2938,8 +2939,13 @@ def macro_html(P):
     ca_chart = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
                     f"Billions of dollars, {ca['d']['year']}. Estimate.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
     sub = lambda label, spec: f'<div class="stat" data-spec="{spec_attr(spec)}"><b>—</b><span data-t="{E(label)}">{E(label)}</span></div>'
-    return f"""<div id="macro" class="macro-block">
-    <div class="sub-head"><h3>Macro</h3><p>The state as a whole: what it produces, what its residents earn, and what it earns from and pays to the outside world.</p></div>
+    return f"""<section id="macro" class="zone macro-zone" aria-labelledby="h-macro">
+  <div class="zone-head">
+    <span class="zone-kick">The whole state</span>
+    <h2 id="h-macro">Macro</h2>
+    <p>The state as a whole: what it produces, what its residents earn, and what it earns from and pays to the outside world.</p>
+  </div>
+  <div class="macro-block">
     <div class="macro">
     <article class="panel">
       <span class="kick">Output</span>
@@ -2995,7 +3001,8 @@ def macro_html(P):
       <a class="more" href="/current-account/">Current account page →</a>
     </article>
     </div>
-  </div>"""
+  </div>
+</section>"""
 
 
 FRONT_CSS = """
@@ -3036,7 +3043,7 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 @media (min-width:600px){.feed .tile.new{grid-column:span 2}}
 @media (max-width:599px){.feed .tile.new{grid-column:1/-1}}
 .feed-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
-/* zones: Real-Time Pulse, then Slower-Moving Data (with Macro) */
+/* zones: Macro, then Slower-Moving Data, then Real-Time Pulse */
 .zone{display:flex;flex-direction:column;scroll-margin-top:16px}
 .anchor{display:block;height:0;overflow:hidden}
 .zone-head{display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:12px}
@@ -3047,7 +3054,7 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 .bench{background:#E1E7EE;border:1px solid #C9D2DE;border-radius:6px;padding:26px clamp(10px,3vw,28px) 30px}
 .bench .zone-head{border-bottom-color:#5A6580}
 .bench .feed{margin-top:16px}
-.macro-block{display:flex;flex-direction:column;gap:16px;margin-top:40px}
+.macro-block{display:flex;flex-direction:column;gap:16px;margin-top:16px}
 .sub-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
 .sub-head h3{font-size:26px;line-height:1.1}
 .sub-head p{margin:0;color:var(--body);font-size:14.5px;max-width:60ch}
