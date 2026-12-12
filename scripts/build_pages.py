@@ -328,6 +328,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .head h1{font-size:clamp(34px,5vw,50px);line-height:1.05}
 .head .lead{margin:0;font-size:18px;color:var(--body);max-width:68ch}
 .badge{display:inline-block;width:fit-content;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--ink)}
+.badge.warn{color:var(--accent);border-color:var(--accent)}
 .badge.planned{border-style:dashed;color:var(--muted);border-color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .stats.c3{grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 20px) / 3)),1fr))}
@@ -385,6 +386,79 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
 """
 
 STATUS = {"live": "Live data", "partial": "Partly live · draft", "static": "Draft · figures updated by hand", "planned": "Draft · data in development"}
+HEALTH = {"failing": "last update failed", "stale": "data out of date"}
+# How old a series' newest observation can be, in months, before its page is marked out of
+# date. Generous, since most agencies publish with a lag; annual series aren't checked.
+STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
+
+
+def status_label(p):
+    """The page's status, downgraded when one of its live feeds failed on the last run or
+    has gone stale (see feed_health)."""
+    st = p.get("status", "live")
+    h = p.get("health")
+    return f"{STATUS[st]} · {HEALTH[h]}" if h and st in ("live", "partial") else STATUS[st]
+
+
+def page_specs(p):
+    """Every live spec (stat, chart, tile) on a page, as parsed JSON."""
+    text = "".join(p.get("stats", [])) + "".join(b for b in p.get("body", []) if b)
+    out = [json.loads(html.unescape(m)) for m in re.findall(r'data-(?:spec|chart|pspec)="([^"]*)"', text)]
+    t = p.get("tile") or {}
+    out += [t[k] for k in ("main",) if isinstance(t.get(k), dict)]
+    return out
+
+
+def feed_refs(obj, acc):
+    if isinstance(obj, dict):
+        if isinstance(obj.get("file"), str):
+            acc.setdefault(obj["file"], set())
+            if isinstance(obj.get("series"), str):
+                acc[obj["file"]].add(obj["series"])
+        for v in obj.values():
+            feed_refs(v, acc)
+    elif isinstance(obj, list):
+        for v in obj:
+            feed_refs(v, acc)
+    return acc
+
+
+def months_old(d, today):
+    try:
+        y, m = int(d[:4]), int(d[5:7]) if len(d) >= 7 else 1
+    except ValueError:
+        return 0
+    return (today.year - y) * 12 + today.month - m
+
+
+def feed_health(p, status, today):
+    """'failing' if a data file the page reads had a required series fail on the last
+    fetch (the old numbers are still shown), 'stale' if a series it shows is far older
+    than its frequency allows, otherwise None. Returns (health, reason)."""
+    refs = feed_refs(page_specs(p), {})
+    for f in sorted(refs):
+        hard = [x for x in (status.get(f) or {}).get("problems", []) if not x.endswith("(optional)")]
+        if hard:
+            return "failing", f"{f}: {hard[0][:160]}"
+    for f, sids in sorted(refs.items()):
+        series = load(f).get("series") or {}
+        for sid in sorted(sids):
+            s = series.get(sid) or {}
+            lim = STALE_MONTHS.get(s.get("freq"))
+            if lim and s.get("dates") and months_old(s["dates"][-1], today) > lim:
+                return "stale", f"{f} {sid}: latest {s['dates'][-1]}"
+    return None, None
+
+
+def mark_health(P):
+    status, today = load("status"), Date.today()
+    for p in P:
+        if p.get("custom") or p.get("status", "live") not in ("live", "partial"):
+            continue
+        h, why = feed_health(p, status, today)
+        if h:
+            p["health"] = h
+            print(f"  {p['slug']}: {HEALTH[h]} ({why})")
 
 
 # "The read": filled from data/summaries.json by site/js/read.js; hidden until a page has one.
@@ -419,7 +493,7 @@ def page_html(p):
 <div class="head">
   <span class="kick">{E(p['group'])}</span>
   <h1>{E(p['title'])}</h1>
-  <span class="badge{' planned' if st in ('planned', 'static') else ''}">{E(STATUS[st])}</span>
+  <span class="badge{' planned' if st in ('planned', 'static') else ' warn' if p.get('health') else ''}">{E(status_label(p))}</span>
   <p class="lead">{E(p['lead'])}</p>
 </div>
 {'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
@@ -2788,7 +2862,7 @@ def build_sources(P):
         for pg in items:
             links = "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a></li>' for n, u in pg.get("sources", []))
             out += (f'<div class="src" id="{pg["slug"]}"><h3><a href="/{pg["slug"]}/" style="color:inherit">{E(pg["title"])}</a></h3><dl>'
-                    f'<dt>Status</dt><dd>{E(STATUS[pg.get("status", "live")])}</dd>'
+                    f'<dt>Status</dt><dd>{E(status_label(pg))}</dd>'
                     + (f'<dt>Sources</dt><dd><ul style="margin:0;padding-left:18px">{links}</ul></dd>' if links else '<dt>Sources</dt><dd>To be chosen; see the page for what is planned.</dd>')
                     + "</dl></div>")
         out += "</section>"
@@ -3201,6 +3275,7 @@ def sync_nav():
 def main():
     P = pages()
     check_vintage(P)
+    mark_health(P)
     n = 0
     for p in P:
         if p.get("custom"):
