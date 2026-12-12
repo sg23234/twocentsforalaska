@@ -30,6 +30,8 @@ scripts/
   write_summaries.py         ← gathers each page's material for "The read" and checks every number in a draft
   fetch_freight.py           ← collects carrier tariffs and fuel surcharges, logs every change, builds the freight index
   fetch_airfare.py           ← BTS airfares: quarterly average fares (TransStats) and monthly DB1C ticket files
+  fetch_nonresident.py       ← DOLWD worker residency data page: nonresident share of workers and wages
+  fetch_business_licenses.py ← DCCED license database download: monthly new licenses, lines of business
   build_pages.py             ← writes every box's page, the front-page matrix and /sources/ from the PAGES list
 .github/workflows/
   refresh-data.yml           ← runs both scripts on the 2nd and 16th, and whenever scripts,
@@ -37,7 +39,7 @@ scripts/
   refresh-daily.yml          ← every morning: Cook Inlet gas storage and production (AOGCC)
                                and Anchorage degree days for the Railbelt natural gas page;
                                AMHS fleet status for the ferry page
-  refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares
+  refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares, nonresident workers, business licenses
 ```
 
 The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare sees the push → site redeploys.**
@@ -52,7 +54,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
 | Business formation | Business applications (Census via FRED) | Jobs at openings and closings (BLS BED) |
 | Firm entry rate | Census Business Dynamics Statistics CSV tables, 1978 on, Alaska vs. U.S. and by industry (`data/firm-dynamics.json`) | — |
-| New business licenses | — | New, renewed and active Alaska business licenses by state fiscal year since FY2013, and lines of business (DCCED annual reports, `manual/business-licenses.json`; add a year each fall) |
+| New business licenses | New licenses by month (since July 2025), active licenses and lines of business, from DCCED's license database download. `data/business-licenses.json`, weekly via `fetch_business_licenses.py` | New, renewed and active licenses by state fiscal year since FY2013 (DCCED annual reports, `annual` in `data/business-licenses.json`; add a year each fall; the weekly run warns when the report appears) |
 | Population | Census population since 1970 (FRED) | Components of change, boroughs |
 | Productivity | BLS state productivity, output, hours (FRED) | — (comparison tables are in the page) |
 | Key sectors | Payroll jobs by industry (Alaska DOLWD) | Visitors, air cargo |
@@ -68,7 +70,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
 | Freight rate index | Carrier tariffs and fuel surcharges (TOTE, Alaska Railroad, Carlile, Northern Air Cargo, Everts, Alaska Air Cargo), USPS bypass price, BLS freight PPIs and West Coast diesel (FRED) | TOTE rate increases, Port of Alaska surcharge, index weights and base month (`manual/freight.json`) |
 | Anchorage airfare | BTS average fares by origin airport, yearly since 2010 and the latest quarter (TransStats; new quarter about three months after it ends), and the site's own monthly averages and nonstop Anchorage–Seattle fares from BTS's DB1C ticket files (monthly since July 2025, about 2.5 months' lag). `data/airfare.json`, weekly via `fetch_airfare.py` | — |
-| Nonresident worker share | — | Share of workers who were nonresidents since 2009, by industry and area (DOLWD's annual Nonresidents Working in Alaska report, `manual/nonresident-workers.json`; new edition each winter) |
+| Nonresident worker share | Share of workers and wages going to nonresidents since 2006, yearly totals and 11 industry groups, from DOLWD's worker residency data page (new edition each late January or February). `data/nonresident-workers.json`, weekly via `fetch_nonresident.py` | Detailed industry and area tables, fishing harvest estimate and working-age population from the PDF report (same file; the weekly run warns when they fall behind) |
 | New housing supply | Housing units permitted, Alaska and U.S. (Census via FRED), divided by population (FRED) | — |
 | Young-worker cost of living | One-bedroom rent (`data/rent.json`) and average pay (`data/qcew.json`) | Toddler care prices and the budget's assumptions (`manual/young-worker.json`); fares from `data/airfare.json` |
 
@@ -164,7 +166,7 @@ Every box on the front page links to its own page. They are built from the `PAGE
 
 ### Current account
 
-The Current account page is an estimate built line by line from `site/data/manual/current-account.json`: each line has a value, a low-high range, a confidence grade, how it was estimated and its source, all in billions of dollars. `build_pages.py` adds the lines up, works out the goods-and-services balance as GDP minus household consumption, private investment and state and local government spending, and combines the ranges. Change a number in the JSON and rebuild; the page and the front-page panel follow.
+The Current account page is an estimate built line by line from `site/data/manual/current-account.json`: each line has a value, a low-high range, a confidence grade, how it was estimated and its source, all in billions of dollars. `build_pages.py` adds the lines up, works out the goods-and-services balance as GDP minus household consumption, private investment and state and local government spending, and combines the ranges. Change a number in the JSON and rebuild; the page and the front-page panel follow. The measured lines fill themselves from fetched data for the estimate's year, so revisions flow through: GDP and household consumption (FRED), household investment income (FRED `AKODIV` times the line's `share`), nonresident wages (`data/nonresident-workers.json`) and crude oil volume (TAPS throughput in `data/oil.json` times the line's hand-set `price`). The remaining lines are estimates to review once a year after BEA's fall release.
 
 ### Freight rate index
 

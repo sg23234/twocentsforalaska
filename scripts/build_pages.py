@@ -394,7 +394,7 @@ READ_BOX = '<div class="read" data-slug="{slug}" hidden><span class="kick">The r
 def page_html(p):
     stats = "".join(p.get("stats", []))
     body = "".join(b for b in p.get("body", []) if b)
-    notes = "".join(f"<li>{E(n)}</li>" for n in p.get("notes", []))
+    notes = "".join(f"<li>{E(n)}</li>" for n in p.get("notes", []) if n)
     srcs = "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a></li>' for n, u in p.get("sources", []))
     st = p.get("status", "live")
     return f"""<!DOCTYPE html>
@@ -1156,30 +1156,41 @@ def airfare_page(G, tile):
 
 
 def nonresident_page(G, tile):
-    """Nonresident share of Alaska workers, from DOLWD's annual report. Hand-kept in
-    data/manual/nonresident-workers.json."""
-    m = manual("nonresident-workers")
+    """Nonresident share of Alaska workers, from DOLWD's annual report. data/nonresident-workers.json:
+    history, totals and industry groups refreshed weekly by scripts/fetch_nonresident.py; the
+    detailed industry and area tables are hand-kept from the PDF report."""
+    m = load("nonresident-workers") or manual("nonresident-workers")
     h = m.get("history") or {}
     ys, pw = h.get("years") or [], h.get("pct_workers") or []
     ly = str(ys[-1]) if ys else ""
     t, tp = (m.get("totals") or {}).get(ly) or {}, (m.get("totals") or {}).get(str(int(ly) - 1) if ly else "") or {}
     v, p = (pw[-1], pw[-2]) if len(pw) >= 2 else (None, None)
     ind, ars, hv, wa, rec = m.get("industries") or {}, m.get("areas") or {}, m.get("harvesting") or {}, m.get("working_age") or {}, m.get("record") or {}
-    sea = next((r for r in ind.get("rows", []) if r[0].startswith("Seafood")), None)
+    grp = m.get("industry_groups") or {}
+    stale = bool(m.get("pdf_tables_stale")) and bool(grp.get("rows"))
+    sea = next((r for r in (grp if stale else ind).get("rows", []) if r[0].startswith("Seafood")), None)
     top = sorted(ind.get("rows", []), key=lambda r: -r[2])[:10]
+    nres_ser = [r for r in ((grp.get("series") or {}).get("Statewide") or {}).get("nonresidents", [])]
+    cnt_note = ("Most since the series began in 1990" if str(m.get("count_record_year")) == ly
+                else "Most since at least 2006" if t.get("nonresidents") and nres_ser and t["nonresidents"] >= max(nres_ser) else "")
     wages_bn = t.get("nonres_wages", 0) / 1e9 if t.get("nonres_wages") else None
-    return dict(slug="nonresident-workers", group=G, title="Nonresident worker share", row="Labor market", status="static",
+    return dict(slug="nonresident-workers", group=G, title="Nonresident worker share", row="Labor market", status="live" if grp.get("rows") else "static",
         lead="How many of the people working in Alaska don't live here. Nonresidents fill seasonal jobs in seafood processing and tourism, rotational jobs on the North Slope, and specialized construction and health care work. Alaska can measure this unusually precisely, because it can check every worker against Permanent Fund Dividend applications.",
         stats=[stat(f"Nonresident share of workers, {ly}", "People who worked in Alaska at any point in the year", value=fnum(v, 1, suffix="%")),
                stat(f"Change from {int(ly) - 1 if ly else ''}", "Percentage points", value=f"{fnum(v - p, 1, sign=True)} pts" if v is not None else "—"),
-               stat(f"Nonresident workers, {ly}", f"Most since the series began in 1990 · {fnum(t.get('nonresidents', 0) - tp.get('nonresidents', 0), 0, sign=True)} from a year earlier" if tp else "", value=fnum(t.get("nonresidents"))),
+               stat(f"Nonresident workers, {ly}", " · ".join(x for x in (cnt_note, f"{fnum(t.get('nonresidents', 0) - tp.get('nonresidents', 0), 0, sign=True)} from a year earlier" if tp else "") if x), value=fnum(t.get("nonresidents"))),
                stat("Wages paid to nonresidents", f"{ly} · {fnum(t.get('pct_wages'), 1, suffix='%')} of all wages", value=f"${wages_bn:.1f}B" if wages_bn else "—"),
                stat("Seafood processing", f"Share of workers who were nonresidents, {ly}", value=fnum(sea[3], 1, suffix="%") if sea else "—")],
         body=[section("Share of workers who were nonresidents", f"Each year since {ys[0] if ys else ''}. The share dipped in 2020, when the pandemic shut down much of the seasonal economy, and has since climbed to near the record of {rec.get('pct', '')}% set in {rec.get('year', '')}.",
                       vbars("Nonresident share of Alaska workers", [str(y) for y in ys], pw,
                             "Percent of everyone who worked in Alaska during the year. Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%",
                             bar_colors=[ACC if i == len(pw) - 1 else BLUE for i in range(len(pw))]) if pw else ""),
-              section("By industry", f"Percent of each industry's workers who were nonresidents, {ind.get('year', '')}. {ind.get('note', '')}",
+              section("By industry", f"Percent of each industry group's workers who were nonresidents, {grp.get('year', '')}. {grp.get('note', '')} The report's detailed industry table for {ly} will be added once it is transcribed; the detail below is for {ind.get('year', '')}.",
+                      hbar(f"Nonresident share of workers by industry group, {grp.get('year', '')}", [(r[0], r[3]) for r in grp.get("rows", [])],
+                           "Source: Alaska DOLWD, worker residency data.", dec=1, suffix="%", highlight="Seafood", lw=330),
+                      table(f"Industry groups, {grp.get('year', '')}", ["Industry group", "Workers", "Nonresidents", "Share"],
+                            [(r[0], fnum(r[1]), fnum(r[2]), fnum(r[3], 1, suffix="%")) for r in grp.get("rows", [])], "", right=(1, 2, 3))) if stale else "",
+              section("By industry" if not stale else f"By detailed industry, {ind.get('year', '')}", f"Percent of each industry's workers who were nonresidents, {ind.get('year', '')}. {ind.get('note', '')}",
                       hbar(f"Nonresident share of workers by industry, {ind.get('year', '')}", [(r[0], r[3]) for r in ind.get("rows", [])],
                            "Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%", highlight="Seafood", lw=330) if ind.get("rows") else "",
                       table(f"Industries with the most nonresident workers, {ind.get('year', '')}", ["Industry", "Workers", "Nonresidents", "Share"],
@@ -1194,11 +1205,10 @@ def nonresident_page(G, tile):
         notes=["A worker counts as a resident if they applied for a Permanent Fund Dividend in either of the two most recent years. Because dividend eligibility takes a full calendar year in the state, some recent movers are counted as nonresidents at first.",
                "The counts come from state unemployment insurance wage records, so they leave out federal workers, the military and the self-employed.",
                h.get("note", ""),
-               "Figures are kept by hand in data/manual/nonresident-workers.json; a new edition of the report comes out each winter."],
-        sources=[src("Alaska DOLWD, Nonresidents Working in Alaska 2024 (Feb 2026)", m.get("url", "https://live.laborstats.alaska.gov/reshire/nonres.pdf")),
-                 src("Alaska DOLWD, Alaska Worker Residency Information", "https://live.laborstats.alaska.gov/node/9177"),
-                 src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf"),
-                 src("Alaska DOLWD, Nonresidents Working in Alaska 2019 (for 2009–2014)", "https://live.laborstats.alaska.gov/reshire/historical/nonres19.pdf")],
+               "The yearly shares, totals and industry groups are checked every Monday against the labor department's worker residency data page, so a new edition shows up within a week of its release (usually late January or February). The detailed industry and area tables and the fishing estimate come from the PDF report and are updated by hand."],
+        sources=[src(f"Alaska DOLWD, Nonresidents Working in Alaska {ly}", m.get("url", "https://live.laborstats.alaska.gov/reshire/nonres.pdf")),
+                 src("Alaska DOLWD, Alaska Worker Residency Information", m.get("data_page", "https://live.laborstats.alaska.gov/node/9177")),
+                 src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf")],
         tile=tile(value=fnum(v, 1, suffix="%") if v is not None else None, change=f"{fnum(v - p, 1, sign=True)} pts vs {int(ly) - 1}" if v is not None else "",
                   unit="of Alaska workers", date=ly,
                   period=f"Jan–Dec {ly}" if ly else "No data yet", cadence="Yearly", source="Alaska DOLWD"))
@@ -1795,8 +1805,20 @@ def pages():
              tile(value=fnum(op_[-1]) if op_ else None, change="", unit="jobs gained at openings",
                   period=q[-1] if q else "No data yet", cadence="Quarterly", source="BLS BED")))
 
-    # ---- New business licenses: Alaska DCCED annual reports (data/manual/business-licenses.json)
-    m_bl = manual("business-licenses")
+    # ---- New business licenses: Alaska DCCED annual reports (hand-kept 'annual') and the CBPL license
+    # database download (monthly counts, snapshot, lines of business; scripts/fetch_business_licenses.py)
+    m_bl = load("business-licenses") or manual("business-licenses")
+    bl_mo, bl_snap = m_bl.get("monthly") or {}, m_bl.get("snapshot") or {}
+    bl_mk = sorted(bl_mo)
+    bl_mlab = [Date(int(k[:4]), int(k[5:]), 1).strftime("%b") for k in bl_mk]
+    bl_mval = [bl_mo[k]["new"] for k in bl_mk]
+    bl_late = [bool(bl_mo[k].get("late")) for k in bl_mk]
+    bl_sd = Date.fromisoformat(bl_snap["date"]) if bl_snap.get("date") else None
+    if bl_sd and bl_snap.get("month_to_date"):
+        bl_mlab.append(bl_sd.strftime("%b"))
+        bl_mval.append(bl_snap["month_to_date"])
+        bl_late.append(False)
+    bl_sd_txt = f"{bl_sd.strftime('%B')} {bl_sd.day}, {bl_sd.year}" if bl_sd else ""
     bla = m_bl.get("annual", {})
     bl_fy, bl_new, bl_ren, bl_act = bla.get("fy", []), bla.get("new", []), bla.get("renewed", []), bla.get("active", [])
     waive = set(m_bl.get("fee_waiver_years", []))
@@ -1812,13 +1834,15 @@ def pages():
         b_fy = b_v = b_prev = b_chg = pre_avg = b_share = None
         fy_span = ""
     lob = m_bl.get("lines_of_business", {})
-    P.append(dict(slug="business-licenses", group=G, title="New business licenses", row="Business dynamism", status="static",
+    P.append(dict(slug="business-licenses", group=G, title="New business licenses", row="Business dynamism", status="partial" if bl_mo else "static",
         lead="Alaska requires a state business license for almost any business activity in the state, from a sole proprietor to a national chain. New licenses are an Alaska-only count of people and companies setting up to do business here. They're broader and much more current than the firm entry rate, which counts only businesses with paid employees and runs about two years behind.",
         stats=[stat(f"New business licenses, {b_fy}", f"State fiscal year, {fy_span}", value=fnum(b_v) if b_v else "—"),
                stat(f"Change from {bl_fy[-2] if len(bl_fy) > 1 else 'prior year'}", "New licenses", value=fnum(b_chg, 1, suffix="%", sign=True) if b_chg is not None else "—"),
                stat("vs. FY2017–FY2019 average", "Before the pandemic and the fee waiver", value=fnum((b_v / pre_avg - 1) * 100, 0, suffix="%", sign=True) if pre_avg and b_v else "—"),
-               stat(f"Active business licenses, {b_fy}", "New, renewed and mid-term", value=fnum(bl_act[-1]) if bl_act else "—"),
-               stat("New as a share of active", f"{b_fy}, a rough Alaska entry rate", value=fnum(b_share, 1, suffix="%") if b_share else "—")],
+               *([stat(f"New licenses, {bl_snap.get('fy')} so far", f"July 1 to {bl_sd_txt}, from the license database", value=fnum(bl_snap.get("fy_new_to_date"))),
+                  stat("Active business licenses now", f"As of {bl_sd_txt} · {fnum(bl_snap.get('active_ak'))} with an Alaska address", value=fnum(bl_snap.get("active")))] if bl_snap else
+                 [stat(f"Active business licenses, {b_fy}", "New, renewed and mid-term", value=fnum(bl_act[-1]) if bl_act else "—"),
+                  stat("New as a share of active", f"{b_fy}, a rough Alaska entry rate", value=fnum(b_share, 1, suffix="%") if b_share else "—")])],
         body=[section("New licenses by year", "State fiscal years, July to June. The jump in FY2021–FY2023 came while the state waived license fees during COVID-19, so the cleanest comparison for recent years is with FY2017–FY2019.",
                       vbars("New Alaska business licenses", bl_fy, bl_new,
                             f"Orange bars: years the state waived license fees for COVID-19. Source: {m_bl.get('source', 'Alaska DCCED')}.",
@@ -1827,19 +1851,24 @@ def pages():
                       table("Business licenses by fiscal year", ["Fiscal year", "New", "Renewed", "Active", "New as % of active"],
                             [[f, fnum(nw), fnum(rn), fnum(ac), fnum(nw / ac * 100, 1, suffix="%")] for f, nw, rn, ac in reversed(list(zip(bl_fy, bl_new, bl_ren, bl_act)))],
                             "Licenses run two years, so renewals rise and fall with the renewal cycle. Active = new + renewed + licenses in the middle of their two-year term.", right=(1, 2, 3, 4)) if bl_new else ""),
+              section("New licenses by month", f"Licenses issued each month that are still active, counted from DCCED's license database. Updated every Monday; the last bar is {bl_sd.strftime('%B') if bl_sd else 'this month'} so far.",
+                      vbars(f"New Alaska business licenses by month, {Date.fromisoformat(bl_mk[0] + '-01').strftime('%B %Y') if bl_mk else ''} on", bl_mlab, bl_mval,
+                            "Dark bars: counted within a month of the month ending. Light bars: counted when automation began in December 2026, so they leave out licenses that have since closed (about 5% for FY2026). * Month in progress. Source: Alaska DCCED, CBPL business license download.",
+                            partial_last=bool(bl_snap.get("month_to_date")), bar_colors=["#9DB4D3" if lt else BLUE for lt in bl_late],
+                            legend_items=[("Counted soon after the month", BLUE), ("Counted later", "#9DB4D3")])) if bl_mval else "",
               section("What Alaska's licensed businesses do", lob.get("note", ""),
                       hbar(f"{lob.get('label', 'Lines of business')}, {lob.get('as_of', '')}", [(r[0], r[1]) for r in lob.get("rows", [])],
                            f"Number of license entries listing each line of business, out of {fnum(lob['total_entries'])} in all." if lob.get("total_entries") else "", lw=300) if lob.get("rows") else ""),
               text("How this differs from the firm entry rate", [
                   "A business license is required for business activity in Alaska whether or not the business has an office or employees here. New licenses therefore include sole proprietors and side businesses, out-of-state contractors and companies starting work in Alaska, and existing businesses taking out a license for a new line of work.",
                   "The firm entry rate counts only businesses in their first year with paid employees, and it's built so that Alaska can be compared with the U.S. New licenses can't be compared with other states, but they're Alaska's own count and they come out within months of the year closing."]),
-              plan(["Monthly counts of new licenses from the DCCED license database, refreshed automatically.",
-                    "New licenses by line of business and by community: Anchorage, Mat-Su, Fairbanks, Kenai, Southeast and rural Alaska.",
+              plan(["New licenses by line of business and by community: Anchorage, Mat-Su, Fairbanks, Kenai, Southeast and rural Alaska.",
                     "Separating licenses held by Alaska-based businesses from out-of-state ones."])],
         notes=["Counts are for the state fiscal year, July 1 to June 30. FY2026 is July 2025 to June 2026.",
                m_bl.get("fee_waiver_note", ""),
                "A business with several locations or lines of work may hold more than one license, and a license isn't proof the business ever opened.",
-               "Figures are kept by hand in data/manual/business-licenses.json from DCCED's annual business license reports."],
+               "Yearly counts come from DCCED's annual business license reports, added by hand when each report comes out. Monthly counts, active licenses and lines of business are refreshed every Monday from DCCED's license database download, which lists only licenses that are active on the day it is made." if bl_mo else
+               "Figures are kept by hand from DCCED's annual business license reports."],
         sources=[src("Alaska DCCED, Business License Annual Report FY2026", "https://www.commerce.alaska.gov/web/Portals/5/pub/FY26BLAnnualReport.pdf"),
                  src("Alaska DCCED, Business License Annual Report FY2022 (FY2013–FY2022)", "https://www.commerce.alaska.gov/web/Portals/5/pub/BLannualreport_2022.pdf"),
                  src("Alaska DCCED, Business Licensing FAQs", "https://commerce.alaska.gov/web/cbpl/BusinessLicensing/BusinessLicensingFAQs"),
@@ -2273,9 +2302,73 @@ def pages():
 
 # ---------------------------------------------------------------- current account
 
+def ca_auto(d):
+    """Fill the current account's measured lines from fetched data, for the estimate's year:
+    GDP, PCE, dividends-interest-rent and the residence adjustment from FRED (data/current-account.json,
+    refreshed by fetch_data.py), nonresident wages from data/nonresident-workers.json, and North Slope
+    volume from TAPS throughput (data/oil.json). Lines keep their hand values when data are missing.
+    Returns the ids of lines that were filled."""
+    yr = str(d["year"])
+    fr, oil, nr = load("current-account"), load("oil"), load("nonresident-workers")
+    a, line, done = d["absorption"], {l["id"]: l for l in d["lines"]}, []
+
+    def annual(f, sid):
+        s = (f.get("series") or {}).get(sid) or {}
+        vs = [v for dt, v in zip(s.get("dates", []), s.get("values", [])) if dt.startswith(yr)]
+        if not vs or (s.get("freq") or "").startswith("q") and len(vs) < 4:
+            return None
+        return sum(vs) / len(vs)
+
+    def scale(x, v):   # set a new central value, keeping the hand-set range proportional
+        r = v / x["value"] if x["value"] else 1
+        x["value"], x["low"], x["high"] = round(v, 3), round(x["low"] * r, 3), round(x["high"] * r, 3)
+
+    gdp, pce = annual(fr, "AKNGSP"), annual(fr, "AKPCE")
+    if gdp:
+        a["gdp"].update(value=round(gdp / 1000, 3), low=round(gdp / 1000, 3), high=round(gdp / 1000, 3),
+                        basis=f"BEA current-dollar GDP for {yr}, latest release.")
+        done.append("gdp")
+    if pce:
+        a["pce"].update(value=round(pce / 1000, 3), low=round(pce / 1000, 3), high=round(pce / 1000, 3),
+                        basis=f"BEA personal consumption expenditures by state of residence, {yr}, latest release. Includes what Alaskans spend while traveling outside.")
+        done.append("pce")
+    odiv = annual(fr, "AKODIV")
+    hh = line.get("households")
+    if odiv and hh and hh.get("share"):
+        sh, lo, hi = hh["share"], hh.get("share_low", hh["share"]), hh.get("share_high", hh["share"])
+        b = odiv / 1000
+        hh.update(value=round(b * sh, 2), low=round(b * lo, 2), high=round(b * hi, 2),
+                  basis=f"BEA counts {bn(b)} of dividends, interest and rent received by Alaskans in {yr}, including income credited through pension funds. About {sh * 100:.0f}% (range {lo * 100:.0f} to {hi * 100:.0f}%) is assumed to come from outside the state, after removing rent and interest paid within Alaska.")
+        d["memo"]["bea_dir"] = round(b, 2)
+        done.append("households")
+    eadj = annual(fr, "AKEADJ")
+    if eadj:
+        d["memo"]["bea_residence_adjustment"] = round(eadj / 1e6, 3)
+    t = (nr.get("totals") or {}).get(yr) or {}
+    nw = line.get("nonres_wages")
+    if nw and t.get("nonres_wages"):
+        scale(nw, t["nonres_wages"] / 1e9)
+        nw["basis"] = (f"Nonresidents held {t['nonresidents'] / t['workers'] * 100:.1f}% of non-federal jobs in {yr} and earned {bn(t['nonres_wages'] / 1e9)}, "
+                       f"{t['pct_wages']:.1f}% of non-federal wages.")
+        nw["source"] = f"DOLWD, Nonresidents Working in Alaska {yr}"
+        done.append("nonres_wages")
+    ol = line.get("oil")
+    taps = (oil.get("series") or {}).get("TAPS-A") or {}
+    bpd = dict(zip(taps.get("dates", []), taps.get("values", []))).get(f"{yr}-01-01")
+    if ol and ol.get("price") and bpd:
+        days = 366 if calendar.isleap(int(yr)) else 365
+        scale(ol, bpd * ol["price"] * days / 1e9)
+        ol["basis"] = (f"North Slope output of {bpd:,.0f} barrels a day in {yr} (Alyeska pipeline throughput) times an ANS West Coast price of about ${ol['price']:.0f} "
+                       f"({ol.get('price_basis', 'DOR')}), for {days} days. Valued at the delivered price; tanker shipping is on the import side.")
+        d["memo"]["oil_barrels_m"] = round(bpd * days / 1e6, 1)
+        done.append("oil")
+    return done
+
+
 def ca_model():
-    """Add up site/data/manual/current-account.json. Billions of dollars."""
+    """Add up site/data/manual/current-account.json, with measured lines filled by ca_auto(). Billions of dollars."""
     d = manual("current-account")
+    auto = ca_auto(d)
     a, L = d["absorption"], d["lines"]
     v = lambda k: a[k]["value"]
     half = lambda x: (x["high"] - x["low"]) / 2
@@ -2290,13 +2383,15 @@ def ca_model():
     sd_all = (tb_sd ** 2 + sum(half(l) ** 2 for l in L if l["account"] != "trade")) ** 0.5
     fed_in = sum(l["value"] for l in L if l["federal"] and l["side"] == "credit")
     fed_out = sum(l["value"] for l in L if l["federal"] and l["side"] == "debit")
-    return dict(d=d, a=a, L=L, absorb=absorb, tb=tb, tb_sd=tb_sd, X=X, M=X - tb, pc=pc, pd=pd, sc=sc, sd=sd,
+    return dict(d=d, a=a, L=L, auto=auto, absorb=absorb, tb=tb, tb_sd=tb_sd, X=X, M=X - tb, pc=pc, pd=pd, sc=sc, sd=sd,
                 primary=pc - pd, secondary=sc - sd, ca=ca, lo=ca - sd_all, hi=ca + sd_all, gdp=v("gdp"),
                 fed_in=fed_in, fed_out=fed_out, fed_net=fed_in - fed_out, ex_fed=ca - (fed_in - fed_out),
                 gains=d["memo"]["apf_realized_gains"]["value"])
 
 
 def bn(v, sign=False, dec=1):
+    if v is not None and round(v, dec) == 0:
+        v = 0.0   # no "−$0.0B"
     return fnum(v, dec, "$", "B", sign=sign)
 
 
@@ -2308,7 +2403,8 @@ def current_account_page(tile):
     line = {l["id"]: l for l in L}
     val = lambda k: line[k]["value"]
     rng = lambda l: f"{bn(l['low'])}–{bn(l['high'])}" if l["low"] != l["high"] else "—"
-    rows = lambda ls: [(l["label"], bn(l["value"]), rng(l), l["confidence"], l["basis"], l["source"]) for l in ls]
+    auto = set(m["auto"])
+    rows = lambda ls: [(l["label"], bn(l["value"]), rng(l), l["confidence"], l["basis"], l["source"] + (" · updates automatically" if l["id"] in auto else "")) for l in ls]
     cols = ["Line", "$ billions", "Range", "Confidence", "How it is estimated", "Source"]
     credits = sorted([l for l in L if l["side"] == "credit"], key=lambda l: -l["value"])
     debits = sorted([l for l in L if l["side"] == "debit"], key=lambda l: -l["value"])
@@ -2427,6 +2523,11 @@ def current_account_page(tile):
         "Crude oil exports count all North Slope production, including oil refined in Alaska. Refined products used in Alaska therefore show up in derived imports, and the balance is unaffected.",
         "Spending in Alaska by nonresident workers is an export, like visitor spending, but is not measured separately. It is captured in the goods-and-services balance through the GDP identity.",
         "No official statistic measures a state's current account. These are this site's estimates and will be revised as better data are found.",
+        ("Lines marked “updates automatically” follow their sources when new figures or revisions are published: "
+         + ", ".join(n for k, n in (("gdp", "GDP"), ("pce", "household consumption"), ("households", "household investment income"),
+                                    ("nonres_wages", "nonresident wages"), ("oil", "crude oil volume")) if k in auto)
+         + ". GDP and consumption come from BEA via FRED, checked twice a month; nonresident wages from the labor department's data page, checked weekly. "
+           "The other lines are estimates, reviewed by hand once a year after BEA's fall release of state GDP and consumption.") if auto else "",
     ]
     sources = [
         src("BEA via FRED, Alaska GDP (AKNGSP)", "https://fred.stlouisfed.org/series/AKNGSP"),
@@ -2455,7 +2556,7 @@ def current_account_page(tile):
         src("AGC of Alaska, 2024 Construction Spending Forecast", "https://rdc.memberclicks.net/assets/Breakfasts/2024/Info%20Sheet%20%202024%20Construction%20Spending%20Forecast.pdf"),
         src("Alaska Business, 2025 Top 49ers", "https://digital.akbizmag.com/issue/october-2025/2025-top-49ers/"),
     ]
-    return dict(slug="current-account", group="Macro", title="Current account", row="Macro", status="static",
+    return dict(slug="current-account", group="Macro", title="Current account", row="Macro", status="partial" if m["auto"] else "static",
         lead=f"Alaska is a small open economy: most of what it consumes is shipped in and most of what it produces is sold outside the state. A current account adds up what Alaskans earn from the rest of the world and what they pay out, using the framework countries use for their balance of payments. No official statistic does this for a state, so the balance here is an estimate for {yr}, built line by line, with a range and a confidence grade for each line.",
         stats=stats, body=body, notes=notes, sources=sources,
         tile=tile(value=bn(m["ca"], sign=True), unit=f"annual balance, {yr} estimate",
