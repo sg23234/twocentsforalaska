@@ -87,6 +87,28 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .read[hidden]{display:none}
 .read-body{display:flex;flex-direction:column;gap:8px} .read-body p{margin:0;font-size:17px;line-height:1.6;color:var(--body);max-width:72ch}
 .read-tag{margin:0;font-size:12.5px;color:var(--muted)}
+/* Macro pages: the homepage panel, larger (macro_panel(big=True)) */
+.panel.big{background:var(--tile);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:4px;padding:22px clamp(14px,3vw,28px) 24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px 36px;align-items:start}
+.big-stats,.big-chart{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel.big .stat{background:none;border:0;border-radius:0;padding:0;min-height:0;gap:2px}
+.panel.big .stat b,.panel.big .stat span{order:0;margin:0}
+.panel.big .headline{display:flex;flex-direction:column;gap:6px}
+.panel.big .headline b{font-family:var(--display);font-size:clamp(48px,6vw,68px);line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.panel.big .headline span{font-size:15px;font-weight:500;color:var(--muted)}
+.panel.big .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel.big .split .stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.panel.big .split .stat span,.panel.big .sub .stat span{font-size:13px;font-weight:400;color:var(--muted)}
+.panel.big b.na{color:var(--rule)}
+.panel.big .vint{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;line-height:1.45;padding:7px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.panel.big .vk{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B7690;margin-right:2px}
+.panel.big .vv{color:var(--ink)} .panel.big .vp{font-weight:600}
+.panel.big .sub{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));column-gap:16px;border-top:1px solid var(--rule)}
+.panel.big .sub .stat{padding:10px 0;border-bottom:1px solid var(--rule)}
+.panel.big .sub .stat b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.panel.big figure.chart h3{display:none}
+.panel.big .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:4px}
+.panel.big .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+@media (max-width:820px){.panel.big{grid-template-columns:1fr}}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 </style>
 </head>
@@ -103,6 +125,7 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
   <span class="badge">Live data</span>
   <p class="lead">The share of Alaska&#x27;s employer businesses that are brand new: firms in their first year with paid employees, as a percentage of all employer firms. A steady flow of new firms is one of the main ways an economy finds new products, raises productivity and creates jobs. The measure comes from the Census Bureau&#x27;s Business Dynamics Statistics, which covers every employer in the country back to 1978 but is published with a lag of about two years.</p>
 </div>
+
 <div class="read" data-slug="firm-entry" hidden><span class="kick">The read</span><div class="read-body"></div><p class="read-tag"></p></div>
 <div class="stats"><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRM_ENTRY_RATE-AK&quot;,&quot;dec&quot;:1,&quot;suffix&quot;:&quot;%&quot;}"><b>—</b><span data-t="Firm entry rate, {year}">Firm entry rate, {year}</span><em data-t="Alaska, share of employer firms that are new">Alaska, share of employer firms that are new</em></div><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRM_ENTRY_RATE-US&quot;,&quot;dec&quot;:1,&quot;suffix&quot;:&quot;%&quot;}"><b>—</b><span data-t="U.S., {year}">U.S., {year}</span><em data-t="Same measure, nationwide">Same measure, nationwide</em></div><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRM_ENTRY_RATE-AK&quot;,&quot;calc&quot;:&quot;diff_vs&quot;,&quot;over&quot;:{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRM_ENTRY_RATE-US&quot;},&quot;dec&quot;:1,&quot;sign&quot;:true,&quot;suffix&quot;:&quot; pts&quot;}"><b>—</b><span data-t="Alaska vs. U.S.">Alaska vs. U.S.</span><em data-t="Percentage points, {year}">Percentage points, {year}</em></div><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRM_ENTRY_RATE-AK&quot;,&quot;calc&quot;:&quot;yoy_diff&quot;,&quot;dec&quot;:1,&quot;sign&quot;:true,&quot;suffix&quot;:&quot; pts&quot;}"><b>—</b><span data-t="Change from a year earlier">Change from a year earlier</span><em data-t="Alaska, percentage points">Alaska, percentage points</em></div><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;STARTUPS-AK&quot;}"><b>—</b><span data-t="New employer firms, {year}">New employer firms, {year}</span><em data-t="Alaska, in their first year">Alaska, in their first year</em></div><div class="stat" data-spec="{&quot;file&quot;:&quot;firm-dynamics&quot;,&quot;series&quot;:&quot;FIRMS-AK&quot;}"><b>—</b><span data-t="Employer firms, {year}">Employer firms, {year}</span><em data-t="Alaska, all ages">Alaska, all ages</em></div></div>
 
