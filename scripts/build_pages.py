@@ -395,6 +395,28 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .read[hidden]{display:none}
 .read-body{display:flex;flex-direction:column;gap:8px} .read-body p{margin:0;font-size:17px;line-height:1.6;color:var(--body);max-width:72ch}
 .read-tag{margin:0;font-size:12.5px;color:var(--muted)}
+/* Macro pages: the homepage panel, larger (macro_panel(big=True)) */
+.panel.big{background:var(--tile);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:4px;padding:22px clamp(14px,3vw,28px) 24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px 36px;align-items:start}
+.big-stats,.big-chart{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel.big .stat{background:none;border:0;border-radius:0;padding:0;min-height:0;gap:2px}
+.panel.big .stat b,.panel.big .stat span{order:0;margin:0}
+.panel.big .headline{display:flex;flex-direction:column;gap:6px}
+.panel.big .headline b{font-family:var(--display);font-size:clamp(48px,6vw,68px);line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.panel.big .headline span{font-size:15px;font-weight:500;color:var(--muted)}
+.panel.big .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel.big .split .stat b{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.panel.big .split .stat span,.panel.big .sub .stat span{font-size:13px;font-weight:400;color:var(--muted)}
+.panel.big b.na{color:var(--rule)}
+.panel.big .vint{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;line-height:1.45;padding:7px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.panel.big .vk{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B7690;margin-right:2px}
+.panel.big .vv{color:var(--ink)} .panel.big .vp{font-weight:600}
+.panel.big .sub{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));column-gap:16px;border-top:1px solid var(--rule)}
+.panel.big .sub .stat{padding:10px 0;border-bottom:1px solid var(--rule)}
+.panel.big .sub .stat b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.panel.big figure.chart h3{display:none}
+.panel.big .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:4px}
+.panel.big .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+@media (max-width:820px){.panel.big{grid-template-columns:1fr}}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 """
 
@@ -418,7 +440,7 @@ def status_label(p):
 
 def page_specs(p):
     """Every live spec (stat, chart, tile) on a page, as parsed JSON."""
-    text = "".join(p.get("stats", [])) + "".join(p.get("stat_groups", [])) + "".join(b for b in p.get("body", []) if b)
+    text = p.get("panel", "") + "".join(p.get("stats", [])) + "".join(p.get("stat_groups", [])) + "".join(b for b in p.get("body", []) if b)
     out = [json.loads(html.unescape(m)) for m in re.findall(r'data-(?:spec|chart|pspec)="([^"]*)"', text)]
     t = p.get("tile") or {}
     out += [t[k] for k in ("main",) if isinstance(t.get(k), dict)]
@@ -515,6 +537,7 @@ def page_html(p):
   <span class="badge{' planned' if st in ('planned', 'static') else ' warn' if p.get('health') else ''}">{E(status_label(p))}</span>
   <p class="lead">{E(p['lead'])}</p>
 </div>
+{p.get("panel", "")}
 {'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
 {f'<div class="stats{" c" + str(p["stats_cols"]) if p.get("stats_cols") else ""}">{stats}</div>' if stats else ''}
 {f'<div class="statgs">{"".join(p["stat_groups"])}</div>' if p.get("stat_groups") else ''}
@@ -2357,18 +2380,7 @@ def pages():
     G = "Macro"
     P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
         lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, so non-oil GDP is shown alongside it. Quarterly state figures are often revised by several points.",
-        stat_groups=[stat_group("Quarterly", "Latest quarter · growth at an annual rate", [
-                   stat("Real GDP growth, {date}", "Annual rate", {"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
-                   stat("Non-oil GDP growth, {date}", "Annual rate · excludes mining, oil and gas", {"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
-                   stat("Mining, incl. oil and gas, share", "Of real GDP · {date}", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
-                   stat("Government share", "Of real GDP · {date}", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})], cols=4),
-                     stat_group("Annual", "Latest full year", [
-                   stat("Real GDP, {year}", "Billions of chained 2017 dollars", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
-                   stat("Growth, {year}", "From the year before", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})], cols=4)],
-        body=[section("Real GDP since 1997", "Billions of chained 2017 dollars. Non-oil GDP leaves out mining, oil and gas, so it tracks the rest of the economy.",
-                      chart("Real GDP, total and non-oil", "line", [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
-                                                                   {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001}],
-                            "Annual. Latest: {date}. Source: BEA via FRED; non-oil worked out from BEA figures (see Data notes).", dec=0, prefix="$", suffix="B", zero=False)),
+        body=[
               section("Quarterly growth", "Real GDP, percent change at an annual rate, total and non-oil.",
                       chart("Quarterly real GDP growth", "bars", [{"file": "gdp", "id": "AKRQGSP", "label": "Total", "transform": "qgrowth"},
                                                                  {"file": "gdp", "id": "AK_NONOIL_RQGSP", "label": "Non-oil", "transform": "qgrowth"}],
@@ -2455,13 +2467,6 @@ def personal_income_page(tile):
     if f.get("pfd_drop"):
         pfd = (f"Transfer receipts fell by about ${f['pfd_drop']:.1f}B at an annual rate from the fourth quarter of 2022 to the first quarter of 2023, "
                "when the dividend dropped from $3,284 (including a $662 energy relief payment) to $1,312.")
-    stats_q = [stat("Personal income growth, {date}", "Annual rate · current dollars", PI_SPEC),
-               stat("Excluding transfers", "Growth, annual rate · {date}", q("AK_PI_EX_TRANSFERS", calc="qgrowth", dec=1, suffix="%", sign=True)),
-               stat("Transfers share of income", "{date} · includes the PFD", share),
-               stat("Personal income, {date}", "Billions, annual rate", q("AKOTOT", scale=0.001, dec=1, prefix="$", suffix="B"))]
-    stats_a = [stat("Per capita personal income, {year}", "Current dollars", q("AKPCPI", prefix="$")),
-               stat("U.S. per capita, {year}", "Current dollars", q("A792RC0A052NBEA", prefix="$")),
-               stat("Real per capita, {year}", "Adjusted for Alaska prices · 2017 dollars", q("AKRPIPC", prefix="$"))]
     body = [
         section("Where the income comes from", "Billions of dollars per year. BEA splits personal income into earnings (after social insurance contributions, counted where workers live), investment income, and transfers such as Social Security, Medicare, Medicaid and the Permanent Fund dividend.",
                 chart("Personal income by source", "line", [{"file": PI, "id": "AK_NETEARN", "label": "Earnings", "scale": 0.001},
@@ -2506,8 +2511,6 @@ def personal_income_page(tile):
                src("Alaska DOLWD, worker residency data", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information")]
     return dict(slug="personal-income", group="Macro", title="Personal income", row="Macro", status="live",
         lead="What Alaskans earn and receive, from the Bureau of Economic Analysis: pay from work, investment income, and transfers, including the Permanent Fund dividend. Unlike GDP, it counts income where people live, so it includes the dividend and leaves out pay that goes to workers living outside the state.",
-        stat_groups=[stat_group("Annual", "Latest full year", stats_a, cols=4),
-                     stat_group("Quarterly", "Latest quarter · seasonally adjusted", stats_q, cols=4)],
         body=body, notes=[n for n in notes if n], sources=sources,
         tile=tile(PI_SPEC, None, unit="personal income, annual rate", period="{date}", cadence="Quarterly", source="BEA"))
 
@@ -2627,29 +2630,13 @@ def current_account_page(tile):
     oil_ca10 = oil_per10 * mm["marginal_state_take"]
     big4 = val("oil") + val("metals") + val("seafood") + val("visitors")
 
-    stats = [
-        stat(f"Current account, {yr}", f"Estimate · {pct(m['ca'])} of GDP", value=bn(m["ca"], sign=True)),
-        stat("Likely range", "Combined uncertainty of every line", value=f"{bn(m['lo'], sign=True, dec=0)} to {bn(m['hi'], sign=True, dec=0)}"),
-        stat("Without federal flows", "Balance if federal money in and out is removed", value=bn(m["ex_fed"], sign=True)),
-        stat("Net federal flows", f"In {bn(m['fed_in'])}, out {bn(m['fed_out'])} · {pct(m['fed_net'])} of GDP", value=bn(m["fed_net"], sign=True)),
-        stat("Goods and services", "Exports less imports", value=bn(m["tb"], sign=True)),
-        stat("Primary income", "Wages, profits, interest, dividends", value=bn(m["primary"], sign=True)),
-        stat("Transfers", "Grants, benefits and taxes", value=bn(m["secondary"], sign=True)),
-    ]
-
-    glance = hbar("The four balances", [
-        ("Goods and services", m["tb"]), ("Primary income", m["primary"]), ("Transfers", m["secondary"]),
-        ("Current account", m["ca"]), ("Without federal flows", m["ex_fed"])],
-        f"Billions of dollars, {yr}. Blue is money coming in on balance, orange is money going out.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
-
     body = [
         text("The short version", [
             f"In {yr}, Alaskans earned more from the rest of the world than they paid out: a surplus of roughly {bn(m['ca'])}, about {pct(m['ca'])} of the state's GDP. The likely range runs from {bn(m['lo'], dec=0)} to {bn(m['hi'], dec=0)}, because several lines have to be estimated.",
             f"The surplus does not come from trade. Alaska sells about {bn(m['X'], dec=0)} of goods and services to the outside each year and buys about {bn(m['M'], dec=0)}, so trade roughly balances ({bn(m['tb'], sign=True)}). Income going out to nonresident workers, out-of-state owners and lenders ({bn(m['pd'])}) also roughly cancels investment income coming in ({bn(m['pc'])}).",
             f"What tips the balance is the federal government. Counting its payroll, purchases, grants and benefits against the federal taxes Alaskans pay, about {bn(m['fed_net'])} more arrives from Washington than leaves for it. Without that, Alaska would run a deficit of about {bn(abs(m['ex_fed']))}.",
         ]),
-        section("The account at a glance", "A current account adds up every payment between a place and the rest of the world that is not a loan, an investment or a sale of assets. Countries publish one; states do not, so this is an estimate.",
-                glance,
+        section("The account in detail", "A current account adds up every payment between a place and the rest of the world that is not a loan, an investment or a sale of assets. Countries publish one; states do not, so this is an estimate.",
                 table("Summary", ["", f"$ billions, {yr}", "Share of GDP"], [
                     ("Exports of goods and services", bn(m["X"]), pct(m["X"])),
                     ("Imports of goods and services (derived)", bn(-m["M"]), pct(m["M"])),
@@ -2770,7 +2757,7 @@ def current_account_page(tile):
     ]
     return dict(slug="current-account", group="Macro", title="Current account", row="Macro", status="partial" if m["auto"] else "static",
         lead=f"Alaska is a small open economy: most of what it consumes is shipped in and most of what it produces is sold outside the state. A current account adds up what Alaskans earn from the rest of the world and what they pay out, using the framework countries use for their balance of payments. No official statistic does this for a state, so the balance here is an estimate for {yr}, built line by line, with a range and a confidence grade for each line.",
-        stats=stats, body=body, notes=notes, sources=sources,
+        body=body, notes=notes, sources=sources,
         tile=tile(value=bn(m["ca"], sign=True), unit=f"annual balance, {yr} estimate",
                   period=f"Jan–Dec {yr} (estimate)", cadence="Yearly", source="Site estimate from BEA, IRS and state data"))
 
@@ -2922,23 +2909,89 @@ def front_html(P):
 {FRONT_END}"""
 
 
-def macro_html(P):
+def macro_panel(slug, P, big=False):
+    """One Macro panel: the homepage's version, or (big=True) the larger one that opens
+    the panel's own page, with a taller chart, the stats beside it, and no link back to itself."""
     T = {p["slug"]: p["tile"] for p in P if p["slug"] in MACRO_SLUGS}
-    gdp_main = T["gdp"]["main"]
-    gdp_chart = chart("Real GDP, Alaska: total, non-oil and oil & gas", "line",
-                      [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
-                       {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001},
-                       {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
-                      "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=200)
-    pi_chart = chart("Personal income, Alaska: total, market income and transfers", "line",
-                     [{"file": "personal-income", "id": "AKOTOT", "label": "Total", "scale": 0.001},
-                      {"file": "personal-income", "id": "AK_PI_EX_TRANSFERS", "label": "Market", "scale": 0.001},
-                      {"file": "personal-income", "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
-                     "Billions of dollars, yearly averages of quarterly figures. Market is income excluding transfers: earnings plus dividends, interest and rent. Transfers include the Permanent Fund dividend, Social Security, Medicare and Medicaid. Source: BEA.", agg="mean", dec=0, prefix="$", suffix="B", height=200, **{"from": "1998-01-01"})
-    ca = ca_model()
-    ca_chart = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
-                    f"Billions of dollars, {ca['d']['year']}. Estimate.", dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
+    h = 300 if big else 200
     sub = lambda label, spec: f'<div class="stat" data-spec="{spec_attr(spec)}"><b>—</b><span data-t="{E(label)}">{E(label)}</span></div>'
+    fixed = lambda value, label: f'<div class="stat"><b>{E(value)}</b><span>{E(label)}</span></div>'
+    if slug == "gdp":
+        kick, title = "Output", "Gross domestic product"
+        head = f"""<div class="headline stat" data-spec="{spec_attr(T["gdp"]["main"])}"><b>—</b><span data-t="Real GDP growth, {{date}}, annual rate">Real GDP growth, annual rate</span></div>
+      <div class="split">
+        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Non-oil GDP growth, {{date}}">Non-oil GDP growth</span></div>
+        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AKMINRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Oil &amp; gas GDP growth, {{date}}">Oil &amp; gas GDP growth</span></div>
+      </div>"""
+        fig = chart("Real GDP, Alaska: total, non-oil and oil & gas", "line",
+                    [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
+                     {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001},
+                     {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
+                    "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=h)
+        subs = [sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Oil & gas GDP, {year}", {"file": "gdp", "series": "AKMINRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+                sub("Oil & gas share", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
+                sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})]
+        more = "GDP page →"
+    elif slug == "personal-income":
+        kick, title = "Income", "Personal income"
+        head = f"""<div class="headline stat" data-spec="{spec_attr(T["personal-income"]["main"])}"><b>—</b><span data-t="Personal income growth, {{date}}, annual rate">Personal income growth, annual rate</span></div>
+      <div class="split">
+        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_PI_EX_TRANSFERS", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Excluding transfers, {{date}}">Excluding transfers</span></div>
+        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_TRANSFERS", "calc": "ratio", "over": {"file": "personal-income", "series": "AKOTOT"}, "scale": 100, "dec": 1, "suffix": "%"})}"><b>—</b><span data-t="Transfers share, incl. PFD, {{date}}">Transfers share, incl. PFD</span></div>
+      </div>"""
+        fig = chart("Personal income, Alaska: total, market income and transfers", "line",
+                    [{"file": "personal-income", "id": "AKOTOT", "label": "Total", "scale": 0.001},
+                     {"file": "personal-income", "id": "AK_PI_EX_TRANSFERS", "label": "Market", "scale": 0.001},
+                     {"file": "personal-income", "id": "AK_TRANSFERS", "label": "Transfers", "scale": 0.001}],
+                    "Billions of dollars, yearly averages of quarterly figures. Market is income excluding transfers: earnings plus dividends, interest and rent. Transfers include the Permanent Fund dividend, Social Security, Medicare and Medicaid. Source: BEA.", agg="mean", dec=0, prefix="$", suffix="B", height=h, **{"from": "1998-01-01"})
+        subs = [sub("Personal income, {date}", {"file": "personal-income", "series": "AKOTOT", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Per capita, {year}", {"file": "personal-income", "series": "AKPCPI", "prefix": "$"}),
+                sub("U.S. per capita, {year}", {"file": "personal-income", "series": "A792RC0A052NBEA", "prefix": "$"}),
+                sub("Real per capita, {year}", {"file": "personal-income", "series": "AKRPIPC", "prefix": "$"}),
+                sub("Residence adjustment, {date}", {"file": "personal-income", "series": "AKEADJ", "scale": 0.001, "dec": 0, "prefix": "$", "suffix": "M"})]
+        more = "Personal income page →"
+    else:
+        kick, title = "External balance", "Current account"
+        ca = ca_model()
+        head = f'<div class="headline"><b>{bn(ca["ca"], sign=True)}</b><span>Annual balance, {ca["d"]["year"]} estimate · likely range {bn(ca["lo"], sign=True, dec=0)} to {bn(ca["hi"], sign=True, dec=0)}</span></div>'
+        fig = hbar("Current account", [("Goods and services", ca["tb"]), ("Primary income", ca["primary"]), ("Transfers", ca["secondary"]), ("Current account", ca["ca"]), ("Without federal flows", ca["ex_fed"])],
+                   f"Billions of dollars, {ca['d']['year']}. Estimate." + (" Blue is money coming in on balance, orange is money going out." if big else ""), dec=1, prefix="$", suffix="B", highlight=r"^Current account$")
+        subs = [fixed(bn(ca["tb"], sign=True), "Goods & services"), fixed(bn(ca["primary"], sign=True), "Primary income"),
+                fixed(bn(ca["secondary"], sign=True), "Transfers"), fixed(bn(ca["ex_fed"], sign=True), "Without federal flows")]
+        if big:  # the page's own stat row had this one too, so it moves up here rather than being lost
+            subs.append(fixed(bn(ca["fed_net"], sign=True), "Net federal flows"))
+        more = "Current account page →"
+    sub_html = "\n        ".join(subs)
+    if big:
+        return f"""<article class="panel big" aria-label="{E(title)} at a glance">
+  <div class="big-stats">
+      <span class="kick">{E(kick)} · at a glance</span>
+      {head}
+      {vintage_html(T[slug])}
+  </div>
+  <div class="big-chart">{fig}</div>
+  <div class="sub">
+        {sub_html}
+  </div>
+</article>"""
+    return f"""<article class="panel">
+      <span class="kick">{E(kick)}</span>
+      <h4><a href="/{slug}/">{E(title)}</a></h4>
+      {head}
+      {vintage_html(T[slug])}
+      {fig}
+      <div class="sub">
+        {sub_html}
+      </div>
+      <a class="more" href="/{slug}/">{more}</a>
+    </article>"""
+
+
+def macro_html(P):
+    panels = "\n    ".join(macro_panel(s, P) for s in MACRO_SLUGS)
     return f"""<section id="macro" class="zone macro-zone" aria-labelledby="h-macro">
   <div class="zone-head">
     <span class="zone-kick">The whole state</span>
@@ -2947,59 +3000,7 @@ def macro_html(P):
   </div>
   <div class="macro-block">
     <div class="macro">
-    <article class="panel">
-      <span class="kick">Output</span>
-      <h4><a href="/gdp/">Gross domestic product</a></h4>
-      <div class="headline stat" data-spec="{spec_attr(gdp_main)}"><b>—</b><span data-t="Real GDP growth, {{date}}, annual rate">Real GDP growth, annual rate</span></div>
-      <div class="split">
-        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Non-oil GDP growth, {{date}}">Non-oil GDP growth</span></div>
-        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AKMINRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Oil &amp; gas GDP growth, {{date}}">Oil &amp; gas GDP growth</span></div>
-      </div>
-      {vintage_html(T["gdp"])}
-      {gdp_chart}
-      <div class="sub">
-        {sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
-        {sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
-        {sub("Oil & gas GDP, {year}", {"file": "gdp", "series": "AKMINRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
-        {sub("Growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})}
-        {sub("Oil & gas share", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})}
-        {sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})}
-      </div>
-      <a class="more" href="/gdp/">GDP page →</a>
-    </article>
-    <article class="panel">
-      <span class="kick">Income</span>
-      <h4><a href="/personal-income/">Personal income</a></h4>
-      <div class="headline stat" data-spec="{spec_attr(T["personal-income"]["main"])}"><b>—</b><span data-t="Personal income growth, {{date}}, annual rate">Personal income growth, annual rate</span></div>
-      <div class="split">
-        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_PI_EX_TRANSFERS", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Excluding transfers, {{date}}">Excluding transfers</span></div>
-        <div class="stat" data-spec="{spec_attr({"file": "personal-income", "series": "AK_TRANSFERS", "calc": "ratio", "over": {"file": "personal-income", "series": "AKOTOT"}, "scale": 100, "dec": 1, "suffix": "%"})}"><b>—</b><span data-t="Transfers share, incl. PFD, {{date}}">Transfers share, incl. PFD</span></div>
-      </div>
-      {vintage_html(T["personal-income"])}
-      {pi_chart}
-      <div class="sub">
-        {sub("Personal income, {date}", {"file": "personal-income", "series": "AKOTOT", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"})}
-        {sub("Per capita, {year}", {"file": "personal-income", "series": "AKPCPI", "prefix": "$"})}
-        {sub("U.S. per capita, {year}", {"file": "personal-income", "series": "A792RC0A052NBEA", "prefix": "$"})}
-        {sub("Real per capita, {year}", {"file": "personal-income", "series": "AKRPIPC", "prefix": "$"})}
-        {sub("Residence adjustment, {date}", {"file": "personal-income", "series": "AKEADJ", "scale": 0.001, "dec": 0, "prefix": "$", "suffix": "M"})}
-      </div>
-      <a class="more" href="/personal-income/">Personal income page →</a>
-    </article>
-    <article class="panel">
-      <span class="kick">External balance</span>
-      <h4><a href="/current-account/">Current account</a></h4>
-      <div class="headline"><b>{bn(ca["ca"], sign=True)}</b><span>Annual balance, {ca["d"]["year"]} estimate · likely range {bn(ca["lo"], sign=True, dec=0)} to {bn(ca["hi"], sign=True, dec=0)}</span></div>
-      {vintage_html(T["current-account"])}
-      {ca_chart}
-      <div class="sub">
-        <div class="stat"><b>{bn(ca["tb"], sign=True)}</b><span>Goods &amp; services</span></div>
-        <div class="stat"><b>{bn(ca["primary"], sign=True)}</b><span>Primary income</span></div>
-        <div class="stat"><b>{bn(ca["secondary"], sign=True)}</b><span>Transfers</span></div>
-        <div class="stat"><b>{bn(ca["ex_fed"], sign=True)}</b><span>Without federal flows</span></div>
-      </div>
-      <a class="more" href="/current-account/">Current account page →</a>
-    </article>
+    {panels}
     </div>
   </div>
 </section>"""
@@ -3538,6 +3539,9 @@ def sync_nav():
 
 def main():
     P = pages()
+    for p in P:  # each Macro page opens with a larger copy of its homepage panel
+        if p["slug"] in MACRO_SLUGS:
+            p["panel"] = macro_panel(p["slug"], P, big=True)
     check_vintage(P)
     mark_health(P)
     n = 0
