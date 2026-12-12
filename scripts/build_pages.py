@@ -1092,8 +1092,9 @@ def receipt_html(kick, lines_, total, note):
 
 def airfare_page(G, tile):
     """Average domestic itinerary fare from Anchorage (BTS), with Fairbanks, Juneau, Seattle and
-    the U.S. average. Hand-kept in data/manual/airfare.json."""
-    m = manual("airfare")
+    the U.S. average, plus the site's monthly figures from BTS ticket data (Anchorage, Seattle,
+    U.S., and nonstop Anchorage–Seattle). data/airfare.json, kept by scripts/fetch_airfare.py."""
+    m = load("airfare")
     a, q = m.get("annual") or {}, m.get("latest_quarter") or {}
     yrs, nom, real = a.get("years") or [], a.get("nominal") or {}, a.get("real") or {}
     f, per = q.get("fares") or {}, q.get("period", "")
@@ -1112,13 +1113,45 @@ def airfare_page(G, tile):
                   + (f" In {yrs[0]}–{yrs[2]} Anchorage fares ran {min(prem_s[:3]):.0f}% to {max(prem_s[:3]):.0f}% above the U.S. average; since 2015 the gap has ranged from {min(rec_p):.0f}% to {max(rec_p):.0f}%." if len(prem_s) > 3 and rec_p else ""))
     trows = ([[per] + [fnum(f.get(k), 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")]] if f else []) + \
             [[str(y)] + [fnum(nom[k][i], 0, "$") for k in ("ANC", "FAI", "JNU", "SEA", "US")] for i, y in reversed(list(enumerate(yrs)))]
-    return dict(slug="airfare", group=G, title="Anchorage airfare", row="Input costs", status="static",
+    # Monthly figures from the DB1C ticket files: [fare total, passengers] per month.
+    mo = m.get("monthly") or {}
+    mks = sorted(mo)
+    avg = lambda pair: pair[0] / pair[1] if pair and pair[1] >= 30 else None
+    m_or = lambda code: [avg((mo[k].get("origins") or {}).get(code)) for k in mks]
+    m_rt = [avg((mo[k].get("anc_sea") or {}).get("rt")) for k in mks]
+    m_ow = [avg((mo[k].get("anc_sea") or {}).get("ow")) for k in mks]
+    mlabs = [datetime.strptime(k, "%Y%m").strftime("%b %y") for k in mks]
+    mlast = datetime.strptime(mks[-1], "%Y%m").strftime("%B %Y") if mks else ""
+    m_anc, m_us = (m_or("ANC")[-1], m_or("US")[-1]) if mks else (None, None)
+    m_rt_last = m_rt[-1] if mks else None
+    # The site's monthly figures rolled up to quarters, beside BTS's official number.
+    qcmp = []
+    for qk, qf in sorted((m.get("quarters") or {}).items()):
+        y, qn = qk[:4], int(qk[-1])
+        ms_ = [f"{y}{3 * (qn - 1) + i:02d}" for i in (1, 2, 3)]
+        if all(x in mo for x in ms_):
+            tot = [sum((mo[x]["origins"].get(c) or [0, 0])[j] for x in ms_) for c in ("ANC", "US") for j in (0, 1)]
+            qcmp.append([f"Q{qn} {y}", fnum(qf.get("ANC"), 0, "$"), fnum(tot[0] / tot[1] if tot[1] else None, 0, "$"),
+                         fnum(qf.get("US"), 0, "$"), fnum(tot[2] / tot[3] if tot[3] else None, 0, "$")])
+    monthly_sec = section("Month by month, including Anchorage to Seattle",
+                          "BTS's ticket data now comes monthly, about two and a half months after each month ends. From it this site works out its own monthly averages, including the fare for nonstop trips between Anchorage and Seattle, which the government doesn't publish.",
+                          lines("Average fare by month", mlabs,
+                                [x for x in [("From Anchorage", m_or("ANC"), ACC), ("From Seattle", m_or("SEA"), BLUE), ("U.S. average", m_or("US"), ORANGE)] if any(v is not None for v in x[1])],
+                                "Average domestic itinerary fare, current dollars. Computed by this site from BTS's 40% ticket sample (DB1C). Source: BTS.", step=100) if mks else "",
+                          lines("Nonstop Anchorage–Seattle fare by month", mlabs,
+                                [x for x in [("Round trip", m_rt, ACC), ("One way", m_ow, BLUE)] if any(v is not None for v in x[1])],
+                                "Average fare paid for nonstop trips from Anchorage to Seattle, round trip (back to Anchorage) or one way, current dollars. Computed by this site from BTS's 40% ticket sample. Source: BTS.", step=100) if mks else "",
+                          table("Checking the site's figures against BTS", ["Quarter", "Anchorage, BTS", "Anchorage, this site", "U.S., BTS", "U.S., this site"], qcmp,
+                                "The site's monthly averages combined into quarters, beside BTS's published averages for the same quarter.", right=(1, 2, 3, 4)) if qcmp else "") if mks else ""
+    return dict(slug="airfare", group=G, title="Anchorage airfare", row="Input costs", status="live",
         lead="What it costs to fly out of Anchorage. For Alaskans, a plane ticket is a basic cost of doing business and of keeping family ties: many trips Outside start with a flight to Seattle. This page tracks the average fare paid for domestic trips starting in Anchorage, against Seattle and the U.S. average.",
         stats=[stat(f"Average fare from Anchorage, {per}", "Domestic trips, mostly round trips", value=fnum(anc, 0, "$")),
                stat("Above the U.S. average", f"{per} · U.S. average {fnum(us, 0, '$')}", value=fnum(prem, 0, suffix="%", sign=True)),
                stat(f"Seattle, {per}", "Same measure", value=fnum(sea, 0, "$")),
                stat(f"Anchorage, {ly} average", f"{fnum(yprem, 0, suffix='%', sign=True)} vs. the U.S." if yprem is not None else "", value=fnum(ya, 0, "$")),
-               stat(f"Change since {yrs[0] if yrs else ''}, after inflation", f"Anchorage, in {base} dollars", value=fnum(rchg, 0, suffix="%", sign=True))],
+               stat(f"Change since {yrs[0] if yrs else ''}, after inflation", f"Anchorage, in {base} dollars", value=fnum(rchg, 0, suffix="%", sign=True))]
+              + ([stat(f"Nonstop Anchorage–Seattle round trip, {mlast}", "This site's estimate from BTS ticket data", value=fnum(m_rt_last, 0, "$")),
+                  stat(f"Average fare from Anchorage, {mlast}", f"This site's estimate · U.S. {fnum(m_us, 0, '$')}", value=fnum(m_anc, 0, "$"))] if mks else []),
         body=[section("Fares since 2010, after inflation", f"Average domestic itinerary fare by origin airport, in {base} dollars.",
                       lines("Average fare, inflation-adjusted", labs,
                             [("Anchorage", real.get("ANC", []), ACC), ("Seattle", real.get("SEA", []), BLUE), ("U.S. average", real.get("US", []), ORANGE)],
@@ -1130,14 +1163,17 @@ def airfare_page(G, tile):
               section("Alaska's three biggest airports", "Fairbanks and Juneau fares run close to Anchorage's.",
                       table("Average domestic fare by origin airport", ["Period", "Anchorage", "Fairbanks", "Juneau", "Seattle", "U.S."], trows,
                             "Current dollars, not adjusted for inflation. Years are calendar years. Source: BTS.", right=(1, 2, 3, 4, 5)) if trows else ""),
+              monthly_sec,
               text("What this measures", [
                   "BTS averages the fare paid for every domestic itinerary that starts at an airport, using a sample of tickets. An itinerary counts as a round trip unless the traveler bought only a one-way ticket. The averages leave out bag fees and other extras, and free frequent-flyer tickets.",
-                  "Most trips out of Anchorage connect through or end in Seattle, but the government doesn't publish a fare for the Anchorage–Seattle route by itself. Its city-pair fare report covers only the 48 contiguous states. So this page compares Anchorage's average fare with Seattle's and the nation's."])],
+                  "Most trips out of Anchorage connect through or end in Seattle, but the government doesn't publish a fare for the Anchorage–Seattle route by itself. Its city-pair fare report covers only the 48 contiguous states. So this page compares Anchorage's average fare with Seattle's and the nation's, and works out the Anchorage–Seattle fare itself from BTS's ticket data.",
+                  "The monthly figures are this site's own. Since July 2025 airlines report a 40% sample of tickets to BTS every month. The site averages the fares in each month's file using the screens BTS lists for its published averages: fares under $50, fares over $3 a mile and fares BTS marks as unreliable are left out. BTS also drops bulk fares, which the public file doesn't flag, so the site's numbers come close to BTS's but won't match exactly. Monthly figures start in July 2025, when the new sample began."])],
         notes=[m.get("sample_change", ""),
                "Inflation-adjusted fares are BTS's own, in the base year BTS uses for its current release.",
-               f"Next update: {m.get('next_update', '')}. Figures are kept by hand in data/manual/airfare.json."],
+               f"Next BTS quarter: {m.get('next_update', '')}. A new month of ticket data usually arrives mid-month. The site checks both every Monday."],
         sources=[src("BTS TransStats, Average Domestic Airline Itinerary Fares by origin airport", "https://transtats.bts.gov/AverageFare/"),
                  src("BTS, Air fares", "https://www.bts.gov/airfares"),
+                 src("BTS, Origin and Destination Survey, DB1C ticket files (monthly 40% sample)", "https://www.bts.gov/topics/airlines-and-airports/origin-and-destination-survey-data-ticket"),
                  src("U.S. DOT, Domestic Airline Consumer Airfare Report (48 contiguous states only)", "https://www.transportation.gov/policy/aviation-policy/domestic-airline-consumer-airfare-report")],
         tile=tile(value=fnum(anc, 0, "$") if anc else None, change=f"{fnum(prem, 0, suffix='%', sign=True)} vs U.S." if prem is not None else "",
                   unit="avg fare from ANC", date=per,
@@ -1280,7 +1316,7 @@ def housing_supply_page(G, tile):
 def young_worker_page(G, tile):
     """Monthly cost of a one-bedroom apartment, toddler care and two trips home a year, by area.
     Rent is live (data/rent.json); childcare and assumptions in data/manual/young-worker.json;
-    fares in data/manual/airfare.json. The arithmetic lives in whats_new.young_costs()."""
+    fares in data/airfare.json. The arithmetic lives in whats_new.young_costs()."""
     m = manual("young-worker")
     rows, info = whats_new.young_costs()
     if not rows:
