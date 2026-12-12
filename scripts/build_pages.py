@@ -3075,17 +3075,11 @@ figure.chart figcaption{font-size:12px;color:var(--muted)}
 """
 
 
-ISSUE_ONE = Date(2026, 12, 11)  # Issue No. 1; the number goes up by one each day in Alaska time
-
-
 def issue_line(today=None):
-    """The masthead's issue number and date. Both come from the day of the build in
-    Alaska time, so the daily refresh moves them forward every morning, and a rebuild
-    later the same day keeps the same issue."""
+    """The masthead's date line: the day of the build in Alaska time, so the daily
+    refresh moves it forward every morning."""
     today = today or datetime.now(ZoneInfo("America/Anchorage")).date()
-    no = (today - ISSUE_ONE).days + 1
-    when = f"{today:%A}, {today:%B} {today.day}, {today.year}"
-    return f'<span class="issue">Issue No. {no:,} · {when} · The day in Alaska\'s economy</span>'
+    return f'<span class="issue">{today:%A}, {today:%B} {today.day}, {today.year}</span>'
 
 
 def build_front(P):
