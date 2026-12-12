@@ -390,6 +390,13 @@ HEALTH = {"failing": "last update failed", "stale": "data out of date"}
 # How old a series' newest observation can be, in months, before its page is marked out of
 # date. Generous, since most agencies publish with a lag; annual series aren't checked.
 STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
+# Monthly series that their agency now publishes only once a year, a year's worth at a time,
+# so a long gap is expected. BLS moved state JOLTS to an annual release in 2026: the last
+# monthly release covered December 2025, and each July brings the prior year's months.
+# status.json entries written by fetch_data.py, where a problem not marked "(optional)"
+# means the fetch failed and the old numbers were kept.
+FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "bds", "dolwd", "indeed"}
+ANNUAL_RELEASE = {"JTS000000020000000JOL"}
 
 
 def status_label(p):
@@ -437,14 +444,17 @@ def feed_health(p, status, today):
     than its frequency allows, otherwise None. Returns (health, reason)."""
     refs = feed_refs(page_specs(p), {})
     for f in sorted(refs):
-        hard = [x for x in (status.get(f) or {}).get("problems", []) if not x.endswith("(optional)")]
+        info = status.get(f) or {}
+        if info.get("source") not in FETCH_DATA_SOURCES:
+            continue        # freight, railroad: per-source notes; the page still updates
+        hard = [x for x in info.get("problems", []) if not x.endswith("(optional)")]
         if hard:
             return "failing", f"{f}: {hard[0][:160]}"
     for f, sids in sorted(refs.items()):
         series = load(f).get("series") or {}
         for sid in sorted(sids):
             s = series.get(sid) or {}
-            lim = STALE_MONTHS.get(s.get("freq"))
+            lim = 20 if sid in ANNUAL_RELEASE else STALE_MONTHS.get(s.get("freq"))
             if lim and s.get("dates") and months_old(s["dates"][-1], today) > lim:
                 return "stale", f"{f} {sid}: latest {s['dates'][-1]}"
     return None, None
@@ -2109,7 +2119,8 @@ def pages():
                             "Open jobs on the last business day of the month, seasonally adjusted. Latest: {date}.", zero=False)),
               plan(["Active job orders by occupation and region from AlaskaJobs (Alaska DOLWD)."])],
         notes=["Indeed's index counts postings on Indeed only, and one job can be posted more than once; it is best read as a trend, not a count of jobs.",
-               "JOLTS state estimates are modeled from a small sample and are revised; month-to-month moves in a state as small as Alaska are noisy."],
+               "JOLTS state estimates are modeled from a small sample and are revised; month-to-month moves in a state as small as Alaska are noisy.",
+               "Since 2026, BLS publishes state JOLTS once a year instead of monthly: each July brings the prior year's monthly figures. The Alaska openings figures here run through December 2025, and 2026's months are due in July 2027."],
         sources=[src("Indeed Hiring Lab, job postings tracker (GitHub)", "https://github.com/hiring-lab/job_postings_tracker"),
                  src("BLS, JOLTS state estimates", "https://www.bls.gov/jlt/jlt_statedata.htm"),
                  src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/")],
