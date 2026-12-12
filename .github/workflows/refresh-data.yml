@@ -83,6 +83,11 @@ jobs:
         continue-on-error: true
         run: python3 scripts/fetch_rent.py
 
+      - name: Fetch new housing units by area (AK DOLWD Alaska Housing Unit Survey)
+        id: newunits
+        continue-on-error: true
+        run: python3 scripts/fetch_new_units.py
+
       - name: Fetch North Slope oil price, spreads and production (DNR, FRED, EIA)
         id: oil
         continue-on-error: true
@@ -140,7 +145,7 @@ jobs:
           fi
 
       - name: Report failures
-        if: steps.fetch.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.summaries.outcome == 'failure'
+        if: steps.fetch.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.newunits.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.summaries.outcome == 'failure'
         run: |
-          echo "::error::Fetch: ${{ steps.fetch.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
+          echo "::error::Fetch: ${{ steps.fetch.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. New housing units: ${{ steps.newunits.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
           exit 1

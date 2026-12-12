@@ -1308,6 +1308,73 @@ def nonresident_page(G, tile):
                   period=f"Jan–Dec {ly}" if ly else "No data yet", cadence="Yearly", source="Alaska DOLWD"))
 
 
+AREA_SHORT = {"Matanuska-Susitna Borough": "Mat-Su", "Anchorage, Municipality": "Anchorage",
+              "Fairbanks North Star Borough": "Fairbanks North Star", "Juneau, City and Borough": "Juneau"}
+
+
+def area_short(a):
+    if a in AREA_SHORT:
+        return AREA_SHORT[a]
+    a = re.sub(r",\s*(City and Borough|Municipality)$", "", a)
+    return re.sub(r"\s+(Borough|Census Area)$", "", a).strip()
+
+
+def survey_blocks(a_ak, c_ak):
+    """New homes by borough and census area from DOLWD's Alaska Housing Unit Survey
+    (data/new-housing-units.json, from scripts/fetch_new_units.py). Unlike Census permits, the survey
+    counts homes built where no permits are issued, so it is the fuller count, but yearly and later."""
+    nu = load("new-housing-units")
+    empty = {"stats": [], "body": [], "notes": [], "sources": []}
+    yrs, areas, st = nu.get("years") or [], nu.get("areas") or {}, nu.get("state") or {}
+    if not yrs or not areas or not st.get("total"):
+        return empty
+    ly, n = yrs[-1], len(yrs)
+    tot = st["total"]
+    at = lambda a, g="total", i=-1: areas[a][g][i]
+    ranked = sorted(areas, key=lambda a: -(at(a) or 0))
+    big = ranked[:5]
+    ms = "Matanuska-Susitna Borough"
+    ms_share = at(ms) / tot[-1] * 100 if ms in areas and tot[-1] else None
+    last5 = lambda a: [v for v in areas[a]["total"][-5:] if v is not None]
+    cols = [ACC, BLUE, ORANGE, "#2E7D4F", "#7A4FA3"]
+    labs = [y if int(y) % 5 == 0 or y == ly else "" for y in yrs]
+    permits = [a_ak.get(y) if c_ak.get(y) == 12 else None for y in yrs]
+    rows = []
+    for a in ranked:
+        v = at(a)
+        if v is None:
+            continue
+        l5 = last5(a)
+        rows.append((area_short(a), fnum(v), fnum(at(a, "sf")), fnum(at(a, "mf")),
+                     fnum(v / tot[-1] * 100, 1, suffix="%") if tot[-1] else "", fnum(sum(l5) / len(l5)) if l5 else ""))
+    out = {
+        "ly": ly, "survey_ly": tot[-1], "permits_ly": a_ak.get(ly) if c_ak.get(ly) == 12 else None,
+        "stats": [stat(f"Homes built, {ly}", "All areas, including where no permits are issued · state survey", value=fnum(tot[-1])),
+                  stat(f"Mat-Su share, {ly}", f"{fnum(at(ms))} of the state's new homes", value=fnum(ms_share, 0, suffix="%")) if ms_share is not None else ""],
+        "body": [section("New homes by area",
+                         f"The state labor department's Alaska Housing Unit Survey asks local governments and housing agencies each year how many new homes were built, "
+                         f"including in places that don't issue building permits. It covers every borough and census area, {yrs[0]} to {ly}.",
+                         lines("Permits vs. homes counted by the state survey, Alaska", labs,
+                               [("State survey (all areas)", tot, ACC)] + ([("Census permits", permits, BLUE)] if any(permits) else []),
+                               "Calendar years. Sources: Alaska DOLWD, Alaska Housing Unit Survey; Census Building Permits Survey via FRED.", step=500),
+                         lines("New homes in the five busiest areas", labs,
+                               [(area_short(a), areas[a]["total"], cols[i]) for i, a in enumerate(big)],
+                               f"Ranked by {ly} total. Source: Alaska DOLWD, Alaska Housing Unit Survey.", step=250),
+                         hbar(f"New homes by area, {ly}: the 15 busiest", [(area_short(a), at(a)) for a in ranked[:15] if at(a)],
+                              "Every area is in the table below. Source: Alaska DOLWD, Alaska Housing Unit Survey.", highlight="^Mat-Su$", lw=230),
+                         vbars("Single-family vs. multifamily, statewide", yrs, [("Single-family", st["sf"]), ("Multifamily", st["mf"])],
+                               "Mobile homes are counted in the total but not shown. Source: Alaska DOLWD, Alaska Housing Unit Survey.", show_values=False),
+                         table(f"New homes by area, {ly}", ["Area", f"Total {ly}", "Single-family", "Multifamily", "Share of state", f"Yearly average, {yrs[max(0, n - 5)]}–{ly}"],
+                               rows, "Totals include mobile homes. Source: Alaska DOLWD, Alaska Housing Unit Survey.", right=(1, 2, 3, 4, 5)))],
+        "notes": ["The state survey is yearly and comes out about eight or nine months after the year ends. The site checks for a new year's page twice a month and adds it automatically. The survey also reports quarters, but many areas report the whole year in the fourth quarter, so only yearly totals are used.",
+                  "Area names follow the survey. The Valdez-Cordova Census Area was split in 2019; the survey lists the Copper River Census Area separately from 2023."],
+        "sources": [src("Alaska DOLWD, Alaska New Housing Units (Alaska Housing Unit Survey), 2009 on", nu.get("url", "https://live.laborstats.alaska.gov/housing/new.html")),
+                    src(f"Alaska DOLWD, Alaska New Housing Units, {ly}", f"https://live.laborstats.alaska.gov/housing/{ly}/new.html")],
+    }
+    out["stats"] = [x for x in out["stats"] if x]
+    return out
+
+
 def housing_supply_page(G, tile):
     """New homes authorized by building permits, per 1,000 residents, Alaska vs. U.S.
     Live: data/housing.json (AKBPPRIV, PERMITNSA) and data/population.json (AKPOP, B230RC0A052NBEA)."""
@@ -1359,13 +1426,15 @@ def housing_supply_page(G, tile):
         sers.append(("U.S.", [per_us.get(y) for y in yrs], BLUE))
     bar_yrs = [y for y in sorted(a_ak) if int(y) >= 2010]
     MONF = MONTHS_FULL[int(mm) - 1]
+    sv = survey_blocks(a_ak, c_ak)
     return dict(slug="new-housing", group=G, title="New housing supply", row="Local cost of living", status="live",
         lead="How many new homes Alaska is starting to build, measured by building permits and scaled to the population. Permits are the first official sign of new supply, months before a home is finished, and supply is what eventually decides whether rents and home prices keep climbing.",
         stats=[stat("Homes permitted, past 12 months", f"Housing units authorized, through {month(d)}", value=fnum(last12)),
                stat("Per 1,000 residents", "Past 12 months, Alaska", value=fnum(r12, 1)),
                stat("U.S., per 1,000 residents", "Past 12 months", value=fnum(us12, 1)) if us12 else stat(f"Alaska, {lf}", "Per 1,000 residents", value=fnum(per_ak.get(lf), 1)),
                stat(f"{yy} so far vs. last year", f"Units authorized, January–{MONF}", value=fnum(ytd_chg, 1, suffix="%", sign=True)),
-               stat(f"Homes permitted, {lf}", f"{fnum(vs10, 0, suffix='%', sign=True)} vs. the 10-year average · peak since 1988: {fnum(a_ak[pk])} in {pk}", value=fnum(a_ak[lf]))],
+               stat(f"Homes permitted, {lf}", f"{fnum(vs10, 0, suffix='%', sign=True)} vs. the 10-year average · peak since 1988: {fnum(a_ak[pk])} in {pk}", value=fnum(a_ak[lf]))]
+              + sv["stats"],
         body=[section("New homes per 1,000 residents", "Housing units authorized by building permits each year, divided by the July 1 population.",
                       lines("Housing units permitted per 1,000 residents", labs, sers,
                             "Calendar years. Sources: Census Bureau building permits and population estimates via FRED.", dec=1, step=2)),
@@ -1375,13 +1444,15 @@ def housing_supply_page(G, tile):
                       chart("Units authorized each month", "bars", [{"file": "housing", "id": "AKBPPRIV", "label": "Alaska"}],
                             "Not seasonally adjusted: winter months are always low. Latest: {date}. Source: Census via FRED.", **{"from": f"{int(yy) - 2}-01-01"})),
               text("What permits miss", [
-                  "The Census Bureau counts permits only in places that issue them. Much of the Mat-Su Borough and most of rural Alaska don't issue residential building permits, so homes built there never show up in these numbers. The Mat-Su has been one of the fastest-growing parts of the state, so permits probably understate how much housing Alaska is adding.",
+                  "The Census Bureau counts permits only in places that issue them. Much of the Mat-Su Borough and most of rural Alaska don't issue residential building permits, so homes built there never show up in these numbers." + (f" In {sv['ly']}, Census permits came to {fnum(sv['permits_ly'])} homes statewide; the state's survey, which also counts homes built without permits, found {fnum(sv['survey_ly'])}." if sv.get("permits_ly") else ""),
                   "A permit is also a plan, not a finished home. Some permitted projects are delayed or never built."]),
-              plan(["Homes finished where no permits are issued, estimated from new utility hookups and borough assessor records, starting with the Mat-Su.",
-                    "Permits by borough and by building type: single-family homes vs. apartments."])],
+              *sv["body"],
+              plan(["New homes per 1,000 residents in each area, using the state's borough population estimates."])],
         notes=["Population is the Census Bureau's July 1 estimate. The past-12-months rate uses the latest estimate.",
-               "Permits are reported by the month they were issued, not seasonally adjusted."],
+               "Permits are reported by the month they were issued, not seasonally adjusted.",
+               *sv["notes"]],
         sources=[src("Census Bureau, Building Permits Survey", "https://www.census.gov/construction/bps/"),
+                 *sv["sources"],
                  src("FRED, AKBPPRIV (Alaska housing units authorized)", "https://fred.stlouisfed.org/series/AKBPPRIV"),
                  src("FRED, PERMITNSA (U.S. housing units authorized)", "https://fred.stlouisfed.org/series/PERMITNSA"),
                  src("FRED, AKPOP (Alaska population)", "https://fred.stlouisfed.org/series/AKPOP"),
