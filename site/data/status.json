@@ -154,14 +154,13 @@
    "tote": "2026-11-08",
    "arrc": "2027-01",
    "carlile": "2026-12-02",
+   "nac": "2026-12-09",
    "everts": "2026-12-09",
    "aac": "2026-10-01",
    "usps": "2026-10-04",
    "fred": "2026-12-07"
   },
-  "problems": [
-   "nac: URLError: <urlopen error timed out>"
-  ],
+  "problems": [],
   "notes": [
    "Carlile's Central Alaska barge surcharge was last posted for Sep 22, 2026; its last rate (32%) is carried forward."
   ]
