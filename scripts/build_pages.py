@@ -390,13 +390,9 @@ HEALTH = {"failing": "last update failed", "stale": "data out of date"}
 # How old a series' newest observation can be, in months, before its page is marked out of
 # date. Generous, since most agencies publish with a lag; annual series aren't checked.
 STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
-# Monthly series that their agency now publishes only once a year, a year's worth at a time,
-# so a long gap is expected. BLS moved state JOLTS to an annual release in 2026: the last
-# monthly release covered December 2025, and each July brings the prior year's months.
 # status.json entries written by fetch_data.py, where a problem not marked "(optional)"
 # means the fetch failed and the old numbers were kept.
 FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "bds", "dolwd", "indeed"}
-ANNUAL_RELEASE = {"JTS000000020000000JOL"}
 
 
 def status_label(p):
@@ -454,7 +450,7 @@ def feed_health(p, status, today):
         series = load(f).get("series") or {}
         for sid in sorted(sids):
             s = series.get(sid) or {}
-            lim = 20 if sid in ANNUAL_RELEASE else STALE_MONTHS.get(s.get("freq"))
+            lim = STALE_MONTHS.get(s.get("freq"))
             if lim and s.get("dates") and months_old(s["dates"][-1], today) > lim:
                 return "stale", f"{f} {sid}: latest {s['dates'][-1]}"
     return None, None
@@ -2099,31 +2095,18 @@ def pages():
     P.append(claims_page(G, tile))
 
     P.append(dict(slug="job-postings", group=G, title="Job postings", row="Labor market", status="live",
-        lead="Online job postings show employers' demand for workers in close to real time. They lead official hiring data by weeks. Two measures here: Indeed's daily postings index, and the federal survey count of open jobs set against the number of people looking for work.",
+        lead="Online job postings show employers' demand for workers in close to real time. They lead official hiring data by weeks. The measure here is Indeed's daily index of postings on its site.",
         stats=[stat("Indeed postings index, {date}", "Alaska · Feb 1, 2020 = 100", {"file": "job-postings", "series": "AK", "dec": 0}),
                stat("vs. a year earlier", "Alaska", {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
-               stat("U.S. postings index", "{date}", {"file": "job-postings", "series": "US", "dec": 0}),
-               stat("Job openings, {date}", "Alaska · JOLTS", {"file": "job-openings", "series": "JTS000000020000000JOL", "scale": 1000}),
-               stat("Openings per unemployed person", "Alaska · {date}", {"file": "job-openings", "series": "JTS000000020000000JOL", "div": {"file": "job-openings", "series": "LASST020000000000004", "scale": 1000}, "dec": 2})],
+               stat("U.S. postings index", "{date}", {"file": "job-postings", "series": "US", "dec": 0})],
         body=[section("Postings since 2020", "Indeed's index of job postings on its site, seasonally adjusted, with February 1, 2020 set to 100. Monthly averages of the daily index; the latest month is month to date.",
                       chart("Indeed job postings index", "line", [{"file": "job-postings", "id": "AK", "label": "Alaska"}, {"file": "job-postings", "id": "US", "label": "U.S."}],
                             "Feb 1, 2020 = 100. Latest: {date}. Source: Indeed Hiring Lab (CC BY 4.0).", dec=0, zero=False),
                       chart("Postings, change from a year earlier", "line", [{"file": "job-postings", "id": "AK", "label": "Alaska", "transform": "yoy_pct"}, {"file": "job-postings", "id": "US", "label": "U.S.", "transform": "yoy_pct"}],
                             "Percent change in the monthly average. Source: Indeed Hiring Lab.", dec=0, suffix="%", zero=False, **{"from": "2022-01-01"})),
-              section("Openings per unemployed person", "Job openings from the federal Job Openings and Labor Turnover Survey divided by the number of unemployed people. Above 1 means more open jobs than job seekers.",
-                      chart("Job openings per unemployed person", "line",
-                            [{"file": "job-openings", "id": "JTS000000020000000JOL", "label": "Alaska", "div": {"file": "job-openings", "id": "LASST020000000000004", "scale": 1000}},
-                             {"file": "job-openings", "id": "JTS000000000000000JOL", "label": "U.S.", "div": {"file": "job-openings", "id": "LNS13000000"}}],
-                            "Monthly, seasonally adjusted. Latest: {date}. Sources: BLS JOLTS state estimates and Local Area Unemployment Statistics.", dec=1, zero=True),
-                      chart("Job openings, Alaska", "line", [{"file": "job-openings", "id": "JTS000000020000000JOL", "label": "Alaska", "scale": 1000}],
-                            "Open jobs on the last business day of the month, seasonally adjusted. Latest: {date}.", zero=False)),
               plan(["Active job orders by occupation and region from AlaskaJobs (Alaska DOLWD)."])],
-        notes=["Indeed's index counts postings on Indeed only, and one job can be posted more than once; it is best read as a trend, not a count of jobs.",
-               "JOLTS state estimates are modeled from a small sample and are revised; month-to-month moves in a state as small as Alaska are noisy.",
-               "Since 2026, BLS publishes state JOLTS once a year instead of monthly: each July brings the prior year's monthly figures. The Alaska openings figures here run through December 2025, and 2026's months are due in July 2027."],
-        sources=[src("Indeed Hiring Lab, job postings tracker (GitHub)", "https://github.com/hiring-lab/job_postings_tracker"),
-                 src("BLS, JOLTS state estimates", "https://www.bls.gov/jlt/jlt_statedata.htm"),
-                 src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/")],
+        notes=["Indeed's index counts postings on Indeed only, and one job can be posted more than once; it is best read as a trend, not a count of jobs."],
+        sources=[src("Indeed Hiring Lab, job postings tracker (GitHub)", "https://github.com/hiring-lab/job_postings_tracker")],
         tile=tile({"file": "job-postings", "series": "AK", "dec": 0}, {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="Indeed index, Feb 2020 = 100",
                   period=postings_period(), cadence="Monthly", source="Indeed Hiring Lab", track=["postings"])))
 

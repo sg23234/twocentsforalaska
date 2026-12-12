@@ -286,14 +286,6 @@ DASHBOARDS = {
         "AK": s("Indeed job postings index, Alaska (Feb 1, 2020 = 100, seasonally adjusted)", "index", "monthly", "index"),
         "US": s("Indeed job postings index, United States (Feb 1, 2020 = 100, seasonally adjusted)", "index", "monthly", "index"),
     }},
-    # JOLTS state job openings and LAUS unemployed persons, from the BLS API.
-    # Openings per unemployed person = openings / unemployed.
-    "job-openings": {"source": "bls", "soft": True, "series": {
-        "JTS000000020000000JOL": s("Job openings, total nonfarm, Alaska (JOLTS, seasonally adjusted)", "thousands", "monthly", "level"),
-        "JTS000000000000000JOL": s("Job openings, total nonfarm, United States (JOLTS, seasonally adjusted)", "thousands", "monthly", "level"),
-        "LASST020000000000004": s("Unemployed persons, Alaska (seasonally adjusted)", "persons", "monthly", "level"),
-        "LNS13000000": s("Unemployed persons, United States (seasonally adjusted)", "thousands", "monthly", "level"),
-    }},
     "spending": {"source": "dolwd", "soft": True, "series": {
         "Total Nonfarm": s("Payroll jobs, total nonfarm", "jobs", "monthly", "level"),
         "Government": s("Payroll jobs, government", "jobs", "monthly", "level"),

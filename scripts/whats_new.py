@@ -477,21 +477,6 @@ def weekly_wages():
                 value=n(t["wage"], 0, "$"), change=f"{n(t['chg_pct'], 1, sign=True, suffix='%')} y/y" if t.get("chg_pct") is not None else "", means=means)
 
 
-def openings():
-    o, u = ser("job-openings", "JTS000000020000000JOL"), ser("job-openings", "LASST020000000000004")
-    if not o or not u:
-        return None
-    for d in reversed(o["dates"]):
-        uu = at(u, d)
-        if uu:
-            r = at(o, d) * 1000 / uu
-            means = (f"Alaska had {n(at(o, d) * 1000)} open jobs and {n(uu)} unemployed people in {period(d, 'monthly')}: "
-                     f"{r:.1f} openings per job seeker. " + ("More openings than job seekers means employers are competing for workers." if r > 1 else "Fewer openings than job seekers means a looser job market."))
-            return dict(key="openings", slug="job-postings", title="Openings per unemployed", date=d, freq="monthly",
-                        value=f"{r:.2f}", change="JOLTS / LAUS", means=means)
-    return None
-
-
 # ---- tiles that were not tracked before the front page became a feed (Dec 2026).
 # Daily tiles (oil, weather alerts, AMHS fleet, Anchorage heating demand) count as
 # updated whenever a new day's data lands.
@@ -757,7 +742,7 @@ def amhs_traffic():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
-         home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages, openings,
+         home_prices, permits, gdp, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
@@ -766,7 +751,7 @@ FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", 
            "bizapps": "business-formation", "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "airprice": "air-cargo", "prod": "productivity",
            "entry": "firm-dynamics", "licenses": "business-licenses", "pop": "population", "postings": "job-postings",
-           "netmig": "migration", "qcew": "qcew", "openings": "job-openings",
+           "netmig": "migration", "qcew": "qcew",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",
            "anccargo": "manual/air-cargo",
