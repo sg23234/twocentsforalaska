@@ -42,7 +42,9 @@ jobs:
         id: airfare
         continue-on-error: true
         timeout-minutes: 90       # each monthly ticket file is a large download
-        run: python3 scripts/fetch_airfare.py
+        run: |
+          pip install --quiet pyarrow
+          python3 scripts/fetch_airfare.py
       - name: Fetch nonresident worker shares (DOLWD worker residency data page)
         id: nonresident
         continue-on-error: true

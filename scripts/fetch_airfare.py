@@ -242,73 +242,112 @@ def ticket_files(mo, today=None, since=None):
     return probe_releases(files, today, since)
 
 
-def crunch(fh):
-    """Aggregate one DB1C ticket CSV (text stream). Returns the month's sums."""
+class Tally:
+    """Running sums for one month of tickets."""
+
+    def __init__(self):
+        self.origins = {k: [0.0, 0] for k in CODES + ("US",)}
+        self.route = {k: [0.0, 0] for k in ("all", "rt", "ow")}
+        self.seen = self.kept = 0
+        self.cred = {}
+        self.split = re.compile(r"[^A-Z0-9]+")
+
+    def add(self, o, path, rtflag, pax, yld, fare, cred, country):
+        """One ticket; values may be strings, numbers or None."""
+        self.seen += 1
+        c = "" if cred is None else str(cred).strip()
+        if c.endswith(".0"):
+            c = c[:-2]
+        self.cred[c] = self.cred.get(c, 0) + 1
+        fare = fare if isinstance(fare, (int, float)) else num(fare)
+        if fare is None or fare < 50 or c == "0":
+            return
+        yld = yld if isinstance(yld, (int, float)) else num(yld)
+        if yld is not None and yld > 3:
+            return
+        if str(country or "").strip() not in ("", "US"):
+            return
+        pax = pax if isinstance(pax, (int, float)) else num(pax)
+        pax = int(pax or 1)
+        self.kept += 1
+        o = str(o or "").strip()
+        og = self.origins
+        og["US"][0] += fare * pax
+        og["US"][1] += pax
+        if o in og:
+            og[o][0] += fare * pax
+            og[o][1] += pax
+            if o == "ANC":
+                p = [x for x in self.split.split(str(path or "").upper()) if x]
+                if p in (["ANC", "SEA"], ["ANC", "SEA", "ANC"]):
+                    rt = "rt" if len(p) == 3 or str(rtflag).strip() in ("1", "1.0", "True") else "ow"
+                    for k in ("all", rt):
+                        self.route[k][0] += fare * pax
+                        self.route[k][1] += pax
+
+    def result(self):
+        log(f"    {self.seen:,} tickets read, {self.kept:,} kept; credibility codes {dict(sorted(self.cred.items())[:6])}")
+        if not self.kept or self.origins["ANC"][1] == 0:
+            raise ValueError("no usable tickets (check the file layout)")
+        return dict(origins={k: [round(s, 2), n] for k, (s, n) in self.origins.items()},
+                    anc_sea={k: [round(s, 2), n] for k, (s, n) in self.route.items()}, tickets=self.seen)
+
+
+FIELDS = ("ORIGIN", "AIRPORTGROUPSTRING", "ROUNDTRIP", "PASSENGERS", "ITINYIELD", "TOTALAMOUNT", "DOLLARCRED", "ORIGINCOUNTRY")
+
+
+def crunch_csv(fh, t):
+    """Add one DB1C ticket CSV (text stream) to the tally."""
     rdr = csv.reader(fh)
     first = next(rdr)
-    hdr = [c.strip().upper() for c in first]
+    hdr = [c.strip().upper().replace("_", "") for c in first]
     if "ORIGIN" in hdr and "TOTALAMOUNT" in hdr:
-        idx = {k: hdr.index(k) for k in POS}
-        pending = []
+        idx, pending = [hdr.index(k) for k in FIELDS], []
     else:
-        idx = {k: v - 1 for k, v in POS.items()}
-        pending = [first]
-    io_, ia, irt, ip, iy, it, ic, ico = (idx["ORIGIN"], idx["AIRPORTGROUPSTRING"], idx["ROUNDTRIP"], idx["PASSENGERS"],
-                                         idx["ITINYIELD"], idx["TOTALAMOUNT"], idx["DOLLARCRED"], idx["ORIGINCOUNTRY"])
-    need = max(idx.values())
-    origins = {k: [0.0, 0] for k in CODES + ("US",)}
-    route = {k: [0.0, 0] for k in ("all", "rt", "ow")}
-    seen = kept = 0
-    cred = {}
-    split = re.compile(r"[^A-Z0-9]+")
+        idx, pending = [POS[k] - 1 for k in FIELDS], [first]
+    need = max(idx)
+    for rows in (pending, rdr):
+        for r in rows:
+            if len(r) > need:
+                t.add(*(r[i] for i in idx))
 
-    def rows():
-        yield from pending
-        yield from rdr
 
-    for r in rows():
-        if len(r) <= need:
-            continue
-        seen += 1
-        c = r[ic].strip()
-        cred[c] = cred.get(c, 0) + 1
-        fare = num(r[it])
-        if fare is None or fare < 50 or c == "0":
-            continue
-        y = num(r[iy])
-        if y is not None and y > 3:
-            continue
-        if r[ico].strip() not in ("", "US"):
-            continue
-        pax = int(num(r[ip]) or 1)
-        kept += 1
-        o = r[io_].strip()
-        origins["US"][0] += fare * pax
-        origins["US"][1] += pax
-        if o in origins:
-            origins[o][0] += fare * pax
-            origins[o][1] += pax
-            if o == "ANC":
-                path = [a for a in split.split(r[ia].upper()) if a]
-                if path in (["ANC", "SEA"], ["ANC", "SEA", "ANC"]):
-                    rt = "rt" if len(path) == 3 or r[irt].strip() == "1" else "ow"
-                    for k in ("all", rt):
-                        route[k][0] += fare * pax
-                        route[k][1] += pax
-    log(f"    {seen:,} tickets read, {kept:,} kept; credibility codes {dict(sorted(cred.items())[:6])}")
-    if not kept or origins["ANC"][1] == 0:
-        raise ValueError("no usable tickets (check the file layout)")
-    return dict(origins={k: [round(s, 2), n] for k, (s, n) in origins.items()},
-                anc_sea={k: [round(s, 2), n] for k, (s, n) in route.items()}, tickets=seen)
+def crunch_parquet(path, t):
+    """Add one DB1C ticket Parquet file to the tally, reading only the columns needed."""
+    import pyarrow.parquet as pq
+    pf = pq.ParquetFile(path)
+    names = pf.schema_arrow.names
+    norm = {n.upper().replace("_", ""): n for n in names}
+    missing = [k for k in FIELDS if k not in norm]
+    if missing:
+        raise ValueError(f"parquet columns missing {missing}; has {names[:40]}")
+    cols = [norm[k] for k in FIELDS]
+    for batch in pf.iter_batches(batch_size=200_000, columns=cols):
+        for row in zip(*(batch.column(i).to_pylist() for i in range(len(cols)))):
+            t.add(*row)
 
 
 def process_zip(path):
+    """Tally every ticket in a DB1C zip. BTS ships Parquet (and may ship CSV); prefer Parquet."""
+    t = Tally()
     with zipfile.ZipFile(path) as z:
-        names = [n for n in z.namelist() if not n.endswith("/")]
-        name = max(names, key=lambda n: z.getinfo(n).file_size)
-        log(f"    {name}: {z.getinfo(name).file_size / 1e6:,.0f} MB unzipped")
-        with z.open(name) as raw:
-            return crunch(io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline=""))
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        log("    members: " + ", ".join(f"{i.filename} ({i.file_size / 1e6:,.0f} MB)" for i in infos[:12]))
+        pq_ = [i for i in infos if i.filename.lower().endswith(".parquet")]
+        tx = [i for i in infos if i.filename.lower().endswith((".csv", ".txt", ".asc", ".dat"))]
+        if pq_:
+            with tempfile.TemporaryDirectory() as tmp:
+                for i in pq_:
+                    dest = z.extract(i, tmp)
+                    crunch_parquet(dest, t)
+                    os.unlink(dest)
+        elif tx:
+            for i in tx:
+                with z.open(i) as raw:
+                    crunch_csv(io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline=""), t)
+        else:
+            raise ValueError("no Parquet or CSV file in the zip")
+    return t.result()
 
 
 def download(url, dest):
