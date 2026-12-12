@@ -1,5 +1,5 @@
 {
- "_about": "Alaska Marine Highway System traffic, calendar years. Source: AMHS Annual Traffic Volume Report 2025 (historical traffic table and regional tables).",
+ "_about": "Alaska Marine Highway System traffic, calendar years, from the AMHS Annual Traffic Volume Report. years/passengers/vehicles/regions are updated by scripts/fetch_amhs_traffic.py when a new report is posted (it opens an issue for departures and corridors, which are still entered by hand).",
  "source": "Alaska Marine Highway System, Annual Traffic Volume Report 2025",
  "years": [
   "1995",
