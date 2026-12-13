@@ -1292,10 +1292,15 @@ def airfare_page(G, tile):
 
 
 def nonresident_page(G, tile):
-    """Nonresident share of Alaska workers, from DOLWD's annual report. data/nonresident-workers.json:
-    history, totals and industry groups refreshed weekly by scripts/fetch_nonresident.py; the
-    detailed industry and area tables are hand-kept from the PDF report."""
+    """Where the paychecks go: wages paid to nonresident workers, from DOLWD's annual report, set
+    against BEA's residence adjustment. data/nonresident-workers.json: history (shares and wage
+    dollars), totals and industry groups refreshed weekly by scripts/fetch_nonresident.py; the
+    detailed industry and area tables are hand-kept from the PDF report. data/bea-residence-flows.json:
+    BEA's gross inflows and outflows of earnings (SAINC91), refreshed by scripts/fetch_bea_flows.py.
+    data/personal-income.json: BEA's quarterly residence adjustment (FRED AKEADJ) and personal income.
+    The comparison text is written to the numbers, so it moves with the data."""
     m = load("nonresident-workers") or manual("nonresident-workers")
+    fl, pi = load("bea-residence-flows") or {}, load("personal-income") or {}
     h = m.get("history") or {}
     ys, pw = h.get("years") or [], h.get("pct_workers") or []
     ly = str(ys[-1]) if ys else ""
@@ -1306,21 +1311,113 @@ def nonresident_page(G, tile):
     stale = bool(m.get("pdf_tables_stale")) and bool(grp.get("rows"))
     sea = next((r for r in (grp if stale else ind).get("rows", []) if r[0].startswith("Seafood")), None)
     top = sorted(ind.get("rows", []), key=lambda r: -r[2])[:10]
-    nres_ser = [r for r in ((grp.get("series") or {}).get("Statewide") or {}).get("nonresidents", [])]
-    cnt_note = ("Most since the series began in 1990" if str(m.get("count_record_year")) == ly
-                else "Most since at least 2006" if t.get("nonresidents") and nres_ser and t["nonresidents"] >= max(nres_ser) else "")
     wages_bn = t.get("nonres_wages", 0) / 1e9 if t.get("nonres_wages") else None
-    return dict(slug="nonresident-workers", group=G, title="Nonresident worker share", row="Labor market", status="live" if grp.get("rows") else "static",
-        lead="How many of the people working in Alaska don't live here. Nonresidents fill seasonal jobs in seafood processing and tourism, rotational jobs on the North Slope, and specialized construction and health care work. Alaska can measure this unusually precisely, because it can check every worker against Permanent Fund Dividend applications.",
-        stats=[stat(f"Nonresident share of workers, {ly}", "People who worked in Alaska at any point in the year", value=fnum(v, 1, suffix="%")),
-               stat(f"Change from {int(ly) - 1 if ly else ''}", "Percentage points", value=f"{fnum(v - p, 1, sign=True)} pts" if v is not None else "—"),
-               stat(f"Nonresident workers, {ly}", " · ".join(x for x in (cnt_note, f"{fnum(t.get('nonresidents', 0) - tp.get('nonresidents', 0), 0, sign=True)} from a year earlier" if tp else "") if x), value=fnum(t.get("nonresidents"))),
-               stat("Wages paid to nonresidents", f"{ly} · {fnum(t.get('pct_wages'), 1, suffix='%')} of all wages", value=f"${wages_bn:.1f}B" if wages_bn else "—"),
-               stat("Seafood processing", f"Share of workers who were nonresidents, {ly}", value=fnum(sea[3], 1, suffix="%") if sea else "—")],
-        body=[section("Share of workers who were nonresidents", f"Each year since {ys[0] if ys else ''}. The share dipped in 2020, when the pandemic shut down much of the seasonal economy, and has since climbed to near the record of {rec.get('pct', '')}% set in {rec.get('year', '')}.",
+
+    # BEA's two sides for the same year as DOLWD's latest, in billions.
+    fy = fl.get("years") or []
+    fi = lambda k, y: (fl[k][fy.index(int(y))] / 1e6 if y and int(y) in fy and fl[k][fy.index(int(y))] is not None else None)
+    b_out, b_in, b_adj = fi("outflows", ly), fi("inflows", ly), fi("adjustment", ly)
+    gap = wages_bn - b_out if wages_bn and b_out is not None else None
+    # Personal income and people for the same year: annual average of BEA's quarterly figures.
+    S = pi.get("series") or {}
+    def yavg(sid, y):
+        s = S.get(sid) or {}
+        vals = [x for d, x in zip(s.get("dates", []), s.get("values", [])) if d.startswith(str(y)) and x is not None]
+        return sum(vals) / len(vals) if len(vals) == 4 else None
+    pi_bn = (yavg("AKOTOT", ly) or 0) / 1000 or None   # millions -> billions
+    pc_s = S.get("AKPCPI") or {}   # annual, dollars per person
+    pcpi = next((x for d, x in zip(pc_s.get("dates", []), pc_s.get("values", [])) if d.startswith(ly)), None) if ly else None
+    people = pi_bn * 1e9 / pcpi if pi_bn and pcpi else None
+    gap_pct = gap / pi_bn * 100 if gap and pi_bn else None
+    adj_d, adj_v = last(pi, "AKEADJ") if S.get("AKEADJ") else (None, None)
+    adj_q = f"Q{(int(adj_d[5:7]) - 1) // 3 + 1} {adj_d[:4]}" if adj_d else ""
+    adj_m = adj_v / 1000 if adj_v is not None else None   # thousands -> millions
+
+    # The two series over time, in billions: DOLWD from 2006, BEA's gross outflow from 2001.
+    y0 = 2001
+    yrs = list(range(y0, max([int(ly) if ly else 0] + fy) + 1))
+    nw = dict(zip(ys, h.get("nonres_wages") or []))
+    s_dol = [nw[y] / 1e9 if y in nw else None for y in yrs]
+    s_bea = [fl["outflows"][fy.index(y)] / 1e6 if y in fy and fl["outflows"][fy.index(y)] is not None else None for y in yrs]
+    b01, b08 = (fi("outflows", 2001), fi("outflows", 2008)) if fy else (None, None)
+    b15, b16 = (fi("outflows", 2015), fi("outflows", 2016)) if fy else (None, None)
+    d06, d08 = nw.get(2006), nw.get(2008)
+    B = lambda x, dec=2, sign=False: bn(x, sign=sign, dec=dec) if x is not None else "—"
+
+    cmp_rows = [(f"Wages paid to nonresidents (DOLWD)", wages_bn),
+                ("Earnings of people living elsewhere (BEA outflow)", b_out),
+                ("Alaskans' earnings in other states (BEA inflow)", b_in),
+                ("Net residence adjustment (BEA)", b_adj)]
+    ch_cmp = hbar(f"Two counts of pay leaving Alaska, {ly}", cmp_rows,
+                  "Billions of dollars. DOLWD: gross wages paid to workers who applied for no Permanent Fund dividend in "
+                  f"{ly} or {int(ly) + 1 if ly else ''}; excludes federal workers, the military and the self-employed. BEA: earnings by place of work, "
+                  "net of social insurance contributions; the residence adjustment equals the inflow minus the outflow. Sources: Alaska DOLWD; BEA table SAINC91.",
+                  dec=2, prefix="$", suffix="B", highlight="DOLWD", lw=330) if wages_bn and b_out is not None else ""
+    ch_time = lines("Pay leaving Alaska, two measures", [str(y) if y % 3 == 1 else "" for y in yrs],
+                    [("DOLWD: wages paid to nonresidents", s_dol, ACC), ("BEA: earnings of people living elsewhere", s_bea, BLUE)],
+                    "Billions of current dollars per year. DOLWD's series on its data page begins in 2006. Sources: Alaska DOLWD, worker residency data; BEA table SAINC91 (gross flow of earnings).",
+                    dec=2, step=1) if fy and nw else ""
+    ch_q = chart("BEA residence adjustment, quarterly", "line", [{"file": "personal-income", "id": "AKEADJ", "label": "Adjustment", "scale": 0.001}],
+                 "Millions of dollars, seasonally adjusted annual rate. Negative means more earnings leave Alaska than come in. Latest: {date}. Source: BEA via FRED (AKEADJ).",
+                 dec=0, prefix="$", suffix="M", zero=False, **{"from": f"{y0}-01-01"}) if S.get("AKEADJ") else ""
+
+    lead = ("How much of the pay earned in Alaska goes to people who don't live here, and why the federal income statistics barely register it. "
+            "Alaska's labor department checks every worker against Permanent Fund dividend applications, which makes its count of nonresident wages unusually direct. "
+            "The federal Bureau of Economic Analysis (BEA) estimates the same flow from commuting surveys and arrives at a far smaller number.")
+
+    diverge = textlinks("Three reasons", [
+        para("1. Different tests of who lives here. DOLWD counts a worker as a resident only if they applied for a dividend in either of the two most recent years "
+             f"({ly} or {int(ly) + 1 if ly else ''} for {ly} wages). Seasonal processing crews, tourism staff and rotational North Slope workers who live elsewhere fail that test. "
+             "BEA counts people where they live, but measures that mainly from the Census Bureau's American Community Survey, which records anyone staying at an address for more than two months as living there. "
+             "A worker surveyed at a summer bunkhouse or a work camp can therefore show up as an Alaskan working in Alaska, and their pay never enters BEA's outflow."),
+        para(f"2. Gross versus net explains little of the gap. BEA's adjustment is net: it subtracts what Alaskans earn in other states. But that inflow is small, {B(b_in)} in {ly}, "
+             f"so BEA's gross outflow ({B(b_out)}) is close to its net adjustment ({B(b_adj, sign=True)}). Nearly all of the {B(gap, 1)} difference comes from the first reason, not from netting.") if b_in is not None and gap else "",
+        para(f"3. BEA's series moves with its methods. BEA's estimate of earnings leaving Alaska fell from {B(b01)} in 2001 to {B(b08)} in 2008, "
+             + (f"while DOLWD's count of nonresident wages rose from {B(d06 / 1e9)} in 2006 to {B(d08 / 1e9)} in 2008. " if d06 and d08 else "")
+             + "That points to changes in BEA's source data and estimating methods rather than fewer nonresident workers; BEA's documentation for its 2001 estimates describes a judgmental increase to Alaska's outflows to account for seasonal workers. "
+             + (f"A smaller step came in 2016, from {B(b15)} to {B(b16)}. " if b15 and b16 else "")
+             + "In the quarterly series, changes show up as steps at the start of each year.") if b01 and b08 else "",
+        para("Each count has its own blind spots. DOLWD's includes newcomers in their first year in Alaska, who aren't yet eligible for a dividend, and residents who simply didn't apply, so it runs somewhat high. "
+             "BEA's misses most workers who stay for a season. Neither covers federal workers, the military or the self-employed, including most commercial fishermen."),
+    ])
+    means = textlinks("What it means for income statistics", [
+        para(f"BEA's estimate of earnings by place of work starts from the same unemployment insurance payroll records that DOLWD uses, so it includes the {B(wages_bn, 1)} paid to nonresidents. "
+             f"Its residence adjustment then takes out only {B(b_out)}. The difference, about {B(gap, 1)} in {ly}, is counted in BEA's personal income of Alaska residents"
+             + (f", about {gap_pct:.0f}% of the {B(pi_bn, 0)} total" if gap_pct else "") + ". "
+             + (f"Spread over Alaska's {fnum(round(people, -3))} residents, that is about {fnum(round(gap * 1e9 / people, -2), 0, '$')} a person, while most of the workers who earned it aren't counted in Alaska's population. " if people else "")
+             + "Not all of it belongs to people who live elsewhere, since DOLWD's count includes newcomers, so this is an upper bound on how far BEA's figures overstate the income of people who live here."),
+        para("For Alaska's personal income figures and how they're built, see ", ("Personal income", "/personal-income/"),
+             ". For the summer hiring surge that draws many of these workers, see ", ("Summer payroll surge", "/seasonal-jobs/"),
+             ", and for the wider balance of money flowing in and out of the state, ", ("Current account", "/current-account/"), "."),
+    ]) if gap else ""
+    reading = textlinks("Reading the leakage", [
+        para(f"Nonresidents earned {fnum(t.get('pct_wages'), 1, suffix='%')} of wages while making up {fnum(v, 1, suffix='%')} of workers, because many of their jobs last only part of the year. "
+             + (f"The jobs they fill are concentrated where demand peaks are sharp or work sites are remote: in {ind.get('year', '')}, {fnum(sea[3], 1, suffix='%')} of seafood processing workers were nonresidents. " if sea else "")
+             + "High nonresident hiring shows where Alaska's own labor supply runs short at the margin: in season, in remote places and in specialized trades."),
+        para("The paychecks that leave are a cost to local spending, but the work still gets done in Alaska. The output, the taxes on it and the business income stay. "
+             "What leaves is the part of each paycheck that would otherwise be spent on Alaska housing, stores and services."),
+    ]) if t else ""
+
+    return dict(slug="nonresident-workers", group=G, title="Where the paychecks go", kick="Nonresident wages", row="Labor market",
+        status="live" if grp.get("rows") else "static",
+        lead=lead,
+        stats=[stat(f"Wages paid to nonresidents, {ly}", f"{fnum(t.get('pct_wages'), 1, suffix='%')} of all non-federal wages · {fnum(v, 1, suffix='%')} of workers", value=f"${wages_bn:.1f}B" if wages_bn else "—"),
+               stat(f"BEA's net residence adjustment, {ly}", f"Gross outflow {B(b_out)}, inflow {B(b_in)}", value=B(b_adj, sign=True)),
+               stat("Gap between the two counts", f"{ly} · counted as Alaska residents' income by BEA", value=B(gap, 1)),
+               stat(f"BEA's adjustment, {adj_q}", "Latest quarter, seasonally adjusted annual rate", value=fnum(adj_m, 0, "$", "M", sign=True) if adj_m is not None else "—"),
+               stat(f"Nonresident workers, {ly}", f"{fnum(t.get('nonresidents', 0) - tp.get('nonresidents', 0), 0, sign=True)} from a year earlier" if tp else "", value=fnum(t.get("nonresidents"))),
+               stat("Seafood processing", f"Share of workers who were nonresidents, {ind.get('year', '') if not stale else ly}", value=fnum(sea[3], 1, suffix="%") if sea else "—")],
+        body=[section("Two measures of the same paychecks", f"DOLWD counts {B(wages_bn, 1)} in wages paid to nonresidents in {ly}. BEA, whose figures feed Alaska's official personal income, counts {B(b_out)} of earnings by people living elsewhere, and nets that down to {B(b_adj, sign=True)}." if gap else "",
+                      ch_cmp, ch_time),
+              section("Why the numbers diverge", "", diverge, ch_q),
+              section("What the gap means", "", means, reading),
+              section("Share of workers who were nonresidents", f"Each year since {ys[0] if ys else ''}. The share dipped in 2020, when the pandemic shut down much of the seasonal economy, and has since climbed to near the record of {rec.get('pct', '')}% set in {rec.get('year', '')}.",
                       vbars("Nonresident share of Alaska workers", [str(y) for y in ys], pw,
                             "Percent of everyone who worked in Alaska during the year. Source: Alaska DOLWD, Nonresidents Working in Alaska.", dec=1, suffix="%",
-                            bar_colors=[ACC if i == len(pw) - 1 else BLUE for i in range(len(pw))]) if pw else ""),
+                            bar_colors=[ACC if i == len(pw) - 1 else BLUE for i in range(len(pw))]) if pw else "",
+                      vbars("Nonresident share of Alaska wages", [str(y) for y in ys], h.get("pct_wages") or [],
+                            "Percent of all wages in DOLWD's payroll records. Source: Alaska DOLWD, worker residency data.", dec=1, suffix="%",
+                            bar_colors=[ACC if i == len(ys) - 1 else BLUE for i in range(len(ys))]) if h.get("pct_wages") else ""),
               section("By industry", f"Percent of each industry group's workers who were nonresidents, {grp.get('year', '')}. {grp.get('note', '')} The report's detailed industry table for {ly} will be added once it is transcribed; the detail below is for {ind.get('year', '')}.",
                       hbar(f"Nonresident share of workers by industry group, {grp.get('year', '')}", [(r[0], r[3]) for r in grp.get("rows", [])],
                            "Source: Alaska DOLWD, worker residency data.", dec=1, suffix="%", highlight="Seafood", lw=330),
@@ -1338,16 +1435,23 @@ def nonresident_page(G, tile):
               text("Context", [
                   f"Alaska's working-age population (ages 18 to 64) fell to {fnum(wa.get('value'))} in {wa.get('year', '')}, the lowest since 2008 and about {fnum(round((wa.get('peak', 0) - wa.get('value', 0)) / 1000))},000 below its {wa.get('peak_year', '')} peak, after more than a decade of net out-migration. With fewer residents of working age, employers have hired more workers from outside the state." if wa else "",
                   f"Commercial fishing isn't in these counts, because most fishermen are self-employed. The department estimates nonresidents were {hv.get('pct_workers')}% of the harvesting workforce in {hv.get('year')} and took in {hv.get('pct_earnings')}% of gross harvesting earnings." if hv else ""])],
-        notes=["A worker counts as a resident if they applied for a Permanent Fund Dividend in either of the two most recent years. Because dividend eligibility takes a full calendar year in the state, some recent movers are counted as nonresidents at first.",
-               "The counts come from state unemployment insurance wage records, so they leave out federal workers, the military and the self-employed.",
+        notes=[f"DOLWD counts a worker as a resident if they applied for a Permanent Fund Dividend in either of the two most recent years ({ly} or {int(ly) + 1 if ly else ''} for {ly}). Because dividend eligibility takes a full calendar year in the state, some recent movers are counted as nonresidents at first.",
+               "DOLWD's counts come from state unemployment insurance wage records, so they leave out federal workers, the military and the self-employed. Its shares are of people who worked at any point in the year, not of jobs. Wages are total gross pay.",
+               "BEA's residence adjustment is part of state personal income. BEA measures earnings where people work, then adds earnings residents bring in from other states and subtracts earnings that people living elsewhere take out. The two sides are published once a year in table SAINC91 (gross flow of earnings); FRED carries only the net figure, quarterly.",
+               "BEA's earnings are net of contributions for government social insurance, while DOLWD's wages are gross, so the two aren't exactly the same concept; the difference is small next to the gap between them.",
                h.get("note", ""),
-               "The yearly shares, totals and industry groups are checked every Monday against the labor department's worker residency data page, so a new edition shows up within a week of its release (usually late January or February). The detailed industry and area tables and the fishing estimate come from the PDF report and are updated by hand."],
+               "DOLWD's yearly figures are checked every Monday against its worker residency data page (new edition usually late January or February). BEA's gross flows are checked twice a month and change each September; its quarterly adjustment comes with each quarterly personal income release. The detailed industry and area tables and the fishing estimate come from the PDF report and are updated by hand."],
         sources=[src(f"Alaska DOLWD, Nonresidents Working in Alaska {ly}", m.get("url", "https://live.laborstats.alaska.gov/reshire/nonres.pdf")),
                  src("Alaska DOLWD, Alaska Worker Residency Information", m.get("data_page", "https://live.laborstats.alaska.gov/node/9177")),
-                 src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf")],
-        tile=tile(value=fnum(v, 1, suffix="%") if v is not None else None, change=f"{fnum(v - p, 1, sign=True)} pts vs {int(ly) - 1}" if v is not None else "",
-                  unit="of Alaska workers", date=ly,
-                  period=f"Jan–Dec {ly}" if ly else "No data yet", cadence="Yearly", source="Alaska DOLWD"))
+                 src("Alaska Economic Trends, February 2026: nonresident workers", "https://live.laborstats.alaska.gov/sites/default/files/trends/feb26art2_0.pdf"),
+                 src("BEA, SAINC91 gross flow of earnings (state annual personal income bulk download)", "https://apps.bea.gov/regional/downloadzip.htm"),
+                 src("FRED, AKEADJ (Alaska residence adjustment, quarterly)", "https://fred.stlouisfed.org/series/AKEADJ"),
+                 src("BEA, Local Area Personal Income Methodology: residence adjustment (2006 edition, archived)", "https://webarchive.library.unt.edu/web/20080917210921/http://bea.gov/regional/pdf/lapi2006/resadj.pdf"),
+                 src("Census Bureau, Who counts as a resident for the ACS", "https://www.census.gov/help/topics/faq.who-counts-as-a-resident-for-the-acs.html")],
+        tile=tile(value=f"${wages_bn:.1f}B" if wages_bn else None,
+                  change=f"vs. {B(b_adj, sign=True)} BEA net adjustment" if b_adj is not None else "",
+                  unit=f"wages paid to nonresidents · {fnum(v, 1, suffix='%')} of workers, {fnum(t.get('pct_wages'), 1, suffix='%')} of wages",
+                  date=ly, period=f"Jan–Dec {ly}" if ly else "No data yet", cadence="Yearly", source="Alaska DOLWD, BEA"))
 
 
 AREA_SHORT = {"Matanuska-Susitna Borough": "Mat-Su", "Anchorage, Municipality": "Anchorage",
@@ -1767,7 +1871,7 @@ def seasonal_page(G, tile):
     s3b = textlinks("What they can't show", [
         para("These figures can't separate a drop in demand (plant closures, prices, smaller harvests) from a drop in supply (workers choosing other places, including lower-cost states where pay is rising). "
              "Payroll counts show only the jobs that were filled. Telling the two apart would take seafood processing pay, processor announcements and the next nonresident report. See ",
-             ("Nonresident worker share", "/nonresident-workers/"), " and ", ("Net migration", "/net-migration/"), "."),
+             ("Where the paychecks go", "/nonresident-workers/"), " and ", ("Net migration", "/net-migration/"), "."),
     ])
 
     return dict(slug="seasonal-jobs", group=G, title="Summer payroll surge", row="Labor market", status="live",
@@ -1798,6 +1902,60 @@ def seasonal_page(G, tile):
                  src("Alaska DOLWD, Alaska Worker Residency Information", nr.get("data_page", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information"))],
         tile=tile(value=pc(mf_sw), change=f"2010s avg {pc(mf_10)}", unit=f"manufacturing jobs, {MON[mf_k - 1]} vs. Jan (mostly seafood)",
                   date=lastd, period=f"Jan–{MON[mf_k - 1]} {yr}", cadence="Monthly", source="Alaska DOLWD"))
+
+
+def gdp_facts():
+    """Figures the GDP page quotes in its text, read at build time from data/gdp.json."""
+    S = (load("gdp").get("series") or {})
+    m = lambda k: dict(zip(S[k]["dates"], S[k]["values"])) if k in S else {}
+    n, r, mn, mr, nn, nr = (m(k) for k in ("AKNGSP", "AKRGSP", "AKMINNGSP", "AKMINRGSP", "AK_NONOIL_NGSP", "AK_NONOIL_RGSP"))
+    f = {}
+    ys = sorted(set(n) & set(r) & set(mn) & set(mr) & set(nn) & set(nr))
+    if ys:
+        y = ys[-1]
+        f.update(year=y[:4], nom=n[y] / 1000, real=r[y] / 1000, gap=(n[y] - r[y]) / 1000, p_all=n[y] / r[y] * 100 - 100,
+                 p_oil=mn[y] / mr[y] * 100 - 100, p_rest=nn[y] / nr[y] * 100 - 100)
+    nq, rq = m("AKNQGSP"), m("AKRQGSP")
+    qs = sorted(set(nq) & set(rq))
+    if len(qs) >= 2:
+        a, b = qs[-2], qs[-1]
+        f.update(q=fdate(b, "quarterly"), q_nom=((nq[b] / nq[a]) ** 4 - 1) * 100, q_real=((rq[b] / rq[a]) ** 4 - 1) * 100)
+    return f
+
+
+def gdp_body():
+    f = gdp_facts()
+    G_ = "gdp"
+    gap = []
+    if f.get("year"):
+        gap.append(f"In {f['year']}, nominal GDP was ${f['nom']:.1f}B and real GDP ${f['real']:.1f}B in 2017 dollars. The ${f['gap']:.1f}B difference is not extra output. "
+                   f"It is how much the prices of what Alaska produces have risen since 2017: about {f['p_all']:.0f}% on average. Because real GDP is stated in 2017 prices, the two lines meet in 2017 and the gap after that tracks prices.")
+    gap.append("When nominal GDP grows much faster than real GDP, rising prices are doing the work, often oil. When the two grow together, Alaska is producing more. When real GDP stalls while nominal GDP climbs, prices are rising on flat output.")
+    if f.get("q"):
+        gap.append(f"In {f['q']}, nominal GDP {'grew' if f['q_nom'] >= 0 else 'fell'} at a {abs(f['q_nom']):.1f}% annual rate while real GDP {'grew' if f['q_real'] >= 0 else 'fell'} {abs(f['q_real']):.1f}%"
+                   + (": higher prices, not more production." if f["q_nom"] > 0 >= f["q_real"] else "."))
+    prices = ""
+    if f.get("year"):
+        ab = lambda v: f"{abs(v):.0f}% {'above' if v >= 0 else 'below'}"
+        prices = (f" In {f['year']}, non-oil prices were {ab(f['p_rest'])} 2017 levels and oil and gas prices {ab(f['p_oil'])}"
+                  + (", so most of that year's gap came from price increases across the rest of the economy, not from oil." if f["p_rest"] > f["p_oil"] else ", so oil prices account for much of that year's gap."))
+    return [
+        section("Real and nominal GDP", "Real GDP measures the volume of what Alaska produces, valued at 2017 prices: barrels pumped, freight hauled, fish processed, buildings put up, services delivered. Nominal GDP values the same output at each year's own prices, which is what drives wages, profits, and oil and gas revenue to the state. This site leads with real GDP so that an oil price spike or general inflation doesn't look like growth.",
+                chart("Real and nominal GDP", "line", [{"file": G_, "id": "AKRGSP", "label": "Real", "scale": 0.001},
+                                                       {"file": G_, "id": "AKNGSP", "label": "Nominal", "scale": 0.001}],
+                      "Billions of dollars, annual. Real is in chained 2017 dollars; nominal in current dollars. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="B"),
+                text("Reading the gap", gap)),
+        section("Prices behind the gap", "Price index of Alaska's output, 2017 = 100, worked out as nominal GDP divided by real GDP. Oil and gas moves with crude prices; the rest of the economy has risen more steadily." + prices,
+                chart("Price index of Alaska's output", "line", [{"file": G_, "id": "AKNGSP", "label": "Total", "div": {"file": G_, "series": "AKRGSP", "scale": 100}},
+                                                                {"file": G_, "id": "AKMINNGSP", "label": "Oil & gas", "div": {"file": G_, "series": "AKMINRGSP", "scale": 100}},
+                                                                {"file": G_, "id": "AK_NONOIL_NGSP", "label": "Non-oil", "div": {"file": G_, "series": "AK_NONOIL_RGSP", "scale": 100}}],
+                      "2017 = 100. Annual. Oil & gas is BEA's whole mining sector. Latest: {date}. Source: BEA via FRED; worked out from BEA figures (see Data notes).", dec=0, zero=False)),
+        section("Quarterly growth", "Percent change at an annual rate: real GDP, total and non-oil, and nominal GDP.",
+                chart("Quarterly GDP growth", "bars", [{"file": G_, "id": "AKRQGSP", "label": "Real", "transform": "qgrowth"},
+                                                       {"file": G_, "id": "AK_NONOIL_RQGSP", "label": "Real non-oil", "transform": "qgrowth"},
+                                                       {"file": G_, "id": "AKNQGSP", "label": "Nominal", "transform": "qgrowth"}],
+                      "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"})),
+    ]
 
 
 def pages():
@@ -2704,13 +2862,12 @@ def pages():
     # ======================= MACRO =======================
     G = "Macro"
     P.append(dict(slug="gdp", group=G, title="Gross domestic product", row="Macro", status="live",
-        lead="The value of everything produced in Alaska, adjusted for inflation, from the Bureau of Economic Analysis. Oil and gas swing the total, so non-oil GDP is shown alongside it. Quarterly state figures are often revised by several points.",
-        body=[
-              section("Quarterly growth", "Real GDP, percent change at an annual rate, total and non-oil.",
-                      chart("Quarterly real GDP growth", "bars", [{"file": "gdp", "id": "AKRQGSP", "label": "Total", "transform": "qgrowth"},
-                                                                 {"file": "gdp", "id": "AK_NONOIL_RQGSP", "label": "Non-oil", "transform": "qgrowth"}],
-                            "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"}))],
+        lead="The value of everything produced in Alaska, from the Bureau of Economic Analysis. Real GDP, adjusted for inflation, is the headline; nominal GDP, in each year's own prices, is shown beside it. Oil and gas swing the total, so non-oil GDP is shown too. Quarterly state figures are often revised by several points.",
+        body=gdp_body(),
         notes=["State GDP comes out about three months after each quarter. Every September, BEA revises several years at once.",
+               "Quarterly figures are seasonally adjusted annual rates: a quarter's output multiplied up to a yearly pace. Growth rates are annualized, so a 1% rise in one quarter shows as about 4%. The annual figures are separate BEA estimates, not averages of the quarters, and both are revised.",
+               "Real GDP is in chained 2017 dollars: BEA measures the change in volume from year to year, weighting each industry by its current prices, and links those changes into an index expressed in 2017 dollars. That is why real and nominal GDP are equal in 2017 and why chained figures for industries don't add up to the total.",
+               "The price index on this page is nominal GDP divided by real GDP, times 100 (BEA calls it the implicit price deflator). It covers the prices of what Alaska produces, including crude oil sold outside the state, not the prices Alaskans pay, which the consumer price index measures. The non-oil index divides nominal GDP minus mining, oil and gas by the chain-subtracted real non-oil figure.",
                "GDP counts output produced in Alaska. Permanent Fund earnings and dividends are income to Alaskans but are not part of state GDP.",
                "Mining in BEA's figures is mining, quarrying, and oil and gas extraction, which in Alaska is mostly oil and gas.",
                "Non-oil GDP is real GDP minus that whole mining sector. Hard-rock mines such as Red Dog and Fort Knox come out along with oil and gas, because BEA's quarterly state figures don't separate them; they were about a quarter of the sector's output in 2024.",
@@ -2780,10 +2937,14 @@ def personal_income_page(tile):
                     + (f"Goods cost more than average, while housing costs, which BEA measures from rents, came out {fnum(hs, 1, sign=True)}% from average." if hs is not None else ""))
     resid = ""
     if f.get("nr_year"):
-        resid = (f"For comparison, Alaska DOLWD counts ${f['nr_wages']:.1f}B in {f['nr_year']} wages paid to workers who were not Alaska residents, "
-                 f"while BEA's net residence adjustment for the same year was {bn(f['adj_nr'], sign=True, dec=2)}. The two are built differently: "
-                 "BEA's figure is net of income Alaskans earn in other states, and it is estimated mostly from Census commuting data, which may miss short seasonal stays. "
-                 "Some of the wages DOLWD counts as nonresident may therefore remain in BEA's resident income.")
+        fl = load("bea-residence-flows") or {}
+        fy, y = fl.get("years") or [], int(f["nr_year"])
+        out = fl["outflows"][fy.index(y)] / 1e6 if y in fy and fl["outflows"][fy.index(y)] is not None else None
+        resid = para(f"For comparison, Alaska DOLWD counts ${f['nr_wages']:.1f}B in {f['nr_year']} wages paid to workers who were not Alaska residents, "
+                     f"while BEA's net residence adjustment for the same year was {bn(f['adj_nr'], sign=True, dec=2)}"
+                     + (f" (it takes out {bn(out, dec=2)} earned by people living elsewhere and adds back what Alaskans earn in other states)" if out is not None else "")
+                     + ". BEA estimates the flow mostly from Census commuting data, which may miss short seasonal stays, so most of the wages DOLWD counts as nonresident remain in BEA's resident income. See ",
+                     ("Where the paychecks go", "/nonresident-workers/"), ".")
     pfd = ""
     if f.get("pfd_drop"):
         pfd = (f"Transfer receipts fell by about ${f['pfd_drop']:.1f}B at an annual rate from the fourth quarter of 2022 to the first quarter of 2023, "
@@ -2797,7 +2958,7 @@ def personal_income_page(tile):
         section("Workers who live outside Alaska", "BEA counts earnings where workers live. Its residence adjustment takes out pay earned in Alaska by people who live elsewhere, net of what Alaskans earn in other states.",
                 chart("Residence adjustment", "line", [{"file": PI, "id": "AKEADJ", "label": "Adjustment", "scale": 0.001}],
                       "Millions of dollars, seasonally adjusted annual rate. Negative means more earnings leave than come in. Shown from 2008: BEA's series shrinks by almost half between 2007 and 2008 and steps again in 2016, likely from updates to the commuting data behind it rather than changes in who works here. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="M", zero=False, **{"from": "2008-01-01"}),
-                text("How it compares", [resid]) if resid else ""),
+                textlinks("How it compares", [resid]) if resid else ""),
         plan(["Disposable personal income (income after taxes; Alaska has no state income tax).",
               "Earnings by industry: oil and gas, federal civilian, military, seafood, construction and health care.",
               "Borough and census area figures: income per person and the share from transfers."],
@@ -3157,7 +3318,7 @@ def tile_html(p, it=None, order=0, now=None):
         if now - t_at < timedelta(days=7):
             fresh, when = " fresh", f"Updated {t_at.strftime('%b')} {t_at.day}"
     return (f'<a class="tile{fresh}" href="/{p["slug"]}/"{attr} data-slug="{E(p["slug"])}" data-at="{E(at_)}" data-ord="{order}">'
-            f'<span class="top"><span class="topic">{E(p["row"])}</span><span class="when" data-when>{E(when)}</span></span>'
+            f'<span class="top"><span class="topic">{E(p.get("kick") or p["row"])}</span><span class="when" data-when>{E(when)}</span></span>'
             f'<span class="lbl">{E(p["title"])}</span>'
             f'<span class="val{na}" data-v>{val}</span><span class="cmp" data-c>{E(t.get("change") or "")}</span>'
             + (f'<span class="means">{E(means)}</span>' if means else "")
@@ -3245,9 +3406,11 @@ def macro_panel(slug, P, big=False):
                      {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
                     "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=h)
         subs = [sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
+                sub("Nominal GDP, {year}", {"file": "gdp", "series": "AKNGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Oil & gas GDP, {year}", {"file": "gdp", "series": "AKMINRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
-                sub("Growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+                sub("Real growth, {year}", {"file": "gdp", "series": "AKRGSP", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+                sub("Nominal growth, {date}", {"file": "gdp", "series": "AKNQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}),
                 sub("Oil & gas share", {"file": "gdp", "series": "AKMINRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"}),
                 sub("Government share", {"file": "gdp", "series": "AKGOVRQGSP", "calc": "ratio", "over": {"file": "gdp", "series": "AKRQGSP"}, "scale": 100, "dec": 1, "suffix": "%"})]
         more = "GDP page →"
