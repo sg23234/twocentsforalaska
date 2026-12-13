@@ -430,6 +430,12 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .panel.big .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:4px}
 .panel.big .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
 @media (max-width:820px){.panel.big{grid-template-columns:1fr}}
+/* Every other page: its homepage tile, larger, beside the page's main chart (lead_panel()) */
+.panel.big .headline .hchg{font-size:18px;font-weight:600;color:var(--ink)}
+.panel.big .headline .hchg:empty{display:none}
+.panel.lead figure.chart h3{display:block;font-size:15px}
+.panel.lead .sub .stat em{font-style:normal;font-size:12px;color:var(--muted)}
+.lead-sec{display:flex;flex-direction:column}
 footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:var(--muted);text-align:center}
 """
 
@@ -1038,7 +1044,7 @@ def rent_page(G, m_hou, tile):
         if have:
             hist = [chart("Two-bedroom apartment rent", "line",
                           [{"file": "rent", "id": f"apt2:{a['slug']}", "label": a["short"]} for a in have],
-                          f"Median adjusted rent, March of each year. Every area is in the table above. Source: {source}.", prefix="$", zero=False),
+                          f"Median adjusted rent, March of each year. Every area is in the table below. Source: {source}.", prefix="$", zero=False),
                     chart("Two-bedroom apartment vacancy", "line",
                           [{"file": "rent", "id": f"vac2:{a['slug']}", "label": a["short"]} for a in have],
                           "Share of surveyed two-bedroom apartments empty in March.", dec=1, suffix="%")]
@@ -3463,6 +3469,64 @@ def macro_panel(slug, P, big=False):
     </article>"""
 
 
+# Which visual opens a page, when it isn't the first chart in the body. A title picks that
+# chart; LEAD_SECTION moves a whole body section up instead, for pages whose main visual
+# isn't a chart (the railroad's tonnage-mix bar, the live weather-alert grid).
+LEAD_CHART = {"amhs": "Passengers since 1995"}
+LEAD_SECTION = {"railroad-freight", "disruptions"}
+FIG_RE = re.compile(r'<figure class="chart"[^>]*>.*?</figure>', re.S)
+
+
+def lead_panel(p):
+    """The visual that opens every page outside the Big Picture, ahead of The read: the
+    page's homepage tile, larger, beside its main chart, with the page's headline stats in
+    a row beneath (the same layout as macro_panel(big=True)). The chart and stats move up
+    rather than being repeated. Hand-built pages (custom=True) already open with one."""
+    body = [b for b in p.get("body", []) if b]
+    if p["slug"] in LEAD_SECTION and body:
+        p["body"] = body[1:]
+        return f'<div class="lead-sec">{body[0]}</div>'
+    want = LEAD_CHART.get(p["slug"])
+    fig, at = "", None
+    for i, b in enumerate(body):
+        for m in FIG_RE.finditer(b):
+            if not want or f"<h3>{E(want)}" in m.group(0):
+                fig, at = m.group(0), (i, m)
+                break
+        if fig:
+            break
+    if at:
+        i, m = at
+        rest = body[i][:m.start()] + body[i][m.end():]
+        # a section left with only its heading goes too: its chart is now at the top
+        body[i] = "" if re.fullmatch(r'<section class="sec"><div class="sech">.*?</div></section>', rest, re.S) else rest
+        p["body"] = [b for b in body if b]
+    t = p["tile"]
+    if t.get("main"):
+        data = {k: t[k] for k in ("main", "chg") if t.get(k)}
+        head = (f'<div class="headline" data-tile="{spec_attr(data)}"><b class="na" data-v>—</b>'
+                f'<span class="hchg" data-c>{E(t.get("change") or "")}</span><span>{E(t["unit"])}</span></div>')
+        main_attr = f'data-spec="{spec_attr(t["main"])}"'
+        subs = [x for x in p.get("stats", []) if main_attr not in x]  # the headline already shows it
+    else:
+        head = (f'<div class="headline"><b>{E(t.get("value") or "—")}</b>'
+                f'<span class="hchg">{E(t.get("change") or "")}</span><span>{E(t["unit"])}</span></div>')
+        subs = [x for x in p.get("stats", []) if f"<b>{E(t.get('value') or '')}</b>" not in x]
+    p["stats"] = []
+    sub = f'<div class="sub">{"".join(subs)}</div>' if subs else ""
+    if not fig:  # no chart on the page: the stats go beside the headline instead
+        fig, sub = sub, ""
+    return f"""<article class="panel big lead" aria-label="{E(p['title'])} at a glance">
+  <div class="big-stats">
+      <span class="kick">{E(p.get("row") or p["group"])} · at a glance</span>
+      {head}
+      {vintage_html(t) if t.get("period") else ""}
+  </div>
+  <div class="big-chart">{fig}</div>
+  {sub}
+</article>"""
+
+
 def macro_html(P):
     panels = "\n    ".join(macro_panel(s, P) for s in MACRO_SLUGS)
     return f"""<section id="macro" class="zone macro-zone" aria-labelledby="h-macro">
@@ -4012,9 +4076,11 @@ def sync_nav():
 
 def main():
     P = pages()
-    for p in P:  # each Macro page opens with a larger copy of its homepage panel
+    for p in P:  # every page opens with a visual: a larger copy of its homepage panel or tile
         if p["slug"] in MACRO_SLUGS:
             p["panel"] = macro_panel(p["slug"], P, big=True)
+        elif not p.get("custom") and not p.get("panel"):
+            p["panel"] = lead_panel(p)
     check_vintage(P)
     mark_health(P)
     n = 0
