@@ -162,6 +162,7 @@
   },
   "problems": [],
   "notes": [
+   "Carlile's Southeast barge surcharge was last posted for Nov 21, 2026; its last rate (23.5%) is carried forward.",
    "Carlile's Central Alaska barge surcharge was last posted for Sep 22, 2026; its last rate (32%) is carried forward."
   ]
  },
@@ -178,7 +179,8 @@
    "AKNQGSP": "2026-04-01",
    "AKMINNQGSP": "2026-04-01",
    "AK_NONOIL_RGSP": "2025-01-01",
-   "AK_NONOIL_RQGSP": "2026-04-01"
+   "AK_NONOIL_RQGSP": "2026-04-01",
+   "AK_NONOIL_NGSP": "2025-01-01"
   }
  },
  "hours": {
@@ -212,6 +214,7 @@
   "latest": {
    "Total Nonfarm": "2026-10-01",
    "Trade, Transportation, Utilities": "2026-10-01",
+   "Trans/Warehouse/Utilities": "2026-10-01",
    "Construction": "2026-10-01",
    "Mining and Logging": "2026-10-01",
    "Oil & Gas": "2026-10-01",
@@ -223,7 +226,8 @@
    "Professional & Business Svcs": "2026-10-01",
    "Local Government": "2026-10-01",
    "State Government": "2026-10-01",
-   "Federal Government": "2026-10-01"
+   "Federal Government": "2026-10-01",
+   "Government": "2026-10-01"
   }
  },
  "labor": {
