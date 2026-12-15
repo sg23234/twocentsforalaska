@@ -293,7 +293,7 @@
  },
  "railroad": {
   "source": "Alaska Railroad shipping schedule; EIA API (EIA-923 receipts)",
-  "fetched": "2026-12-12",
+  "fetched": "2026-12-15",
   "problems": []
  },
  "spending": {
