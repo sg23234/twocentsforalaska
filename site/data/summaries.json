@@ -14,11 +14,11 @@
   "fingerprint": "8ca0fce45595a3dc"
  },
  "amhs": {
-  "text": "Five Alaska Marine Highway vessels were operating on Dec 15, 2026, out of 8 not laid up, the same as at the Dec 13 check; a service notice reported a weather delay and revised schedule for the Tustumena. The ferries carried 184,649 passengers in 2025, 1.8% fewer than in 2024, and made 4,413 port departures, down 3.6%. Passengers per departure rose from 32 in 2021 to 42 in 2025, and day boats and shuttles in northern Southeast carried 57% of 2025 riders. Over the longer run, passengers are down 51% from 1995 and vehicles 43% from 2012.",
-  "generated": "2026-12-15",
+  "text": "Five Alaska Marine Highway vessels were operating on Dec 16, 2026, out of 8 not laid up, the same as the day before; a service notice reported a weather delay and revised schedule for the Tustumena. The ferries carried 184,649 passengers in 2025, 1.8% fewer than in 2024, and made 4,413 port departures, down 3.6%. Passengers per departure rose from 32 in 2021 to 42 in 2025, and day boats and shuttles in northern Southeast carried 57% of 2025 riders. Over the longer run, passengers are down 51% from 1995 and vehicles 43% from 2012.",
+  "generated": "2026-12-17",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-15",
-  "fingerprint": "ecbed60d45dbb3b1"
+  "data_through": "2026-12-16",
+  "fingerprint": "4ee5afc3983050fe"
  },
  "business-applications": {
   "text": "Alaskans filed 833 applications to start businesses in November 2026, 25.0% fewer than in November 2025. Through November, applications totaled 13,141, 35.4% more than in the same months of 2025, compared with a 9.5% rise nationally. Applications flagged as likely employers were 206 in November, 24.7% of the total and 9.0% more than a year earlier. The monthly high in data since July 2004 was 1,698 in September 2026.",
@@ -49,11 +49,11 @@
   "fingerprint": "5e54c97bbd260832"
  },
  "disruptions": {
-  "text": "There were 12 weather disruption alerts in effect across Alaska's freight hubs at the morning check on Dec 15, 2026, down from 18 on Dec 13. The National Weather Service issued 119 new disruption alerts in the seven days to Dec 15, up from 109 in the seven days to Dec 14. Snow and ice storms accounted for 81 of the new alerts and wind and seas for 35. Port, terminal and road notices are added by hand, and none have been logged yet.",
-  "generated": "2026-12-16",
+  "text": "There were 15 weather disruption alerts in effect across Alaska's freight hubs at the morning check on Dec 16, 2026, up from 12 the day before. The National Weather Service issued 125 new disruption alerts in the seven days to Dec 16, up from 111 in the seven days to Dec 15. Snow and ice storms accounted for 84 of the new alerts and wind and seas for 36. Port, terminal and road notices are added by hand, and none have been logged yet.",
+  "generated": "2026-12-17",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-15",
-  "fingerprint": "39caac4372d4ce05"
+  "data_through": "2026-12-16",
+  "fingerprint": "58dca511c2616133"
  },
  "electricity": {
   "text": "Alaska's average retail electricity price was 23.7 cents per kWh in September 2026, against 23.44 cents a year earlier and a U.S. average of 14.6 cents. Residential customers paid an average of 28 cents per kWh in September, up from 27.22 cents in September 2025. Retail electricity sales in Alaska from January through September totaled 4,682 million kWh, up 5.7% from the same months of 2025. The state's Power Cost Equalization program paid rural utilities $46M in FY2025, and its base rate is 22.11 cents per kWh for July 2026 to June 2027, up from 20.38 cents.",
@@ -77,11 +77,11 @@
   "fingerprint": "08662e400f97d1ee"
  },
  "freight": {
-  "text": "Shipping one 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 at published rates in December 2026, unchanged from November and 8.2% more than in December 2025. That total includes TOTE's $11,583 base rate, a 27% ocean fuel surcharge and a $126.50 Port of Alaska surcharge, which rises to $357.50 on Jan 1, 2027. Flying a 1,000 lb pallet from Anchorage to Bethel on Northern Air Cargo cost $2,027 in December, 54.5% more than a year earlier, with a 59% fuel surcharge. The same pallet cost $1,532 by Everts and $594 by USPS bypass mail.",
-  "generated": "2026-12-15",
+  "text": "Shipping one 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 at published rates in December 2026, unchanged from November and 8.2% more than in December 2025. That total includes TOTE's $11,583 base rate, a 27% ocean fuel surcharge and a $126.50 Port of Alaska surcharge, which rises to $357.50 on Jan 1, 2027. Flying a 1,000 lb pallet from Anchorage to Bethel on Northern Air Cargo cost $2,027 in December, 54.5% more than a year earlier, with a 59% fuel surcharge. Everts cut its fuel surcharge to 35% on Dec 16, bringing the same pallet to $1,477; by USPS bypass mail it cost $594.",
+  "generated": "2026-12-17",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-01",
-  "fingerprint": "41db7959f571f59a"
+  "fingerprint": "0fae3f349310c5f7"
  },
  "gdp": {
   "text": "Alaska's real GDP shrank at a 1.3% annual rate in the second quarter of 2026, and non-oil GDP, which excludes mining, oil and gas, fell at a 0.8% rate. Real GDP was $56.2 billion at an annual rate in the second quarter, 0.3% below a year earlier. Mining, including oil and gas, and government each made up 18.0% of real output. For 2025 as a whole, real GDP grew 4.7% to $56.3 billion, still below the 2012 record, while non-oil GDP rose 1.4% to a record $47.3 billion.",
@@ -154,11 +154,11 @@
   "fingerprint": "e66c6bf02f5e5e16"
  },
  "north-slope-oil": {
-  "text": "Alaska North Slope crude sold for about $88.7 a barrel on the West Coast on Dec 14, 2026, down from $93.0 on Dec 10; on Dec 8 it was $7.92 below Brent and $9.23 above WTI. North Slope production was 540,783 barrels a day on Dec 14, and EIA's weekly estimate of Alaska output for the week of Dec 4 was 13.0% above the same week a year earlier. The Trans-Alaska Pipeline carried 536,741 barrels a day in November, 13.6% more than in November 2025, using 47.1% of its current capacity. Oil and gas employment was 9,400 in October, up 600 from a year earlier.",
-  "generated": "2026-12-16",
+  "text": "Alaska North Slope crude sold for about $87.3 a barrel on the West Coast on Dec 15, 2026, down from $88.7 on Dec 14, and was $4.01 above Brent and $9.61 above WTI that day. North Slope production was 553,697 barrels a day on Dec 15, and EIA's weekly estimate of Alaska output for the week of Dec 11 was 13.3% above the same week a year earlier. The Trans-Alaska Pipeline carried 536,741 barrels a day in November, 13.6% more than in November 2025, using 47.1% of its current capacity. Oil and gas employment was 9,400 in October, up 600 from a year earlier.",
+  "generated": "2026-12-17",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-14",
-  "fingerprint": "e2a581ce31cf855f"
+  "data_through": "2026-12-15",
+  "fingerprint": "c46dd938a69958ea"
  },
  "payroll-jobs": {
   "text": "Alaska had 333,700 payroll jobs in October 2026, not seasonally adjusted, 800 more than a year earlier, a 0.2% gain. Oil and gas added 600 jobs from a year earlier, up 6.8%, and health care added 400. Federal civilian government lost 500 jobs, down 3.6%, and professional and business services lost 200. Jobs averaged 337,400 in 2025, the last full year.",
