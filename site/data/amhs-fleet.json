@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-16T23:29Z",
+ "checked": "2026-12-17T21:24Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -30,7 +30,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Serves Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
-   "disrupted": true
+   "disrupted": false
   },
   {
    "name": "Matanuska",
@@ -77,14 +77,14 @@
  ],
  "notices": [
   {
-   "title": "M/V Tustumena Weather Delay and Revised Schedule",
-   "text": "Passengers with questions or those needing to adjust their travel plans may contact their local terminal or the AMHS Reservations Call Center at 1-800-642-0066. Current schedule updates are also available online at: https://dot.alaska.gov/amhs/schedules.shtml",
+   "title": "M/V Tustumena Weather Delay and Revised Schedule - Seldovia/Homer (Dec. 16-17, 2026)",
+   "text": "The vessel is scheduled to resume its published schedule tomorrow, Thursday, December 17, 2026, departing Seldovia for Homer at 4:30 p.m. Because storms remain in the forecast over the next several days, AMHS operations are evaluating weather conditions day by day and will share any additional schedule updates as they are confirmed. Affected passengers are being contacted directly by the AMHS Reservations Call Center. If you have questions about your reservation or need to rebook, please check your email or text notifications, or call 1-800-642-0066.",
    "vessels": [
     "Tustumena"
    ],
-   "resumes": null,
-   "through": null,
-   "active": true
+   "resumes": "2026-12-17",
+   "through": "2026-12-17",
+   "active": false
   },
   {
    "title": "M/V LeConte additional holiday run",
@@ -125,7 +125,8 @@
     "2026-12-12",
     "2026-12-13",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
    ],
    "values": [
     4,
@@ -141,7 +142,8 @@
     6,
     5,
     5,
-    5
+    5,
+    6
    ]
   },
   "in_service": {
@@ -163,9 +165,11 @@
     "2026-12-12",
     "2026-12-13",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -201,9 +205,11 @@
     "2026-12-12",
     "2026-12-13",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -239,9 +245,11 @@
     "2026-12-12",
     "2026-12-13",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
    ],
    "values": [
+    8,
     8,
     8,
     8,
