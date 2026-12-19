@@ -55,8 +55,6 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Cost of living | Urban Alaska CPI by category (BLS API) | Annual inflation (official annual averages) |
 | Housing | Building permits, mortgage rate (FRED) | Anchorage prices and vacancy |
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
-| Business formation | Business applications (Census via FRED) | Jobs at openings and closings (BLS BED) |
-| Firm entry rate | Census Business Dynamics Statistics CSV tables, 1978 on, Alaska vs. U.S. and by industry (`data/firm-dynamics.json`) | — |
 | New business licenses | New licenses by month (since July 2025), active licenses and lines of business, from DCCED's license database download. `data/business-licenses.json`, weekly via `fetch_business_licenses.py` | New, renewed and active licenses by state fiscal year since FY2013 (DCCED annual reports, `annual` in `data/business-licenses.json`; add a year each fall; the weekly run warns when the report appears) |
 | Population | Census population since 1970 (FRED) | Components of change, boroughs |
 | Productivity | BLS state productivity, output, hours (FRED) | — (comparison tables are in the page) |
