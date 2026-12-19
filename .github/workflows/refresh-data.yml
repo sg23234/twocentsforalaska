@@ -114,6 +114,13 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}   # the Census data API requires a free key
         run: python3 scripts/fetch_lfp_age.py
 
+      - name: Fetch out-of-state inputs for the Young-worker page (IRS migration, Census ACS rent, QCEW, BTS)
+        id: outside
+        continue-on-error: true
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+        run: python3 scripts/fetch_outside_costs.py
+
       - name: Refresh the Electricity page's backup data
         continue-on-error: true
         run: python3 scripts/electricity_snapshot.py
@@ -145,7 +152,7 @@ jobs:
           fi
 
       - name: Report failures
-        if: steps.fetch.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.newunits.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.summaries.outcome == 'failure'
+        if: steps.fetch.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.newunits.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.outside.outcome == 'failure' || steps.summaries.outcome == 'failure'
         run: |
-          echo "::error::Fetch: ${{ steps.fetch.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. New housing units: ${{ steps.newunits.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
+          echo "::error::Fetch: ${{ steps.fetch.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. New housing units: ${{ steps.newunits.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Out-of-state costs: ${{ steps.outside.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
           exit 1

@@ -1512,6 +1512,12 @@ def young_worker_page(G, tile):
     cc = m.get("childcare") or {}
     k = info["flights"]
     lo = min(rows, key=lambda r: r["total"])
+    ten, info10 = whats_new.young_compare()
+    a_s, a10 = a, next((r for r in ten if r["slug"] == "anchorage"), None)
+    occ = m.get("outside_childcare") or {}
+    care_years = ", ".join(sorted({str(cc.get("year", ""))} | {str(v["year"]) for v in occ.values() if isinstance(v, dict) and v.get("year")}))
+    gaps = [r for r in ten if not r["total"]]
+    no_care_note = (" and ".join(r["name"] for r in gaps) + (" is" if len(gaps) == 1 else " are") + " left out: no comparable childcare price.") if gaps else ""
 
     def rec(r):
         return receipt_html(r["name"], [("One-bedroom apartment", fnum(r["rent"], 0, "$")),
@@ -1526,30 +1532,52 @@ def young_worker_page(G, tile):
                stat("Anchorage, without childcare", "Rent + two trips home", value=fnum(a["no_care"], 0, "$")) if a else "",
                stat("Mat-Su, per month", "Same budget", value=fnum(ms["total"], 0, "$")) if ms else "",
                stat("Share of average Anchorage pay", f"Average monthly wage for jobs in Anchorage, {info['pay_year']}", value=fnum(a["share"], 0, suffix="%")) if a and a.get("share") else "",
-               stat("Toddler care's share of the bill", f"Anchorage · lowest total of five areas: {lo['name']}, {fnum(lo['total'], 0, '$')}", value=fnum(a["care"] / a["total"] * 100, 0, suffix="%")) if a else ""],
-        body=[section("The monthly bill", "Two of the five areas, item by item.",
+               stat("Toddler care's share of the bill", f"Anchorage · lowest of the five Alaska areas: {lo['name']}, {fnum(lo['total'], 0, '$')}", value=fnum(a["care"] / a["total"] * 100, 0, suffix="%")) if a else ""],
+        body=[section("The monthly bill", "Two of the five Alaska areas, item by item, using the state's rental survey.",
                       '<div class="receipts">' + "".join(rec(r) for r in (a, ms) if r) + "</div>"),
-              section("Five areas compared", "Total monthly cost for the same budget in each area.",
-                      hbar("Rent + toddler care + two trips home, per month", [(r["name"], round(r["total"])) for r in sorted(rows, key=lambda r: -r["total"])],
-                           f"Rent: {info['rent_year']} survey. Childcare: {cc.get('survey', '')} survey. Fares: {info['fare_year']} average.", prefix="$", highlight="^Anchorage$"),
+              section("Ten areas compared",
+                      f"The same budget in the five Alaska areas and in the five counties outside Alaska that the most Alaskans moved to ({info10['mig_years']} tax years). To compare like with like, rent here is the Census Bureau's figure for every area, so the Alaska totals are lower than in the bill above.",
+                      hbar("Rent + toddler care + two trips home, per month", [(r["name"], round(r["total"])) for r in sorted(ten, key=lambda r: -(r["total"] or 0)) if r["total"]],
+                           f"Rent: Census ACS {info10['acs_year']} 5-year estimates. Childcare: each state's market rate survey, {care_years}. Fares: {info['fare_year']} average."
+                           + (" " + no_care_note if no_care_note else ""), prefix="$", highlight="^Anchorage$"),
                       table("What goes into each total", ["Area", "Rent (1BR)", "Toddler care", "Trips home", "Total", "Avg. pay", "Share of pay"],
-                            [(r["name"], fnum(r["rent"], 0, "$"), fnum(r["care"], 0, "$"), fnum(r["flights"], 0, "$"), fnum(r["total"], 0, "$"),
-                              fnum(r["pay"], 0, "$") if r.get("pay") else "—", fnum(r["share"], 0, suffix="%") if r.get("share") else "—") for r in rows],
-                            f"All figures per month. Trips home use the average fare from the nearest airport ({', '.join(sorted(set(r['airport'] for r in rows)))}), times {k}, spread over 12 months. Average pay is for jobs located in the area ({info['pay_year']}).", right=(1, 2, 3, 4, 5, 6))),
+                            [(r["name"], fnum(r["rent"], 0, "$"), fnum(r["care"], 0, "$") if r["care"] else "n/a", fnum(r["flights"], 0, "$"),
+                              fnum(r["total"], 0, "$") if r["total"] else "n/a",
+                              fnum(r["pay"], 0, "$") if r.get("pay") else "—", fnum(r["share"], 0, suffix="%") if r.get("share") else "—") for r in ten],
+                            f"All figures per month. Rent is the median gross rent (rent plus utilities) for one-bedroom units. Trips home use the average fare from the nearest airport ({', '.join(sorted(set(r['airport'] for r in ten)))}), times {k}, spread over 12 months. Average pay is for jobs located in the county ({info['pay_year']}).", right=(1, 2, 3, 4, 5, 6)),
+                      table("Where Alaskans moved", ["County", "People", "Per year"],
+                            [(t["name"], fnum(t["total"]), fnum(t["total"] / len(t["people"]))) for t in info10["mig_top"][:10]],
+                            f"People moving from Alaska to each county, {info10['mig_years']} tax years, counted from tax returns (filers and their dependents). The top five are compared above."
+                            + (" The ranking has changed since the five were chosen; the list of areas is due for a review." if info10["mig_changed"] else ""),
+                            right=(1, 2)) if info10["mig_top"] else ""),
               text("How it's built", [
                   m.get("household", ""),
                   f"Rent is the median adjusted rent for a one-bedroom apartment in the state's {info['rent_year']} rental survey, which includes utilities. It updates automatically each year.",
                   f"Childcare is the {cc.get('label', '').lower()}, from the state's {cc.get('year', '')} market price survey. {cc.get('note', '')}",
                   f"Trips home are the average domestic itinerary fare from Anchorage, Fairbanks or Juneau in {info['fare_year']}. Most itineraries are round trips.",
-                  "Average pay covers workers of every age. Workers in their twenties usually earn less than the average, so this budget would take a larger share of a typical young worker's paycheck."])],
+                  "Average pay covers workers of every age. Workers in their twenties usually earn less than the average, so this budget would take a larger share of a typical young worker's paycheck."]),
+              text("How the ten-area comparison is built", [
+                  f"The five areas outside Alaska are the counties that received the most people moving from Alaska in the IRS county-to-county migration data, {info10['mig_years']} tax years. Several are home to large military bases, such as Fort Carson near Colorado Springs and Joint Base Lewis-McChord near Tacoma, so military transfers are part of the flow.",
+                  f"Rent is the Census Bureau's American Community Survey median gross rent (rent plus utilities) for one-bedroom units, {info10['acs_year']} 5-year estimates, for all ten areas. Alaska's rental survey has no equivalent outside the state, and it runs well above the ACS"
+                  + (f": {fnum(a_s['rent'], 0, '$')} for Anchorage in the {info['rent_year']} survey against {fnum(a10['rent'], 0, '$')} in the ACS" if a_s and a10 else "")
+                  + ". The survey asks landlords about rents now; the ACS asks every renting household, including long-time tenants, and covers five years, so it is lower everywhere.",
+                  "Outside Alaska, childcare is the 75th-percentile price for full-time toddler care in licensed child care centers from each state's own market rate survey, the same kind of survey and the same percentile as Alaska's: "
+                  + "; ".join(f"{r['name']}, {v['raw']} ({v['year']})" for r in ten if r.get("outside") and (v := occ.get(r["slug"]) or {}).get("price"))
+                  + ". Daily prices are converted to a month at five days a week, weekly prices at 52 weeks a year. Nevada's latest price survey is from 2022."
+                  + "".join(f" {r['name']}: {(occ.get(r['slug']) or {}).get('note', '')}" for r in gaps),
+                  f"Trips home use the same BTS average fare, from the area's own airport ({info10['out_fare_year']}); both Washington counties use Seattle-Tacoma. Pay is the same BLS average weekly wage, for jobs in the county ({info10['out_pay_year']})."])],
         notes=["The inputs come from different years because each is surveyed on its own schedule: rent every year, childcare every two to three years, fares every quarter.",
                "Mat-Su pay is for jobs in the Mat-Su. Many Mat-Su residents commute to higher-paying jobs in Anchorage.",
-               "Assumptions are kept in data/manual/young-worker.json."],
+               "In the ten-area comparison the childcare surveys also differ by state and year (Alaska 2023, Arizona and Washington 2024, Nevada 2022). Prices have risen since, so the older figures likely understate today's prices.",
+               "Assumptions are kept in data/manual/young-worker.json; the out-of-state inputs in data/outside-costs.json."],
         sources=[src("Alaska DOLWD and AHFC, Alaska Rental Market Survey", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html"),
                  src("2023 Alaska Child Care Market Price Survey Report (ISER for the Child Care Program Office)", cc.get("url", "")),
                  src("thread Alaska, release of the 2023 Market Price Survey", cc.get("release", "")),
                  src("BTS TransStats, Average Domestic Airline Itinerary Fares", "https://transtats.bts.gov/AverageFare/"),
-                 src("BLS, Quarterly Census of Employment and Wages", "https://www.bls.gov/cew/")],
+                 src("BLS, Quarterly Census of Employment and Wages", "https://www.bls.gov/cew/"),
+                 src("IRS Statistics of Income, county-to-county migration data", "https://www.irs.gov/statistics/soi-tax-stats-migration-data"),
+                 src("Census Bureau, American Community Survey 5-year estimates, table B25031 (median gross rent by bedrooms)", "https://data.census.gov/table/ACSDT5Y2024.B25031"),
+                 *[src(v["source"], v["url"]) for v in {v["url"]: v for v in occ.values() if isinstance(v, dict) and v.get("url")}.values()]],
         tile=tile(value=fnum(a["total"], 0, "$") if a else None, change=f"{fnum(a['no_care'], 0, '$')} without childcare" if a else "",
                   unit="a month in Anchorage", date=info["rent_year"],
                   period=f"Rent {info['rent_year']}, childcare {info['care_year']}, fares {info['fare_year']}",

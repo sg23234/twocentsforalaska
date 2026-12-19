@@ -20,5 +20,21 @@
   "providers": {"anchorage": 23, "mat-su": 10, "fairbanks": 14, "juneau": 12, "kenai-peninsula": 10},
   "statewide_typical_toddler": 950,
   "note": "The 75th percentile is the price at or below which three of every four surveyed slots are offered. It is the only toddler figure the survey report gives for Anchorage, so it is used for every area to keep them comparable. The state also uses it to set child care assistance rates. The survey's typical statewide toddler price was $950 a month."
+ },
+ "outside_about": "The five counties outside Alaska that received the most people moving from Alaska in the IRS county-to-county migration data, tax years 2019-2020 through 2023-2024 (data/outside-costs.json 'migration', refreshed by scripts/fetch_outside_costs.py). Rent (ACS), pay (QCEW) and fares (BTS) refresh automatically; childcare below is kept by hand from each state's own market rate survey.",
+ "outside": [
+  {"slug": "phoenix", "name": "Phoenix area, Ariz.", "county": "Maricopa County, Ariz.", "fips": "04013", "airport": "PHX", "state": "AZ"},
+  {"slug": "las-vegas", "name": "Las Vegas area, Nev.", "county": "Clark County, Nev.", "fips": "32003", "airport": "LAS", "state": "NV"},
+  {"slug": "tacoma", "name": "Tacoma area, Wash.", "county": "Pierce County, Wash.", "fips": "53053", "airport": "SEA", "state": "WA"},
+  {"slug": "colorado-springs", "name": "Colorado Springs area, Colo.", "county": "El Paso County, Colo.", "fips": "08041", "airport": "COS", "state": "CO"},
+  {"slug": "seattle", "name": "Seattle area, Wash.", "county": "King County, Wash.", "fips": "53033", "airport": "SEA", "state": "WA"}
+ ],
+ "outside_childcare": {
+  "_about": "Full-time toddler care in licensed child care centers, 75th-percentile price, from each state's own child care market rate survey (the same kind of survey, and the same percentile, as Alaska's). Converted to a month: daily x 5 x 52/12, weekly x 52/12. null = no comparable published figure.",
+  "phoenix": {"price": 1380, "raw": "$63.69 a day", "year": 2024, "label": "Toddlers (1 to 2 years), child care centers, District I (Maricopa County)", "source": "2024 Arizona Child Care Market Rate Survey, Figure 12 (Arizona Department of Economic Security)", "url": "https://des.az.gov/sites/default/files/media/2024-AZ-Child-Care-Market-Rate-Survey.pdf"},
+  "las-vegas": {"price": 1285, "raw": "$296.65 a week (average of $308.00 for 1-year-olds and $285.29 for 2-year-olds)", "year": 2022, "label": "1- and 2-year-olds, child care centers, Clark County", "source": "2022 Nevada Child Care Market Rate Survey, Clark County 75th percentile rates (Nevada Division of Welfare and Supportive Services). Nevada's 2024 study estimated the cost of care instead of surveying prices.", "url": "https://www.dss.nv.gov/siteassets/dwss.nv.gov/content/care/2022MarketRateReport.pdf"},
+  "tacoma": {"price": 1785, "raw": "$1,785 a month", "year": 2024, "label": "Full-time toddler, licensed child care centers, Region 5 (Pierce and Kitsap counties)", "source": "2024 Washington Cost of Quality Child Care and Market Rate Study, Table 56 (Washington DCYF)", "url": "https://dcyf.wa.gov/sites/default/files/pdf/reports/ChildCareMarketRateStudy2024.pdf"},
+  "seattle": {"price": 2555, "raw": "$2,555 a month", "year": 2024, "label": "Full-time toddler, licensed child care centers, Region 4 (King County)", "source": "2024 Washington Cost of Quality Child Care and Market Rate Study, Table 56 (Washington DCYF)", "url": "https://dcyf.wa.gov/sites/default/files/pdf/reports/ChildCareMarketRateStudy2024.pdf"},
+  "colorado-springs": {"price": null, "year": null, "note": "Colorado's last market rate survey (2022) is not published with county figures, and the state now sets child care assistance rates from a cost model, so there is no comparable 75th-percentile toddler price for El Paso County."}
  }
 }
