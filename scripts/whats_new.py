@@ -766,11 +766,12 @@ def young_compare():
     mig = oc.get("migration") or {}
     yrs = mig.get("years") or []
     picked = {a["fips"] for a in m.get("outside") or []}
-    top = [t["fips"] for t in (mig.get("top") or [])[:len(picked)]]
+    skipped = m.get("outside_skipped") or {}
+    top = [t["fips"] for t in (mig.get("top") or []) if t["fips"] not in skipped][:len(picked)]
     info = {**info, "acs_year": (oc.get("rent") or {}).get("year"), "out_fare_year": (oc.get("fares") or {}).get("year"),
             "out_pay_year": (oc.get("wages") or {}).get("year"),
             "mig_years": f"{yrs[0]} to {yrs[-1]}" if yrs else "", "mig_top": mig.get("top") or [],
-            "mig_changed": bool(top) and set(top) != picked}
+            "mig_changed": bool(top) and set(top) != picked, "mig_picked": picked, "mig_skipped": skipped}
     return rows, info
 
 def young_worker():

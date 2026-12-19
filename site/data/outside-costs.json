@@ -209,11 +209,6 @@
     "rent": 1465,
     "moe": 40
    },
-   "08041": {
-    "name": "El Paso County, Colorado",
-    "rent": 1390,
-    "moe": 38
-   },
    "53033": {
     "name": "King County, Washington",
     "rent": 1867,
@@ -243,6 +238,11 @@
     "name": "Kenai Peninsula Borough, Alaska",
     "rent": 920,
     "moe": 75
+   },
+   "48029": {
+    "name": "Bexar County, Texas",
+    "rent": 1145,
+    "moe": 13
    }
   }
  },
@@ -261,23 +261,23 @@
     "wage": 1423.0,
     "jobs": 337071.0
    },
-   "08041": {
-    "wage": 1363.0,
-    "jobs": 307977.0
-   },
    "53033": {
     "wage": 2632.0,
     "jobs": 1436484.0
+   },
+   "48029": {
+    "wage": 1305.0,
+    "jobs": 937109.0
    }
   }
  },
  "fares": {
   "year": 2025,
   "airports": {
-   "COS": 413.96,
    "LAS": 285.46,
    "PHX": 370.91,
-   "SEA": 404.21
+   "SEA": 404.21,
+   "SAT": 412.25
   }
  },
  "fetched": "2026-12-19"

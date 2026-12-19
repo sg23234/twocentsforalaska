@@ -1646,7 +1646,7 @@ def young_worker_page(G, tile):
         body=[section("The monthly bill", "Two of the five Alaska areas, item by item, using the state's rental survey.",
                       '<div class="receipts">' + "".join(rec(r) for r in (a, ms) if r) + "</div>"),
               section("Ten areas compared",
-                      f"The same budget in the five Alaska areas and in the five counties outside Alaska that the most Alaskans moved to ({info10['mig_years']} tax years). To compare like with like, rent here is the Census Bureau's figure for every area, so the Alaska totals are lower than in the bill above.",
+                      f"The same budget in the five Alaska areas and in five of the counties outside Alaska that the most Alaskans moved to ({info10['mig_years']} tax years). To compare like with like, rent here is the Census Bureau's figure for every area, so the Alaska totals are lower than in the bill above.",
                       hbar("Rent + toddler care + two trips home, per month", [(r["name"], round(r["total"])) for r in sorted(ten, key=lambda r: -(r["total"] or 0)) if r["total"]],
                            f"Rent: Census ACS {info10['acs_year']} 5-year estimates. Childcare: each state's market rate survey, {care_years}. Fares: {info['fare_year']} average."
                            + (" " + no_care_note if no_care_note else ""), prefix="$", highlight="^Anchorage$"),
@@ -1655,11 +1655,12 @@ def young_worker_page(G, tile):
                               fnum(r["total"], 0, "$") if r["total"] else "n/a",
                               fnum(r["pay"], 0, "$") if r.get("pay") else "—", fnum(r["share"], 0, suffix="%") if r.get("share") else "—") for r in ten],
                             f"All figures per month. Rent is the median gross rent (rent plus utilities) for one-bedroom units. Trips home use the average fare from the nearest airport ({', '.join(sorted(set(r['airport'] for r in ten)))}), times {k}, spread over 12 months. Average pay is for jobs located in the county ({info['pay_year']}).", right=(1, 2, 3, 4, 5, 6)),
-                      table("Where Alaskans moved", ["County", "People", "Per year"],
-                            [(t["name"], fnum(t["total"]), fnum(t["total"] / len(t["people"]))) for t in info10["mig_top"][:10]],
-                            f"People moving from Alaska to each county, {info10['mig_years']} tax years, counted from tax returns (filers and their dependents). The top five are compared above."
+                      table("Where Alaskans moved", ["County", "People", "Per year", "Compared above"],
+                            [(t["name"], fnum(t["total"]), fnum(t["total"] / len(t["people"])), "Yes" if t["fips"] in info10["mig_picked"] else "") for t in info10["mig_top"][:10]],
+                            f"People moving from Alaska to each county, {info10['mig_years']} tax years, counted from tax returns (filers and their dependents)."
+                            + "".join(" " + v for v in info10["mig_skipped"].values())
                             + (" The ranking has changed since the five were chosen; the list of areas is due for a review." if info10["mig_changed"] else ""),
-                            right=(1, 2)) if info10["mig_top"] else ""),
+                            right=(1, 2, 3)) if info10["mig_top"] else ""),
               text("How it's built", [
                   m.get("household", ""),
                   f"Rent is the median adjusted rent for a one-bedroom apartment in the state's {info['rent_year']} rental survey, which includes utilities. It updates automatically each year.",
@@ -1667,18 +1668,18 @@ def young_worker_page(G, tile):
                   f"Trips home are the average domestic itinerary fare from Anchorage, Fairbanks or Juneau in {info['fare_year']}. Most itineraries are round trips.",
                   "Average pay covers workers of every age. Workers in their twenties usually earn less than the average, so this budget would take a larger share of a typical young worker's paycheck."]),
               text("How the ten-area comparison is built", [
-                  f"The five areas outside Alaska are the counties that received the most people moving from Alaska in the IRS county-to-county migration data, {info10['mig_years']} tax years. Several are home to large military bases, such as Fort Carson near Colorado Springs and Joint Base Lewis-McChord near Tacoma, so military transfers are part of the flow.",
+                  f"The five areas outside Alaska are among the counties that received the most people moving from Alaska in the IRS county-to-county migration data, {info10['mig_years']} tax years. Several are home to large military bases, such as Joint Base Lewis-McChord near Tacoma and Joint Base San Antonio, so military transfers are part of the flow." + "".join(" " + v for v in info10["mig_skipped"].values()),
                   f"Rent is the Census Bureau's American Community Survey median gross rent (rent plus utilities) for one-bedroom units, {info10['acs_year']} 5-year estimates, for all ten areas. Alaska's rental survey has no equivalent outside the state, and it runs well above the ACS"
                   + (f": {fnum(a_s['rent'], 0, '$')} for Anchorage in the {info['rent_year']} survey against {fnum(a10['rent'], 0, '$')} in the ACS" if a_s and a10 else "")
                   + ". The survey asks landlords about rents now; the ACS asks every renting household, including long-time tenants, and covers five years, so it is lower everywhere.",
                   "Outside Alaska, childcare is the 75th-percentile price for full-time toddler care in licensed child care centers from each state's own market rate survey, the same kind of survey and the same percentile as Alaska's: "
                   + "; ".join(f"{r['name']}, {v['raw']} ({v['year']})" for r in ten if r.get("outside") and (v := occ.get(r["slug"]) or {}).get("price"))
-                  + ". Daily prices are converted to a month at five days a week, weekly prices at 52 weeks a year. Nevada's latest price survey is from 2022."
+                  + ". Daily prices are converted to a month at five days a week, weekly prices at 52 weeks a year. Nevada's latest price survey is from 2022. The Texas figure is for the Alamo workforce area, Bexar and 12 nearby counties."
                   + "".join(f" {r['name']}: {(occ.get(r['slug']) or {}).get('note', '')}" for r in gaps),
                   f"Trips home use the same BTS average fare, from the area's own airport ({info10['out_fare_year']}); both Washington counties use Seattle-Tacoma. Pay is the same BLS average weekly wage, for jobs in the county ({info10['out_pay_year']})."])],
         notes=["The inputs come from different years because each is surveyed on its own schedule: rent every year, childcare every two to three years, fares every quarter.",
                "Mat-Su pay is for jobs in the Mat-Su. Many Mat-Su residents commute to higher-paying jobs in Anchorage.",
-               "In the ten-area comparison the childcare surveys also differ by state and year (Alaska 2023, Arizona and Washington 2024, Nevada 2022). Prices have risen since, so the older figures likely understate today's prices.",
+               "In the ten-area comparison the childcare surveys also differ by state and year (Alaska 2023, Arizona and Washington 2024, Texas 2025, Nevada 2022). Prices have risen since, so the older figures likely understate today's prices.",
                "Assumptions are kept in data/manual/young-worker.json; the out-of-state inputs in data/outside-costs.json."],
         sources=[src("Alaska DOLWD and AHFC, Alaska Rental Market Survey", "https://live.laborstats.alaska.gov/housing/rentnumbedrms.html"),
                  src("2023 Alaska Child Care Market Price Survey Report (ISER for the Child Care Program Office)", cc.get("url", "")),
