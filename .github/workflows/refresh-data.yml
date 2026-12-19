@@ -39,6 +39,11 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}   # needed for food trucks (Census data API)
         run: python3 scripts/fetch_data.py
 
+      - name: Fetch BEA gross flows of earnings for Alaska (SAINC91)
+        id: beaflows
+        continue-on-error: true
+        run: python3 scripts/fetch_bea_flows.py
+
       - name: Fetch electricity prices by utility (EIA-861)
         id: utilities
         continue-on-error: true
@@ -152,7 +157,7 @@ jobs:
           fi
 
       - name: Report failures
-        if: steps.fetch.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.newunits.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.outside.outcome == 'failure' || steps.summaries.outcome == 'failure'
+        if: steps.fetch.outcome == 'failure' || steps.beaflows.outcome == 'failure' || steps.utilities.outcome == 'failure' || steps.cookinlet.outcome == 'failure' || steps.freight.outcome == 'failure' || steps.qcew.outcome == 'failure' || steps.migration.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.newunits.outcome == 'failure' || steps.oil.outcome == 'failure' || steps.port.outcome == 'failure' || steps.alerts.outcome == 'failure' || steps.lfpage.outcome == 'failure' || steps.outside.outcome == 'failure' || steps.summaries.outcome == 'failure'
         run: |
-          echo "::error::Fetch: ${{ steps.fetch.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. New housing units: ${{ steps.newunits.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Out-of-state costs: ${{ steps.outside.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
+          echo "::error::Fetch: ${{ steps.fetch.outcome }}. BEA flows: ${{ steps.beaflows.outcome }}. Utilities: ${{ steps.utilities.outcome }}. Cook Inlet: ${{ steps.cookinlet.outcome }}. Freight: ${{ steps.freight.outcome }}. QCEW: ${{ steps.qcew.outcome }}. Migration: ${{ steps.migration.outcome }}. Rent: ${{ steps.rent.outcome }}. New housing units: ${{ steps.newunits.outcome }}. Oil: ${{ steps.oil.outcome }}. Port: ${{ steps.port.outcome }}. Alerts: ${{ steps.alerts.outcome }}. LFP by age: ${{ steps.lfpage.outcome }}. Out-of-state costs: ${{ steps.outside.outcome }}. Summaries: ${{ steps.summaries.outcome }}. See those steps and site/data/status.json."
           exit 1

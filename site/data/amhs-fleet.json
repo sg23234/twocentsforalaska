@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-12T08:53Z",
+ "checked": "2026-12-18T21:15Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -77,6 +77,26 @@
  ],
  "notices": [
   {
+   "title": "M/V Kennicott Schedule Delay Due to Severe Weather",
+   "text": "IMPORTANT PASSENGER INFORMATION: AMHS apologizes for the inconvenience and appreciates your patience as our crew navigates these challenging winter weather conditions safely.",
+   "vessels": [
+    "Kennicott"
+   ],
+   "resumes": null,
+   "through": null,
+   "active": true
+  },
+  {
+   "title": "M/V Tustumena Weather Delay and Revised Schedule - Seldovia/Homer (Dec. 16-17, 2026)",
+   "text": "The vessel is scheduled to resume its published schedule tomorrow, Thursday, December 17, 2026, departing Seldovia for Homer at 4:30 p.m. Because storms remain in the forecast over the next several days, AMHS operations are evaluating weather conditions day by day and will share any additional schedule updates as they are confirmed. Affected passengers are being contacted directly by the AMHS Reservations Call Center. If you have questions about your reservation or need to rebook, please check your email or text notifications, or call 1-800-642-0066.",
+   "vessels": [
+    "Tustumena"
+   ],
+   "resumes": "2026-12-17",
+   "through": "2026-12-17",
+   "active": false
+  },
+  {
    "title": "M/V LeConte additional holiday run",
    "text": "To accommodate holiday shoppers, the Alaska Marine Highway System (AMHS) has added a sailing aboard the M/V LeConte starting Saturday, December 19, 2026, serving Kake, Angoon, and Tenakee Springs. Added Sailing Schedule (Dec. 19–20, 2026): Reservations for this added sailing are now open. Passengers can book online at FerryAlaska.com or by calling the AMHS Reservations Call Center at 1-800-642-0066.",
    "vessels": [
@@ -111,7 +131,13 @@
     "2026-12-08",
     "2026-12-09",
     "2026-12-10",
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
    ],
    "values": [
     4,
@@ -120,6 +146,12 @@
     5,
     5,
     6,
+    5,
+    5,
+    6,
+    6,
+    6,
+    5,
     5,
     5,
     6,
@@ -141,9 +173,21 @@
     "2026-12-08",
     "2026-12-09",
     "2026-12-10",
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
    ],
    "values": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
     6,
     6,
     6,
@@ -171,9 +215,21 @@
     "2026-12-08",
     "2026-12-09",
     "2026-12-10",
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
    ],
    "values": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
     10,
     10,
     10,
@@ -201,9 +257,21 @@
     "2026-12-08",
     "2026-12-09",
     "2026-12-10",
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
    ],
    "values": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
     8,
     8,
     8,

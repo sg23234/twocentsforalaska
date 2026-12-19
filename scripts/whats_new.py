@@ -680,12 +680,21 @@ def nonresident():
     if len(ps) < 2:
         return None
     v, p = ps[-1], ps[-2]
-    t = (m.get("totals") or {}).get(str(ys[-1])) or {}
-    means = (f"{v:.1f}% of the people who worked in Alaska in {ys[-1]} were nonresidents, "
-             f"{word(v - p, 'up', 'down')} from {p:.1f}% the year before."
-             + (f" They numbered {n(t['nonresidents'])} and earned {t['pct_wages']:.1f}% of all wages." if t.get("nonresidents") and t.get("pct_wages") else ""))
-    return dict(key="nonres", slug="nonresident-workers", title="Nonresident worker share", date=f"{ys[-1]}-01-01", freq="annual",
-                value=f"{v:.1f}%", change=f"{n(v - p, 1, sign=True)} pts vs {ys[-2]}", means=means)
+    tot = m.get("totals") or {}
+    t, tp = tot.get(str(ys[-1])) or {}, tot.get(str(ys[-2])) or {}
+    if not t.get("nonres_wages"):
+        return None
+    w, wp = t["nonres_wages"] / 1e9, (tp.get("nonres_wages") or 0) / 1e9
+    means = (f"Employers paid ${w:.1f}B in wages to workers who don't live in Alaska in {ys[-1]}"
+             + (f", up from ${wp:.1f}B the year before" if wp and w > wp else f", down from ${wp:.1f}B the year before" if wp else "")
+             + f", {t['pct_wages']:.1f}% of all wages.")
+    fl = load("bea-residence-flows") or {}
+    fy = fl.get("years") or []
+    if ys[-1] in fy and fl["outflows"][fy.index(ys[-1])] is not None:
+        means += (f" BEA's income statistics take out only ${fl['outflows'][fy.index(ys[-1])] / 1e6:.2f}B for people living elsewhere,"
+                  " so most of that pay is counted as Alaska residents' income.")
+    return dict(key="nonres", slug="nonresident-workers", title="Where the paychecks go", date=f"{ys[-1]}-01-01", freq="annual",
+                value=f"${w:.1f}B", change=f"{n(t['pct_wages'], 1)}% of wages", means=means)
 
 
 def young_costs():

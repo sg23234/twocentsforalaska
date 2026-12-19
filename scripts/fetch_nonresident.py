@@ -11,7 +11,8 @@ The page draws its chart from arrays written into the HTML, one page per choice:
 Each page has `const year = [...]`, `const res = [...]` and `const nres = [...]`, 2006 on.
 From these this script refreshes, in site/data/nonresident-workers.json:
 
-  history          years, pct_workers, pct_wages (statewide, 2006 on, latest edition)
+  history          years, pct_workers, pct_wages, nonres_wages and wages in dollars
+                   (statewide, 2006 on, latest edition)
   totals           workers, residents, nonresidents, nonres_wages and pct_wages for the
                    two latest years
   industry_groups  workers, nonresidents and percent nonresident by industry group, latest
@@ -131,6 +132,8 @@ def main():
         "years": ys,
         "pct_workers": [pct(n, r) for r, n in zip(res, nres)],
         "pct_wages": [pct(n, r) for r, n in zip(res_w, nres_w)],
+        "nonres_wages": [int(round(n)) for n in nres_w],
+        "wages": [int(round(r + n)) for r, n in zip(res_w, nres_w)],
         "note": "From DOLWD's worker residency data page, which carries the latest edition's figures back to 2006. "
                 "Each edition can revise earlier years slightly as late dividend applications move workers from nonresident to resident.",
     }
