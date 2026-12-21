@@ -3631,6 +3631,15 @@
   },
   {
    "source": "carlile",
+   "key": "air",
+   "value": 59.0,
+   "effective": "2026-12-09",
+   "seen": "2026-12-21",
+   "url": "https://www.carlile.biz/fuel-surcharge-history/",
+   "until": "2026-12-15"
+  },
+  {
+   "source": "carlile",
    "key": "central_barge",
    "value": 30.0,
    "effective": "2012-03-04",
@@ -12531,6 +12540,14 @@
    "value": 59.0,
    "effective": "2026-12-09",
    "seen": "2026-12-11",
+   "url": "https://www.nac.aero/fuel-surcharge/"
+  },
+  {
+   "source": "nac",
+   "key": "fsc",
+   "value": 50.0,
+   "effective": "2026-12-16",
+   "seen": "2026-12-21",
    "url": "https://www.nac.aero/fuel-surcharge/"
   },
   {

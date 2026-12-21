@@ -1,7 +1,7 @@
 {
  "dashboard": "freight",
  "source": "carrier tariffs, fuel-surcharge pages, USPS, FRED",
- "fetched": "2026-12-16",
+ "fetched": "2026-12-21",
  "base_month": "2025-01",
  "weights": {
   "about": "Shares of each part in the index. Gateway parts are weighted roughly by how freight reaches Southcentral and the Interior; they are judgment calls, not measured tonnage. Change them here and the index is recomputed on the next run.",
@@ -83,9 +83,9 @@
   {
    "mode": "Air",
    "label": "Northern Air Cargo fuel surcharge",
-   "value": 59.0,
+   "value": 50.0,
    "unit": "%",
-   "effective": "2026-12-09",
+   "effective": "2026-12-16",
    "url": "https://www.nac.aero/fuel-surcharge/"
   },
   {
@@ -139,12 +139,12 @@
   "pallet": {
    "rate": 1.2,
    "rate_eff": "2026-01-02",
-   "fsc": 59.0,
-   "fsc_eff": "2026-12-09",
+   "fsc": 50.0,
+   "fsc_eff": "2026-12-16",
    "base": 1200.0,
-   "fuel": 708.0,
-   "tax": 119.24999999999999,
-   "total": 2027.2499999999998,
+   "fuel": 600.0,
+   "tax": 112.5,
+   "total": 1912.5,
    "jan2025": 1388.6292,
    "everts": 1477.40625,
    "bypass": 594.0
@@ -836,7 +836,7 @@
     58.8133,
     61.5097,
     58.57,
-    52.375
+    52.0476
    ]
   },
   "fsc:ocean": {
@@ -1390,7 +1390,7 @@
     58.5,
     59.0,
     59.0,
-    54.3125
+    57.3333
    ]
   },
   "fsc:se_barge": {
@@ -5858,7 +5858,7 @@
     120.4029,
     122.0404,
     124.7827,
-    123.3875
+    124.0597
    ]
   },
   "idx:gateway": {
@@ -5939,7 +5939,7 @@
     110.9866,
     113.0135,
     116.6699,
-    116.2751
+    116.227
    ]
   },
   "idx:lastmile": {
@@ -6022,7 +6022,7 @@
     148.6521,
     149.121,
     149.121,
-    144.7247
+    147.5579
    ]
   },
   "idx:ocean": {
@@ -6269,7 +6269,7 @@
     116.6224,
     118.6024,
     116.4437,
-    111.8945
+    111.6541
    ]
   },
   "bench:total": {
