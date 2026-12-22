@@ -2,12 +2,12 @@
  "dashboard": "aias-cargo",
  "source": "Alaska International Airport System, Monthly Air Service Dashboard",
  "url": "https://dot.alaska.gov/aias/dashboard/",
- "fetched": "2026-12-16",
- "published": "Passenger actuals through August 2026 · O&D year ended August 2026 · schedules as filed Nov 21, 2026 · TSA through Nov 21, 2026 · cargo actuals through Aug 2026",
- "latest": "2026-08",
+ "fetched": "2026-12-22",
+ "published": "Passenger actuals through September 2026 · O&D year ended September 2026 · schedules as filed Dec 19, 2026 · TSA through Dec 12, 2026 · cargo actuals through Sep 2026",
+ "latest": "2026-09",
  "operators_12m": {
-  "through": "2026-08",
-  "from": "2025-09",
+  "through": "2026-09",
+  "from": "2025-10",
   "rows": [
    [
     "Atlas Air",
@@ -15,7 +15,7 @@
    ],
    [
     "UPS",
-    13.5
+    13.4
    ],
    [
     "Kalitta Air",
@@ -31,11 +31,11 @@
    ],
    [
     "China Airlines",
-    4.8
+    4.7
    ],
    [
     "Korean Air",
-    4.6
+    4.5
    ],
    [
     "EVA Air",
@@ -43,11 +43,11 @@
    ],
    [
     "China Southern",
-    3.6
+    3.8
    ],
    [
     "Cargolux",
-    2.8
+    2.9
    ],
    [
     "Air China Cargo",
@@ -98,7 +98,8 @@
     "2026-05-01",
     "2026-06-01",
     "2026-07-01",
-    "2026-08-01"
+    "2026-08-01",
+    "2026-09-01"
    ],
    "values": [
     4167,
@@ -132,7 +133,8 @@
     4566,
     5095,
     5192,
-    5301
+    5301,
+    5171
    ]
   },
   "ANC_landed_weight": {
@@ -172,7 +174,8 @@
     "2026-05-01",
     "2026-06-01",
     "2026-07-01",
-    "2026-08-01"
+    "2026-08-01",
+    "2026-09-01"
    ],
    "values": [
     2586.3,
@@ -206,7 +209,8 @@
     2883.9,
     2999.4,
     3086.3,
-    3184.5
+    3184.5,
+    3197.1
    ]
   },
   "FAI_landings": {
@@ -246,7 +250,8 @@
     "2026-05-01",
     "2026-06-01",
     "2026-07-01",
-    "2026-08-01"
+    "2026-08-01",
+    "2026-09-01"
    ],
    "values": [
     159,
@@ -280,7 +285,8 @@
     199,
     182,
     236,
-    189
+    189,
+    230
    ]
   },
   "FAI_landed_weight": {
@@ -320,7 +326,8 @@
     "2026-05-01",
     "2026-06-01",
     "2026-07-01",
-    "2026-08-01"
+    "2026-08-01",
+    "2026-09-01"
    ],
    "values": [
     23.0,
@@ -354,7 +361,8 @@
     38.9,
     18.8,
     24.2,
-    23.0
+    23.0,
+    17.9
    ]
   }
  }
