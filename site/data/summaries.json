@@ -20,13 +20,6 @@
   "data_through": "2026-12-21",
   "fingerprint": "6625070988aac366"
  },
- "business-applications": {
-  "text": "Alaskans filed 833 applications to start businesses in November 2026, 25.0% fewer than in November 2025. Through November, applications totaled 13,141, 35.4% more than in the same months of 2025, compared with a 9.5% rise nationally. Applications flagged as likely employers were 206 in November, 24.7% of the total and 9.0% more than a year earlier. The monthly high in data since July 2004 was 1,698 in September 2026.",
-  "generated": "2026-12-13",
-  "model": "Claude (scheduled task)",
-  "data_through": "2026-11-01",
-  "fingerprint": "1aa015fe6ad13b4c"
- },
  "business-licenses": {
   "text": "Alaska issued 8,329 new business licenses from July 1 to December 21, 2026 (FY2027 so far), and 100,195 licenses were active as of December 21, 88,008 of them with an Alaska address. In fiscal 2026, the state issued 19,594 new licenses, 8.4% more than in fiscal 2025 and 18% above the FY2017–FY2019 average, before the pandemic fee waiver. New licenses peaked at 26,400 in fiscal 2021, when the state waived license fees for COVID-19. A license is required for almost any business activity in Alaska, so the count includes sole proprietors and out-of-state contractors.",
   "generated": "2026-12-22",
@@ -61,20 +54,6 @@
   "model": "Claude (scheduled task)",
   "data_through": "2026-09-01",
   "fingerprint": "d82a5b07e5112f7c"
- },
- "firm-entry": {
-  "text": "Alaska's firm entry rate was 8.2% in 2023, up from 8.1% in 2022 and below the U.S. rate of 9.1%. Alaska had 14,857 employer firms in 2023, the highest count in the data, including 1,222 new firms in their first year with paid employees. In 1978 about one Alaska employer firm in five was new; the rate fell to about the national rate after the 1986 oil-price crash, slipped below it around 2000, and has been roughly a point below since. Jobs at new firms made up 1.52% of Alaska employment in 2023, compared with 1.78% nationally.",
-  "generated": "2026-12-13",
-  "model": "Claude (scheduled task)",
-  "data_through": "2023-01-01",
-  "fingerprint": "7de4b081a51910f7"
- },
- "firm-exit": {
-  "text": "Alaska's firm exit rate rose to 8.5% in 2023 from 7.6% in 2022, below the U.S. rate of 9.4%. With an entry rate of 8.2%, more Alaska employer firms closed than opened in 2023, one of 5 years since 1978 with negative net business formation. Closures rose in 2022 and 2023 in Alaska and nationally as pandemic-era support ended. Alaska's exit rate peaked at 17% in 1987, when the oil-price crash closed about one employer firm in six, then settled below the national rate for most of three decades.",
-  "generated": "2026-12-13",
-  "model": "Claude (scheduled task)",
-  "data_through": "2023-01-01",
-  "fingerprint": "08662e400f97d1ee"
  },
  "freight": {
   "text": "Shipping one 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 at published rates in December 2026, unchanged from November and 8.2% more than in December 2025. That total includes TOTE's $11,583 base rate, a 27% ocean fuel surcharge and a $126.50 Port of Alaska surcharge, which rises to $357.50 on Jan 1, 2027. Northern Air Cargo cut its fuel surcharge to 50% on Dec 16, so flying a 1,000 lb pallet from Anchorage to Bethel now costs $1,912 at its published rates, against about $1,389 in January 2025. The same pallet costs $1,477 by Everts, which cut its surcharge to 35%, and $594 by USPS bypass mail.",
@@ -208,13 +187,6 @@
   "model": "Claude (scheduled task)",
   "data_through": "2026-11-01",
   "fingerprint": "3273d571af29ef27"
- },
- "young-firms": {
-  "text": "Firms five years old or younger employed 9.2% of Alaska workers in 2023, down from 9.7% in 2022 and below the U.S. share of 10.7%. Alaska's share has been below the national share every year since 2006, with a low of 8.0% in 2018. In 1982, after the pipeline and oil-boom years, 28% of Alaska jobs were at young firms, against 16% nationally; the share fell steeply after the 1986 crash. New firms in their first year accounted for 1.52% of Alaska jobs in 2023.",
-  "generated": "2026-12-13",
-  "model": "Claude (scheduled task)",
-  "data_through": "2023-01-01",
-  "fingerprint": "13cb9f07c9a0fdfa"
  },
  "young-worker-costs": {
   "text": "Rent for a one-bedroom apartment, full-time toddler care and two trips home a year cost $2,924 a month in Anchorage, 45% of average monthly pay for jobs there in 2025. Toddler care is 47% of the Anchorage bill; without it, the budget is $1,557. The same budget costs $2,407 in Mat-Su, 47% of local average pay, and is lowest on the Kenai Peninsula at $2,362. The inputs come from different years: rent from the 2026 survey, childcare from a 2023 survey and fares from 2025 averages.",
