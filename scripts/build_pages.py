@@ -1177,7 +1177,7 @@ def railroad_page(G, tile):
              '<li>For a read on the consumer economy, interline freight (goods arriving from the Lower 48 by rail barge) and the weekly sailing count are better signals than total tons.</li>'
              '</ul></div>')
 
-    return dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="partial",
+    return dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="live",
         lead="The state-owned Alaska Railroad runs from Seward and Whittier to Fairbanks. Its freight volume reflects construction (gravel), power generation (coal), fuel distribution and goods arriving from the Lower 48 by rail barge.",
         body=[hero,
               section("Two tracks", "Annual figures show the railroad's structure; weekly and monthly proxies show what is moving now.", track1, track2),
