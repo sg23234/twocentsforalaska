@@ -446,7 +446,7 @@ HEALTH = {"failing": "last update failed", "stale": "data out of date"}
 STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
 # status.json entries written by fetch_data.py, where a problem not marked "(optional)"
 # means the fetch failed and the old numbers were kept.
-FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "bds", "dolwd", "indeed"}
+FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "dolwd", "indeed"}
 
 
 def status_label(p):
@@ -686,7 +686,7 @@ AMHS_CSS = """<style>
 
 
 def amhs_page(G, tile):
-    """Alaska Marine Highway System: traffic vs. departures, corridors, live fleet status."""
+    """Alaska Marine Highway System: traffic vs. departures, live fleet status."""
     am = manual("amhs")
     fl = load("amhs-fleet")
     y, pa, ve = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
@@ -736,24 +736,7 @@ def amhs_page(G, tile):
         vbars("Passengers since 1995, thousands", y, [round(x / 1000) for x in pa],
               f"Calendar years. Source: {am.get('source', '')}.", dec=0, show_values=True))
 
-    # 3. corridors
-    cr = am.get("corridors", {})
-    rows = cr.get("rows", [])
-    tp = sum(r["passengers"] for r in rows) or 1
-    trows = [[r["name"], r["vessels"], fnum(r["passengers"]), f"{r['passengers'] / tp * 100:.0f}%", fnum(r["vehicles"]), fnum(r["sailings"]),
-              fnum(r["passengers"] / r["sailings"], 0) if r.get("sailings") else "—"] for r in rows]
-    if rows:
-        trows.append(["Total", "", fnum(tp), "100%", fnum(sum(r["vehicles"] for r in rows)), fnum(sum(r["sailings"] for r in rows)),
-                      fnum(tp / sum(r["sailings"] for r in rows), 0)])
-    corridors = section("Where the ferries run",
-        "Day boats and shuttles in northern Southeast carry most riders. The mainline Columbia makes the fewest, longest trips and is the only link to Bellingham; "
-        "no cross-Gulf trips ran in 2024 or 2025.",
-        table(f"Traffic by corridor, {cr.get('year', '')}", ["Corridor", "Vessels", "Passengers", "Share", "Vehicles", "Sailings", "Passengers per sailing"],
-              trows, f"Built from each vessel's {cr.get('year', '')} totals in the AMHS traffic report; the corridor sums match the system totals. Sailings are link-volume trips. "
-              "Commercial container vans by corridor: AMHS's recent traffic reports don't publish van counts, so this column is still to come.",
-              right=(2, 3, 4, 5, 6)))
-
-    # 4. live fleet
+    # 3. live fleet
     def card(v):
         k = "disrupted" if v.get("disrupted") else v.get("kind", "other")
         st = "In service · disrupted" if v.get("disrupted") else v.get("status", "")
@@ -783,7 +766,7 @@ def amhs_page(G, tile):
             src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
     return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
         lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
-        stats=stats, body=[trend, corridors, fleet],
+        stats=stats, body=[trend, fleet],
         notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels.",
                "Southwest includes Prince William Sound, Kodiak, the Kenai Peninsula and the Aleutian chain.",
                f"Vessels operating counts ships the AMHS fleet page lists in service, less any named in an active cancellation or repair notice, out of the {nfleet} ships not laid up"
@@ -1989,9 +1972,9 @@ def gdp_body():
 
 def pages():
     P = []
-    ks, bf, col, hou, lab, pop, gdp, en, util = (load(x) for x in
-        ["key-sectors", "business-formation", "cost-of-living", "housing", "labor", "population", "gdp", "energy", "electricity-utilities"])
-    m_en, m_ks, m_bf, m_col, m_hou, m_pop = (manual(x) for x in ["energy", "key-sectors", "business-formation", "cost-of-living", "housing", "population"])
+    ks, col, hou, lab, pop, gdp, en, util = (load(x) for x in
+        ["key-sectors", "cost-of-living", "housing", "labor", "population", "gdp", "energy", "electricity-utilities"])
+    m_en, m_ks, m_col, m_hou, m_pop = (manual(x) for x in ["energy", "key-sectors", "cost-of-living", "housing", "population"])
 
     def tile(main=None, chg=None, value=None, change="", unit="", date="", period="", cadence="", source="", track=None):
         """A front-page tile. Every tile must say what its number covers (period), how often
@@ -2310,135 +2293,6 @@ def pages():
 
     # ======================= BUSINESS DYNAMISM =======================
     G = "Micro · Business dynamism"
-    P.append(dict(slug="business-applications", group=G, title="Business applications", row="Business dynamism", status="live", front=False,
-        lead="Applications for a federal employer ID number with signs of a real business, from the Census Bureau. They are an early, monthly signal of entrepreneurship: intent to start, not openings or jobs.",
-        stats=[stat("Applications, {date}", "Not seasonally adjusted", {"file": "business-formation", "series": "BABATOTALNSAAK"}),
-               stat("Year to date, {year}", "Through {date}", {"file": "business-formation", "series": "BABATOTALNSAAK", "calc": "ytd_sum"}),
-               stat("vs. same months last year", "Alaska", {"file": "business-formation", "series": "BABATOTALNSAAK", "calc": "ytd_yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
-               stat("U.S., same comparison", "Year to date", {"file": "business-formation", "series": "BABATOTALNSAUS", "calc": "ytd_yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
-               stat("Likely employers, {date}", "High-propensity share of applications", {"file": "business-formation", "series": "BAHBATOTALNSAAK", "calc": "ratio", "over": {"file": "business-formation", "series": "BABATOTALNSAAK"}, "scale": 100, "dec": 1, "suffix": "%"})],
-        body=[section("Applications by year", "Sum of monthly applications.",
-                      chart("Business applications, Alaska", "bars", [{"file": "business-formation", "id": "BABATOTALNSAAK", "label": "Alaska"}],
-                            "Faded bar: year to date through {date}. Source: Census Business Formation Statistics via FRED.", agg="sum", **{"from": "2018-01-01"})),
-              section("Month by month", "Not seasonally adjusted, so compare the same month across years.",
-                      chart("Monthly applications", "line", [{"file": "business-formation", "id": "BABATOTALNSAAK", "label": "All applications"}, {"file": "business-formation", "id": "BAHBATOTALNSAAK", "label": "Likely employers"}],
-                            "Latest: {date}.", **{"from": "2022-01-01"}))],
-        notes=["An application is a filing for an employer ID number. It is not an LLC registration, an opening, or a job.",
-               "High-propensity applications are those Census flags as likely to hire, for example because they list a planned wage date."],
-        sources=[src("Census Bureau, Business Formation Statistics", "https://www.census.gov/econ/bfs/index.html"),
-                 src("FRED, BABATOTALNSAAK", "https://fred.stlouisfed.org/series/BABATOTALNSAAK")],
-        tile=tile({"file": "business-formation", "series": "BABATOTALNSAAK", "calc": "ytd_sum"}, {"file": "business-formation", "series": "BABATOTALNSAAK", "calc": "ytd_yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " YTD"}, unit="applications, year to date")))
-
-    oc = m_bf.get("openings_closings", {})
-    q, op_, cl_ = oc.get("quarters", []), oc.get("jobs_gained_openings", []), oc.get("jobs_lost_closings", [])
-    bed_chart = vbars("Jobs at opening and closing establishments", q, [("Gained at openings", op_), ("Lost at closings", cl_)],
-                      f"Seasonally adjusted. Latest: {oc.get('as_of', '')}. Source: {oc.get('source', '')}.") if q else ""
-    # ---- Firm entry rate: Census Business Dynamics Statistics (data/firm-dynamics.json)
-    fd = load("firm-dynamics")
-    fds = fd.get("series") or {}
-    FD = "firm-dynamics"
-
-    def fser(sid):
-        s = fds.get(sid) or {}
-        return dict(zip((d[:4] for d in s.get("dates", [])), s.get("values", [])))
-
-    ak_e, us_e = fser("FIRM_ENTRY_RATE-AK"), fser("FIRM_ENTRY_RATE-US")
-    yrs = sorted(set(ak_e) & set(us_e))
-    ly = yrs[-1] if yrs else None
-    vint = (fds.get("FIRM_ENTRY_RATE-AK") or {}).get("vintage")
-
-    # Decade averages, Alaska vs U.S. (the current decade is labeled with the years it covers so far)
-    dec_rows = []
-    for d0 in range(1980, 2030, 10):
-        ys = [y for y in yrs if d0 <= int(y) < d0 + 10]
-        if not ys:
-            continue
-        a, u = sum(ak_e[y] for y in ys) / len(ys), sum(us_e[y] for y in ys) / len(ys)
-        lab = f"{d0}s" if len(ys) == 10 else f"{ys[0]}–{ys[-1]}"
-        dec_rows.append((lab, f"{a:.1f}%", f"{u:.1f}%", fnum(a - u, 1, sign=True) + " pts"))
-
-    # Years Alaska ran above the U.S.
-    above = [y for y in yrs if ak_e[y] > us_e[y]]
-
-    # Establishment entry by industry, latest year
-    SECTORS = [("11", "Agriculture, forestry, fishing"), ("21", "Mining, oil and gas"), ("22", "Utilities"), ("23", "Construction"),
-               ("31-33", "Manufacturing"), ("42", "Wholesale trade"), ("44-45", "Retail trade"), ("48-49", "Transportation and warehousing"),
-               ("51", "Information"), ("52", "Finance and insurance"), ("53", "Real estate"), ("54", "Professional services"),
-               ("56", "Administrative and support"), ("61", "Education"), ("62", "Health care and social assistance"),
-               ("71", "Arts and recreation"), ("72", "Accommodation and food"), ("81", "Other services")]
-    sec_rows, sec_bars = [], []
-    sec_year = None
-    for code, name in SECTORS:
-        a, u, n = fser(f"SEC{code}:ESTAB_ENTRY_RATE-AK"), fser(f"SEC{code}:ESTAB_ENTRY_RATE-US"), fser(f"SEC{code}:ESTABS-AK")
-        if not a:
-            continue
-        y = max(a)
-        sec_year = max(sec_year or y, y)
-    for code, name in SECTORS:
-        a, u, n = fser(f"SEC{code}:ESTAB_ENTRY_RATE-AK"), fser(f"SEC{code}:ESTAB_ENTRY_RATE-US"), fser(f"SEC{code}:ESTABS-AK")
-        if sec_year not in a:
-            continue
-        # five-year average smooths the year-to-year noise in small Alaska industries
-        last5 = [str(int(sec_year) - k) for k in range(5)]
-        a5 = [a[y] for y in last5 if y in a]
-        u5 = [u[y] for y in last5 if y in u]
-        avg_a = sum(a5) / len(a5) if len(a5) == 5 else None
-        avg_u = sum(u5) / len(u5) if len(u5) == 5 else None
-        sec_rows.append((name, fnum(n.get(sec_year)), f"{a[sec_year]:.1f}%", f"{u[sec_year]:.1f}%" if sec_year in u else "—",
-                         f"{avg_a:.1f}%" if avg_a is not None else "—", f"{avg_u:.1f}%" if avg_u is not None else "—",
-                         fnum(avg_a - avg_u, 1, sign=True) if avg_a is not None and avg_u is not None else "—", avg_a or 0))
-        if avg_a is not None and avg_u is not None:
-            sec_bars.append((name, avg_a - avg_u))
-    sec_rows.sort(key=lambda r: -r[-1])
-    sec_rows = [r[:-1] for r in sec_rows]
-    sec_bars.sort(key=lambda r: -r[1])
-    s5 = f"{int(sec_year) - 4}–{sec_year}" if sec_year else ""
-
-    E_AK = {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "dec": 1, "suffix": "%"}
-    P.append(dict(slug="firm-entry", group=G, title="Firm entry rate", row="Business dynamism", status="live" if ly else "partial",
-        lead="The share of Alaska's employer businesses that are brand new: firms in their first year with paid employees, as a percentage of all employer firms. A steady flow of new firms is one of the main ways an economy finds new products, raises productivity and creates jobs. The measure comes from the Census Bureau's Business Dynamics Statistics, which covers every employer in the country back to 1978 but is published with a lag of about two years.",
-        stats=[stat("Firm entry rate, {year}", "Alaska, share of employer firms that are new", E_AK),
-               stat("U.S., {year}", "Same measure, nationwide", {"file": FD, "series": "FIRM_ENTRY_RATE-US", "dec": 1, "suffix": "%"}),
-               stat("Alaska vs. U.S.", "Percentage points, {year}", {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_ENTRY_RATE-US"}, "dec": 1, "sign": True, "suffix": " pts"}),
-               stat("Change from a year earlier", "Alaska, percentage points", {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "yoy_diff", "dec": 1, "sign": True, "suffix": " pts"}),
-               stat("New employer firms, {year}", "Alaska, in their first year", {"file": FD, "series": "STARTUPS-AK"}),
-               stat("Employer firms, {year}", "Alaska, all ages", {"file": FD, "series": "FIRMS-AK"})],
-        body=[section("The long view", "In 1978 about one U.S. employer firm in seven was new. In Alaska, in the pipeline and early oil-revenue years, it was one in five. Alaska's rate fell to about the national rate after the 1986 oil-price crash, slipped below it around 2000, and has been roughly a point below since. Both have drifted down over the whole period.",
-                      chart("Firm entry rate, Alaska and U.S.", "line", [{"file": FD, "id": "FIRM_ENTRY_RATE-AK", "label": "Alaska"}, {"file": FD, "id": "FIRM_ENTRY_RATE-US", "label": "U.S."}],
-                            "New employer firms (age 0) as a share of all employer firms, percent. Each year is measured in March. Latest: {date}.", suffix="%", dec=0),
-                      table("Average firm entry rate by decade", ["Period", "Alaska", "U.S.", "Alaska vs. U.S."], dec_rows,
-                            f"Simple averages of annual rates. Alaska's rate was above the U.S. rate in {len(above)} of {len(yrs)} years from {yrs[0]} to {ly}." if yrs else "", right=(1, 2, 3)) if dec_rows else ""),
-              section("New firms and the jobs they bring", "The count of new firms moves with the size of the economy; the share of jobs at those firms shows how much hiring they account for in their first year.",
-                      '<div class="two">' +
-                      chart("New employer firms, Alaska", "bars", [{"file": FD, "id": "STARTUPS-AK", "label": "Alaska"}], "Firms in their first year with paid employees. Latest: {date}.", **{"from": "2000-01-01"}) +
-                      chart("Jobs at new firms, share of all jobs", "line", [{"file": FD, "id": "STARTUP_EMP_SHARE-AK", "label": "Alaska"}, {"file": FD, "id": "STARTUP_EMP_SHARE-US", "label": "U.S."}],
-                            "Employment at age-0 firms as a percentage of total employment, March. Gaps are years the Census Bureau withheld Alaska's figure. Latest: {date}.", suffix="%", dec=1) +
-                      "</div>"),
-              section("By industry", f"Firm age isn't published by industry for individual states, so this compares the establishment entry rate: new business locations as a share of all locations. Small Alaska industries bounce around from year to year, so the comparison uses the {s5} average." if sec_year else "",
-                      hbar(f"Alaska's establishment entry rate minus the U.S. rate, {s5} average", sec_bars, "Percentage points. Positive bars are industries where new locations open more often in Alaska than nationally.", dec=1, suffix=" pts", lw=250) if sec_bars else "",
-                      table(f"Establishment entry rate by industry, {sec_year}", ["Industry", "Alaska locations", f"Alaska {sec_year}", f"U.S. {sec_year}", f"Alaska {s5} avg", f"U.S. {s5} avg", "Gap (pts)"], sec_rows,
-                            "Sorted by Alaska's five-year average. Establishments are individual business locations; a new store opened by an existing chain counts as a new establishment but not as a new firm.", right=(1, 2, 3, 4, 5, 6)) if sec_rows else ""),
-              section("A quicker read: openings and closings", f"Business Dynamics Statistics run about two years behind. The BLS Business Employment Dynamics series counts jobs at establishments that opened or closed each quarter, through {q[-1] if q else 'recent quarters'}.", bed_chart),
-              section("Related measures", "",
-                      chart("Establishment entry rate, Alaska and U.S.", "line", [{"file": FD, "id": "ESTAB_ENTRY_RATE-AK", "label": "Alaska"}, {"file": FD, "id": "ESTAB_ENTRY_RATE-US", "label": "U.S."}],
-                            "New establishments as a share of the average number of establishments in the current and prior year, percent. Includes new locations of existing firms. Latest: {date}.", suffix="%", dec=0),
-                      text("Three ways to count new businesses", [
-                          "Business applications (Census Business Formation Statistics) count filings for an employer ID number. They are monthly and current, but many applications never become businesses with employees.",
-                          "The firm entry rate on this page counts businesses that actually started paying employees. It is the most complete measure, covering every employer, but it is annual and about two years old.",
-                          "Business Employment Dynamics (BLS) counts jobs at establishments that opened or closed, quarterly, with a lag of about seven months. It counts locations, not firms."]))],
-        notes=["A firm is a business and all the locations it owns. A firm is age 0 in the year it first reports paid employees, measured in March. Firms with no employees (sole proprietors, most gig work) are not counted.",
-               "Entry rate = age-0 firms ÷ all employer firms in the same year, the standard Census startup-rate definition. The U.S. figures use the national table; Census notes that firm counts summed across states can run slightly higher than the national total, because a firm operating in several states is counted once in each.",
-               f"Figures are from the {vint} vintage of the Business Dynamics Statistics. Each new vintage can revise earlier years." if vint else "Each new vintage of the Business Dynamics Statistics can revise earlier years.",
-               "The data refresh reads the Census Bureau's published CSV tables, checks for a new vintage on every run, and needs no API key.",
-               "Alaska has about 15,000 employer firms, so 150 more or fewer new firms moves the rate by a full percentage point. Read single-year changes with care."],
-        sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
-                 src("Census Bureau, BDS data tables (CSV)", "https://www.census.gov/data/datasets/time-series/econ/bds/bds-datasets.html"),
-                 src("BLS, Business Employment Dynamics", "https://www.bls.gov/bdm/")],
-        tile=tile(E_AK, {"file": FD, "series": "FIRM_ENTRY_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_ENTRY_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms",
-                  period="Mar {prev_year}–Mar {year}", cadence="Yearly", source="Census BDS") if ly else
-             tile(value=fnum(op_[-1]) if op_ else None, change="", unit="jobs gained at openings",
-                  period=q[-1] if q else "No data yet", cadence="Quarterly", source="BLS BED")))
-
     # ---- New business licenses: Alaska DCCED annual reports (hand-kept 'annual') and the CBPL license
     # database download (monthly counts, snapshot, lines of business; scripts/fetch_business_licenses.py)
     m_bl = load("business-licenses") or manual("business-licenses")
@@ -2469,7 +2323,7 @@ def pages():
         fy_span = ""
     lob = m_bl.get("lines_of_business", {})
     P.append(dict(slug="business-licenses", group=G, title="New business licenses", row="Business dynamism", status="partial" if bl_mo else "static",
-        lead="Alaska requires a state business license for almost any business activity in the state, from a sole proprietor to a national chain. New licenses are an Alaska-only count of people and companies setting up to do business here. They're broader and much more current than the firm entry rate, which counts only businesses with paid employees and runs about two years behind.",
+        lead="Alaska requires a state business license for almost any business activity in the state, from a sole proprietor to a national chain. New licenses are an Alaska-only count of people and companies setting up to do business here. They include businesses with no employees and come out within months.",
         stats=[stat(f"New business licenses, {b_fy}", f"State fiscal year, {fy_span}", value=fnum(b_v) if b_v else "—"),
                stat(f"Change from {bl_fy[-2] if len(bl_fy) > 1 else 'prior year'}", "New licenses", value=fnum(b_chg, 1, suffix="%", sign=True) if b_chg is not None else "—"),
                stat("vs. FY2017–FY2019 average", "Before the pandemic and the fee waiver", value=fnum((b_v / pre_avg - 1) * 100, 0, suffix="%", sign=True) if pre_avg and b_v else "—"),
@@ -2493,9 +2347,9 @@ def pages():
               section("What Alaska's licensed businesses do", lob.get("note", ""),
                       hbar(f"{lob.get('label', 'Lines of business')}, {lob.get('as_of', '')}", [(r[0], r[1]) for r in lob.get("rows", [])],
                            f"Number of license entries listing each line of business, out of {fnum(lob['total_entries'])} in all." if lob.get("total_entries") else "", lw=300) if lob.get("rows") else ""),
-              text("How this differs from the firm entry rate", [
+              text("What a new license does and doesn't mean", [
                   "A business license is required for business activity in Alaska whether or not the business has an office or employees here. New licenses therefore include sole proprietors and side businesses, out-of-state contractors and companies starting work in Alaska, and existing businesses taking out a license for a new line of work.",
-                  "The firm entry rate counts only businesses in their first year with paid employees, and it's built so that Alaska can be compared with the U.S. New licenses can't be compared with other states, but they're Alaska's own count and they come out within months of the year closing."]),
+                  "New licenses can't be compared with other states, but they're Alaska's own count and they come out within months of the year closing."]),
               plan(["New licenses by line of business and by community: Anchorage, Mat-Su, Fairbanks, Kenai, Southeast and rural Alaska.",
                     "Separating licenses held by Alaska-based businesses from out-of-state ones."])],
         notes=["Counts are for the state fiscal year, July 1 to June 30. FY2026 is July 2025 to June 2026.",
@@ -2509,101 +2363,6 @@ def pages():
                  src("Alaska DCCED, CBPL search and database download", "https://www.commerce.alaska.gov/cbp/main")],
         tile=tile(value=fnum(b_v) if b_v else None, change=f"{fnum(b_chg, 1, suffix='%', sign=True)} vs. {bl_fy[-2]}" if b_chg is not None else "", unit="new business licenses", date=b_fy or "",
                   period=f"{b_fy} (Jul {int(b_fy[2:]) - 1}–Jun {b_fy[2:]})" if b_fy else "No data yet", cadence="Yearly", source="Alaska DCCED")))
-
-    # ---- Firm exit rate and net business formation (BDS)
-    ak_x, us_x = fser("FIRM_EXIT_RATE-AK"), fser("FIRM_EXIT_RATE-US")
-    xyrs = sorted(set(ak_x) & set(us_x) & set(ak_e))
-    xly = xyrs[-1] if xyrs else None
-    net_ak = {y: ak_e[y] - ak_x[y] for y in xyrs}
-    net_us = {y: us_e[y] - us_x[y] for y in xyrs if y in us_e}
-    nyrs = [y for y in xyrs if int(y) >= 2000]
-    net_bars = vbars("Net business formation, Alaska", nyrs, [net_ak[y] for y in nyrs],
-                     "Firm entry rate minus firm exit rate, in percentage points. Red bars are years when more Alaska employer firms closed than opened.",
-                     dec=1, show_values=True,
-                     bar_colors=[ACC if net_ak[y] < 0 else BLUE for y in nyrs],
-                     legend_items=[("More firms opened than closed", BLUE), ("More firms closed than opened", ACC)]) if nyrs else ""
-    neg_yrs = [y for y in xyrs if net_ak[y] < 0]
-    x_dec = []
-    for d0 in range(1980, 2030, 10):
-        ys = [y for y in xyrs if d0 <= int(y) < d0 + 10]
-        if not ys:
-            continue
-        lab = f"{d0}s" if len(ys) == 10 else f"{ys[0]}–{ys[-1]}"
-        avg = lambda m: sum(m[y] for y in ys) / len(ys)
-        x_dec.append((lab, f"{avg(ak_e):.1f}%", f"{avg(ak_x):.1f}%", fnum(avg(net_ak), 1, sign=True) + " pts", fnum(avg(net_us), 1, sign=True) + " pts"))
-    X_AK = {"file": FD, "series": "FIRM_EXIT_RATE-AK", "dec": 1, "suffix": "%"}
-    P.append(dict(slug="firm-exit", group=G, title="Firm exit rate", row="Business dynamism", status="live" if xly else "partial",
-        lead="The share of Alaska's employer businesses that shut down for good in a year. Some turnover is healthy: closing firms free up workers, space and capital for growing ones. What matters most is exits measured against new entrants. When closings outrun openings for long, the state's business base shrinks.",
-        stats=[stat("Firm exit rate, {year}", "Alaska, share of employer firms that closed", X_AK),
-               stat("U.S., {year}", "Same measure, nationwide", {"file": FD, "series": "FIRM_EXIT_RATE-US", "dec": 1, "suffix": "%"}),
-               stat("Change from a year earlier", "Alaska, percentage points", {"file": FD, "series": "FIRM_EXIT_RATE-AK", "calc": "yoy_diff", "dec": 1, "sign": True, "suffix": " pts"}),
-               stat(f"Net business formation, {xly}" if xly else "Net business formation", "Alaska entry rate minus exit rate", value=(fnum(net_ak[xly], 1, sign=True) + " pts") if xly else "—")],
-        body=[section("The long view", "Alaska's exit rate spiked to 17% in 1987, when the oil-price crash closed about one employer firm in six. It then settled below the national rate and stayed there for most of three decades. Closures rose in 2022 and 2023, in Alaska and nationally, as pandemic-era support ended.",
-                      chart("Firm exit rate, Alaska and U.S.", "line", [{"file": FD, "id": "FIRM_EXIT_RATE-AK", "label": "Alaska"}, {"file": FD, "id": "FIRM_EXIT_RATE-US", "label": "U.S."}],
-                            "Employer firms that closed all their locations during the year, as a share of all employer firms, percent. Latest: {date}.", suffix="%", dec=0)),
-              section("Openings against closings", (f"Subtracting the exit rate from the entry rate gives net business formation. Alaska's net rate has been negative in {len(neg_yrs)} of {len(xyrs)} years since {xyrs[0]}" + (f", most recently {neg_yrs[-1]}." if neg_yrs else ".")) if xyrs else "",
-                      net_bars,
-                      chart("Firm entry and exit rates, Alaska", "line", [{"file": FD, "id": "FIRM_ENTRY_RATE-AK", "label": "Entry"}, {"file": FD, "id": "FIRM_EXIT_RATE-AK", "label": "Exit"}],
-                            "New firms and closed firms, each as a share of all employer firms, percent. Latest: {date}.", suffix="%", dec=0, **{"from": "1990-01-01"}),
-                      table("Entry, exit and net formation by decade", ["Period", "Alaska entry", "Alaska exit", "Alaska net", "U.S. net"], x_dec,
-                            "Simple averages of annual rates. Net = entry rate minus exit rate.", right=(1, 2, 3, 4)) if x_dec else ""),
-              section("A quicker read: jobs lost at closings", f"Business Dynamics Statistics run about two years behind. The BLS Business Employment Dynamics series counts jobs at establishments that opened or closed each quarter, through {q[-1] if q else 'recent quarters'}.", bed_chart)],
-        notes=["A firm exits when all of its locations stop reporting paid employees. A firm that closes one store but keeps others is not an exit, and a firm that is bought by another is not counted as a closure.",
-               "Exit rate = firm deaths ÷ all employer firms in the same year. Entry rate (on the Firm entry rate page) = age-0 firms ÷ all employer firms, so the two can be subtracted directly.",
-               f"Figures are from the {vint} vintage of the Business Dynamics Statistics. Each new vintage can revise earlier years." if vint else "Each new vintage of the Business Dynamics Statistics can revise earlier years.",
-               "Alaska has about 15,000 employer firms, so 150 more or fewer closures moves the rate by a full percentage point."],
-        sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
-                 src("BLS, Business Employment Dynamics", "https://www.bls.gov/bdm/")],
-        tile=tile(X_AK, {"file": FD, "series": "FIRM_EXIT_RATE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "FIRM_EXIT_RATE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="% of employer firms closed",
-                  period="Mar {prev_year}–Mar {year}", cadence="Yearly", source="Census BDS") if xly else
-             tile(value=fnum(cl_[-1]) if cl_ else None, change="", unit="jobs lost at closings",
-                  period=q[-1] if q else "No data yet", cadence="Quarterly", source="BLS BED")))
-
-    # ---- Jobs at young firms (BDS, firms aged 0-5)
-    ak_y, us_y = fser("YOUNG_EMP_SHARE-AK"), fser("YOUNG_EMP_SHARE-US")
-    yyrs = sorted(set(ak_y) & set(us_y))
-    yly = yyrs[-1] if yyrs else None
-    # first year of the current unbroken run with Alaska below the U.S.
-    above_y = [y for y in yyrs if ak_y[y] >= us_y[y]]
-    cross = (str(int(above_y[-1]) + 1) if above_y and above_y[-1] != yly else None) if yyrs and ak_y[yly] < us_y[yly] else None
-    low_y = min(yyrs, key=lambda y: ak_y[y]) if yyrs else None
-    y_dec = []
-    for d0 in range(1980, 2030, 10):
-        ys = [y for y in yyrs if d0 <= int(y) < d0 + 10]
-        if not ys:
-            continue
-        lab = f"{d0}s" if len(ys) == 10 else f"{ys[0]}–{ys[-1]}"
-        a, u = sum(ak_y[y] for y in ys) / len(ys), sum(us_y[y] for y in ys) / len(ys)
-        y_dec.append((lab, f"{a:.1f}%", f"{u:.1f}%", fnum(a - u, 1, sign=True) + " pts"))
-    Y_AK = {"file": FD, "series": "YOUNG_EMP_SHARE-AK", "dec": 1, "suffix": "%"}
-    P.append(dict(slug="young-firms", group=G, title="Jobs at young firms", row="Business dynamism", status="live" if yly else "planned",
-        lead="The share of Alaska's jobs at firms five years old or younger. Research by John Haltiwanger and others finds that young firms, not small firms as such, account for most net job creation. A falling share means more of the state's work happens at long-established employers and less at businesses that are still growing into their markets.",
-        stats=[stat("Jobs at young firms, {year}", "Alaska, firms aged 0–5, share of all jobs", Y_AK),
-               stat("U.S., {year}", "Same measure, nationwide", {"file": FD, "series": "YOUNG_EMP_SHARE-US", "dec": 1, "suffix": "%"}),
-               stat("Alaska vs. U.S.", "Percentage points, {year}", {"file": FD, "series": "YOUNG_EMP_SHARE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "YOUNG_EMP_SHARE-US"}, "dec": 1, "sign": True, "suffix": " pts"}),
-               stat(f"Alaska, {yyrs[0]}" if yyrs else "Alaska, earliest", "Where the series starts", value=f"{ak_y[yyrs[0]]:.1f}%" if yyrs else "—")],
-        body=[section("The long view",
-                      (f"In {yyrs[0]}, {ak_y[yyrs[0]]:.0f}% of Alaska jobs were at firms five years old or younger, against {us_y[yyrs[0]]:.0f}% nationally: the pipeline and oil-boom years had filled the state with new businesses. The share fell steeply after the 1986 crash and kept falling for two decades." +
-                       (f" It has been below the U.S. share every year since {cross}, with a low of {ak_y[low_y]:.1f}% in {low_y}." if cross else "") +
-                       f" It has recovered a little since, to {ak_y[yly]:.1f}% in {yly}, still below the U.S. share of {us_y[yly]:.1f}%.") if yyrs else "",
-                      chart("Jobs at firms aged 0–5, share of all jobs", "line", [{"file": FD, "id": "YOUNG_EMP_SHARE-AK", "label": "Alaska"}, {"file": FD, "id": "YOUNG_EMP_SHARE-US", "label": "U.S."}],
-                            "Employment at firms in their first six years (ages 0 through 5) as a percentage of total employment, measured each March. Latest: {date}.", suffix="%", dec=0),
-                      table("Average share by decade", ["Period", "Alaska", "U.S.", "Alaska vs. U.S."], y_dec,
-                            "Simple averages of annual shares. The series starts in 1982, the first year firms aged five can be identified.", right=(1, 2, 3)) if y_dec else ""),
-              section("Brand-new firms alone", "Firms in their very first year are the leading edge of this measure. Their share of jobs follows the same path.",
-                      chart("Jobs at new (age 0) firms, share of all jobs", "line", [{"file": FD, "id": "STARTUP_EMP_SHARE-AK", "label": "Alaska"}, {"file": FD, "id": "STARTUP_EMP_SHARE-US", "label": "U.S."}],
-                            "Employment at age-0 firms as a percentage of total employment, March. Gaps are years the Census Bureau withheld Alaska's figure. Latest: {date}.", suffix="%", dec=1)),
-              plan(["Hiring and earnings at young firms by industry, from the Census Bureau's Quarterly Workforce Indicators.",
-                    "Survival: what share of Alaska firms started in a given year are still operating five years later."], title="Still to add")],
-        notes=["A firm is a business and all the locations it owns. Its age counts from the first year it reported paid employees, so an old firm that opens a new location is still old. Firms with no employees are not counted.",
-               "Share = employment at firms aged 0, 1, 2, 3, 4 and 5 ÷ total employment, summed from the Business Dynamics Statistics firm-age tables. If the Census Bureau withholds any one age group for Alaska in a year, that year is left blank instead of estimated.",
-               f"Figures are from the {vint} vintage of the Business Dynamics Statistics, published with a lag of about two years. Each new vintage can revise earlier years." if vint else "Each new vintage of the Business Dynamics Statistics can revise earlier years.",
-               "Part of Alaska's long decline reflects the end of an unusual boom: in the early 1980s oil money and construction created many new firms at once, and as they aged the share fell even without a slowdown in startups."],
-        sources=[src("Census Bureau, Business Dynamics Statistics", "https://www.census.gov/programs-surveys/bds.html"),
-                 src("Haltiwanger, Jarmin and Miranda, \"Who Creates Jobs? Small versus Large versus Young\" (2013)", "https://doi.org/10.1162/REST_a_00288")],
-        tile=tile(Y_AK, {"file": FD, "series": "YOUNG_EMP_SHARE-AK", "calc": "diff_vs", "over": {"file": FD, "series": "YOUNG_EMP_SHARE-US"}, "dec": 1, "sign": True, "after": " pts vs. U.S."}, unit="share of employment",
-                  period="Mar {year}", cadence="Yearly", source="Census BDS") if yly else
-             tile(unit="share of employment", period="No data yet", cadence="Yearly", source="Census BDS")))
 
 
     # ======================= LABOR MARKET =======================

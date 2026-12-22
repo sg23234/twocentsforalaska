@@ -1,5 +1,5 @@
 {
- "_about": "Alaska Marine Highway System traffic, calendar years, from the AMHS Annual Traffic Volume Report. years/passengers/vehicles/regions are updated by scripts/fetch_amhs_traffic.py when a new report is posted (it opens an issue for departures and corridors, which are still entered by hand).",
+ "_about": "Alaska Marine Highway System traffic, calendar years, from the AMHS Annual Traffic Volume Report. years/passengers/vehicles/regions are updated by scripts/fetch_amhs_traffic.py when a new report is posted (it opens an issue for port departures, which are still entered by hand).",
  "source": "Alaska Marine Highway System, Annual Traffic Volume Report 2025",
  "years": [
   "1995",
@@ -186,40 +186,6 @@
    1448,
    1344,
    1319
-  ]
- },
- "corridors": {
-  "_about": "2025 traffic by corridor, built from the ATVR 2025 vessel tables (each vessel's TOTAL row) and link-volume trips. The Southwest region splits into Prince William Sound (Aurora; matches the sum of embarking passengers at Whittier, Valdez, Cordova, Tatitlek and Chenega Bay) and Southwest/Aleutians (Tustumena). Sailings are link-volume trips; they total 3,089 in Southeast and 1,323 in Southwest, vs. 3,094 and 1,319 port departures.",
-  "year": "2025",
-  "rows": [
-   {
-    "name": "Southeast mainline",
-    "vessels": "Columbia, Kennicott",
-    "passengers": 33881,
-    "vehicles": 15882,
-    "sailings": 642
-   },
-   {
-    "name": "Southeast day boats and shuttles",
-    "vessels": "Hubbard, Lituya, LeConte, contract vessel",
-    "passengers": 105438,
-    "vehicles": 31440,
-    "sailings": 2447
-   },
-   {
-    "name": "Prince William Sound",
-    "vessels": "Aurora",
-    "passengers": 24573,
-    "vehicles": 9928,
-    "sailings": 557
-   },
-   {
-    "name": "Southwest and Aleutians",
-    "vessels": "Tustumena",
-    "passengers": 20757,
-    "vehicles": 8601,
-    "sailings": 766
-   }
   ]
  },
  "capital": [

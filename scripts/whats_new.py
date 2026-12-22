@@ -211,31 +211,6 @@ def unemployment():
                 value=f"{v:.1f}%", change=f"{n(v - p, 1, sign=True)} pts y/y" if p is not None else "", means=means)
 
 
-def business_apps():
-    s, us = ser("business-formation", "BABATOTALNSAAK"), ser("business-formation", "BABATOTALNSAUS")
-    if not s:
-        return None
-    d = s["dates"][-1]
-    y, mm = d[:4], d[5:7]
-
-    def ytd(x, yr):
-        return sum(v for dd, v in zip(x["dates"], x["values"]) if dd[:4] == yr and dd[5:7] <= mm)
-    a, b = ytd(s, y), ytd(s, str(int(y) - 1))
-    if not b:
-        return None
-    g = pct(a, b)
-    cmp = ""
-    if us:
-        ua, ub = ytd(us, y), ytd(us, str(int(y) - 1))
-        if ub:
-            gu = pct(ua, ub)
-            cmp = f" Nationally, filings are {word(gu)} {n(abs(gu), 1)}%."
-    means = (f"Alaskans filed {n(a)} applications to start businesses through {FULL[int(mm) - 1]}, "
-             f"{n(abs(g), 1)}% {'more' if g >= 0 else 'fewer'} than a year earlier.{cmp} Applications are an early read on the firms that will open over the next year or two.")
-    return dict(key="bizapps", slug="business-applications", title="Business applications", date=d, freq="monthly",
-                value=n(a), change=f"{n(g, 1, sign=True, suffix='%')} YTD", means=means)
-
-
 def electricity():
     s, us = ser("energy", "AK-ALL"), ser("energy", "US-ALL")
     if not s:
@@ -373,18 +348,6 @@ def productivity():
                 value=n(g, 1, sign=True, suffix="%"), change=d[:4], means=means)
 
 
-def firm_entry():
-    s, us = ser("firm-dynamics", "FIRM_ENTRY_RATE-AK"), ser("firm-dynamics", "FIRM_ENTRY_RATE-US")
-    if not s:
-        return None
-    d, v = s["dates"][-1], s["values"][-1]
-    u = at(us, d) if us else None
-    cmp = f", {'above' if v > u else 'below'} the U.S. rate of {u:.1f}%" if u else ""
-    means = f"New employer firms were {v:.1f}% of all Alaska firms in {d[:4]}{cmp}. A higher entry rate means more new competitors and more turnover."
-    return dict(key="entry", slug="firm-entry", title="Firm entry rate", date=d, freq="annual",
-                value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
-
-
 def business_licenses():
     a = (load("business-licenses") or load("manual/business-licenses")).get("annual") or {}
     fy, new = a.get("fy") or [], a.get("new") or []
@@ -400,33 +363,6 @@ def business_licenses():
     means = f"Alaska issued {n(v)} new business licenses in {fy[-1]}, {word(g, 'up', 'down')} {n(abs(g), 1)}% from {fy[-2]}.{vs_pre}"
     return dict(key="licenses", slug="business-licenses", title="New business licenses", date=f"{fy[-1][2:]}-06-30", freq="fiscal",
                 value=n(v), change=f"{n(g, 1, sign=True, suffix='%')} vs {fy[-2]}", means=means)
-
-
-def firm_exit():
-    s, us, en = ser("firm-dynamics", "FIRM_EXIT_RATE-AK"), ser("firm-dynamics", "FIRM_EXIT_RATE-US"), ser("firm-dynamics", "FIRM_ENTRY_RATE-AK")
-    if not s:
-        return None
-    d, v = s["dates"][-1], s["values"][-1]
-    u, e = (at(us, d) if us else None), (at(en, d) if en else None)
-    cmp = f", against {u:.1f}% nationally" if u else ""
-    net = ""
-    if e is not None:
-        net = f" New firms were {e:.1f}%, so {'more firms closed than opened' if e < v else 'openings outnumbered closings'}."
-    means = f"{v:.1f}% of Alaska employer firms closed for good in {d[:4]}{cmp}.{net}"
-    return dict(key="exit", slug="firm-exit", title="Firm exit rate", date=d, freq="annual",
-                value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
-
-
-def young_firms():
-    s, us = ser("firm-dynamics", "YOUNG_EMP_SHARE-AK"), ser("firm-dynamics", "YOUNG_EMP_SHARE-US")
-    if not s:
-        return None
-    d, v = s["dates"][-1], s["values"][-1]
-    u = at(us, d) if us else None
-    cmp = f", {'above' if v > u else 'below'} the U.S. share of {u:.1f}%" if u else ""
-    means = f"Firms five years old or younger employed {v:.1f}% of Alaska workers in {d[:4]}{cmp}. Young firms account for most net job creation."
-    return dict(key="young", slug="young-firms", title="Jobs at young firms", date=d, freq="annual",
-                value=f"{v:.1f}%", change=f"{n(v - u, 1, sign=True)} pts vs U.S." if u else "", means=means)
 
 
 def population():
@@ -813,16 +749,16 @@ def amhs_traffic():
                 value=f"{v / 1000:,.0f}K", change=f"{n(g, 1, sign=True, suffix='%')} y/y", means=means)
 
 
-ITEMS = [payroll, cpi, wages, participation, unemployment, business_apps, electricity, gas, freight,
-         home_prices, permits, gdp, personal_income, air_freight_price, firm_entry, business_licenses, firm_exit, young_firms, population, postings, net_migration, weekly_wages,
+ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, freight,
+         home_prices, permits, gdp, personal_income, air_freight_price, business_licenses, population, postings, net_migration, weekly_wages,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
-           "bizapps": "business-formation", "elec": "energy", "gas": "natural-gas", "freight": "freight",
+           "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "pi": "personal-income", "airprice": "air-cargo", "prod": "productivity",
-           "entry": "firm-dynamics", "licenses": "business-licenses", "pop": "population", "postings": "job-postings",
+           "licenses": "business-licenses", "pop": "population", "postings": "job-postings",
            "netmig": "migration", "qcew": "qcew",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",

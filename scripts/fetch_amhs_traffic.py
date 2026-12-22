@@ -6,8 +6,8 @@ line per year: YEAR SOUTHEAST SOUTHWEST TOTAL for passengers, then the same for 
 This reads that table, checks that the years already on file still match, and updates
 years / passengers / vehicles / regions in data/manual/amhs.json.
 
-Port departures and the corridor table come from the report's vessel and port tables,
-which don't parse reliably; when a new report is read, those are flagged for a hand update.
+Port departures come from the report's port tables, which don't parse reliably;
+when a new report is read, those are flagged for a hand update.
 
 Usage:  python3 scripts/fetch_amhs_traffic.py
 """
@@ -76,9 +76,9 @@ def main():
     pc.checked(PAGE, am, "atvr", str(year))
     pc.save_manual(PAGE, am)
     pc.resolve_review(key)
-    pc.needs_review(f"atvr-{year}-detail", PAGE, f"AMHS {year} port departures and corridors", url,
-                    f"passenger and vehicle totals for {year} were updated automatically; port departures, "
-                    "ports with traffic and the corridor table still need a hand update from this report")
+    pc.needs_review(f"atvr-{year}-detail", PAGE, f"AMHS {year} port departures", url,
+                    f"passenger and vehicle totals for {year} were updated automatically; port departures "
+                    "and ports with traffic still need a hand update from this report")
     print(f"AMHS traffic: {year}: {r1[2]:,} passengers, {r1[5]:,} vehicles.")
 
 
