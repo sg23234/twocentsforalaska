@@ -2,18 +2,18 @@
  "air-cargo": {
   "source": "fred",
   "latest": {
-   "SMU02000004348100001": "2026-10-01",
-   "SMU02000004340008901": "2026-10-01",
-   "IC1312": "2026-10-01"
+   "SMU02000004348100001": "2026-11-01",
+   "SMU02000004340008901": "2026-11-01",
+   "IC1312": "2026-11-01"
   }
  },
  "claims": {
   "source": "fred",
   "latest": {
-   "AKICLAIMS": "2026-12-05",
-   "AKCCLAIMS": "2026-11-28",
-   "AKINSUREDUR": "2026-11-28",
-   "ICNSA": "2026-12-05"
+   "AKICLAIMS": "2026-12-12",
+   "AKCCLAIMS": "2026-12-05",
+   "AKINSUREDUR": "2026-12-05",
+   "ICNSA": "2026-12-12"
   }
  },
  "cost-of-living": {
@@ -58,12 +58,12 @@
  "energy": {
   "source": "eia",
   "latest": {
-   "AK-ALL": "2026-09-01",
-   "US-ALL": "2026-09-01",
-   "AK-COM": "2026-09-01",
-   "AK-RES": "2026-09-01",
-   "AK-ALL:sales": "2026-09-01",
-   "US-ALL:sales": "2026-09-01"
+   "AK-ALL": "2026-10-01",
+   "US-ALL": "2026-10-01",
+   "AK-COM": "2026-10-01",
+   "AK-RES": "2026-10-01",
+   "AK-ALL:sales": "2026-10-01",
+   "US-ALL:sales": "2026-10-01"
   }
  },
  "freight": {
@@ -76,7 +76,7 @@
    "everts": "2026-12-16",
    "aac": "2026-10-01",
    "usps": "2026-10-04",
-   "fred": "2026-12-14"
+   "fred": "2026-12-21"
   },
   "problems": [],
   "notes": [
@@ -104,18 +104,18 @@
  "hours": {
   "source": "fred",
   "latest": {
-   "SMU02000000500000002": "2026-10-01",
-   "SMU02000002000000002": "2026-10-01",
-   "SMU02000004000000002": "2026-10-01",
-   "SMU02000007000000002": "2026-10-01"
+   "SMU02000000500000002": "2026-11-01",
+   "SMU02000002000000002": "2026-11-01",
+   "SMU02000004000000002": "2026-11-01",
+   "SMU02000007000000002": "2026-11-01"
   }
  },
  "housing": {
   "source": "fred",
   "latest": {
    "AKBPPRIV": "2026-10-01",
-   "PERMITNSA": "2026-10-01",
-   "MORTGAGE30US": "2026-12-10",
+   "PERMITNSA": "2026-11-01",
+   "MORTGAGE30US": "2026-12-17",
    "AKSTHPI": "2026-07-01",
    "USSTHPI": "2026-07-01"
   }
@@ -130,32 +130,32 @@
  "key-sectors": {
   "source": "dolwd",
   "latest": {
-   "Total Nonfarm": "2026-10-01",
-   "Trade, Transportation, Utilities": "2026-10-01",
-   "Trans/Warehouse/Utilities": "2026-10-01",
-   "Construction": "2026-10-01",
-   "Mining and Logging": "2026-10-01",
-   "Oil & Gas": "2026-10-01",
-   "Health Care": "2026-10-01",
-   "Manufacturing": "2026-10-01",
-   "Information": "2026-10-01",
-   "Leisure & Hospitality": "2026-10-01",
-   "Financial Activities": "2026-10-01",
-   "Professional & Business Svcs": "2026-10-01",
-   "Local Government": "2026-10-01",
-   "State Government": "2026-10-01",
-   "Federal Government": "2026-10-01",
-   "Government": "2026-10-01"
+   "Total Nonfarm": "2026-08-01",
+   "Trade, Transportation, Utilities": "2026-08-01",
+   "Trans/Warehouse/Utilities": "2026-08-01",
+   "Construction": "2026-08-01",
+   "Mining and Logging": "2026-08-01",
+   "Oil & Gas": "2026-08-01",
+   "Health Care": "2026-08-01",
+   "Manufacturing": "2026-08-01",
+   "Information": "2026-08-01",
+   "Leisure & Hospitality": "2026-08-01",
+   "Financial Activities": "2026-08-01",
+   "Professional & Business Svcs": "2026-08-01",
+   "Local Government": "2026-08-01",
+   "State Government": "2026-08-01",
+   "Federal Government": "2026-08-01",
+   "Government": "2026-08-01"
   }
  },
  "labor": {
   "source": "fred",
   "latest": {
-   "LBSSA02": "2026-10-01",
+   "LBSSA02": "2026-11-01",
    "CIVPART": "2026-11-01",
-   "AKUR": "2026-10-01",
+   "AKUR": "2026-11-01",
    "UNRATE": "2026-11-01",
-   "SMU02000000500000003": "2026-10-01",
+   "SMU02000000500000003": "2026-11-01",
    "CES0500000003": "2026-11-01"
   }
  },
@@ -197,7 +197,7 @@
  "population": {
   "source": "fred",
   "latest": {
-   "AKPOP": "2025-01-01",
+   "AKPOP": "2026-01-01",
    "B230RC0A052NBEA": "2025-01-01"
   }
  },
@@ -217,11 +217,11 @@
  "spending": {
   "source": "dolwd",
   "latest": {
-   "Total Nonfarm": "2026-10-01",
-   "Government": "2026-10-01",
-   "Local Government": "2026-10-01",
-   "State Government": "2026-10-01",
-   "Federal Government": "2026-10-01"
+   "Total Nonfarm": "2026-08-01",
+   "Government": "2026-08-01",
+   "Local Government": "2026-08-01",
+   "State Government": "2026-08-01",
+   "Federal Government": "2026-08-01"
   }
  }
 }
