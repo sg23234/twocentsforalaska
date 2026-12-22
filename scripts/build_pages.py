@@ -1089,8 +1089,8 @@ def railroad_page(G, tile):
     shares = [("Gravel", part["Gravel"] / tot * 100), ("Interline & other", (part["Interline"] + part["Other"]) / tot * 100),
               ("Coal", part["Coal"] / tot * 100), ("Petroleum", part["Petroleum"] / tot * 100)]
     gravel_chg = part["Gravel"] - bt["Gravel"][k - 1]
-    non_g = tot - part["Gravel"]
-    non_g0 = sum(bt[n][k - 1] for n in ("Coal", "Petroleum", "Interline", "Other"))
+    non_gravel = lambda yr: sum(bt[n][bt["years"].index(yr)] for n in ("Coal", "Petroleum", "Interline", "Other"))
+    non_g, non_g0 = non_gravel(y), non_gravel(bt["years"][k - 1])
 
     hero = (f'<section class="hero" aria-label="Freight moved, {y}"><div class="hn"><b>{t / 1000:.1f}M</b><span class="u">tons of freight, {y}</span>'
             f'<span class="chg">{fnum(chg, 0, suffix="%", sign=True)} vs {yrs[-2]}</span></div>'
@@ -1156,11 +1156,11 @@ def railroad_page(G, tile):
              f'<li>Gravel jumped from {bt["Gravel"][0]:,} to {bt["Gravel"][1]:,} thousand tons in {bt["years"][1]}, supplying more than half of that year\'s '
              f'{fnum(pct(tons[yrs.index(bt["years"][1])], tons[yrs.index(bt["years"][0])]), 0, suffix="%", sign=True)} rise in total tonnage.</li>'
              f'<li>In {bt["years"][2]}, gravel fell by {bt["Gravel"][1] - bt["Gravel"][2]:,} thousand tons, more than the drop in the total.</li>'
-             f'<li>In {y}, ARRC credits an unusually early start to the gravel season; non-gravel freight changed {fnum(pct(non_g, non_g0), 0, suffix="%", sign=True)}.</li>'
+             f'<li>In 2025, ARRC credits an unusually early start to the gravel season; non-gravel freight changed {fnum(pct(non_gravel("2025"), non_gravel("2024")), 0, suffix="%", sign=True)}.</li>'
              '<li>For a read on the consumer economy, interline freight (goods arriving from the Lower 48 by rail barge) and the weekly sailing count are better signals than total tons.</li>'
              '</ul></div>')
 
-    return dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="partial",
+    return dict(slug="railroad-freight", group=G, title="Alaska Railroad freight", row="Physical volumes", status="live",
         lead="The state-owned Alaska Railroad runs from Seward and Whittier to Fairbanks. Its freight volume reflects construction (gravel), power generation (coal), fuel distribution and goods arriving from the Lower 48 by rail barge.",
         body=[hero,
               section("Two tracks", "Annual figures show the railroad's structure; weekly and monthly proxies show what is moving now.", track1, track2),
