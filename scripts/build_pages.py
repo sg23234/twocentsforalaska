@@ -686,7 +686,7 @@ AMHS_CSS = """<style>
 
 
 def amhs_page(G, tile):
-    """Alaska Marine Highway System: traffic vs. departures, corridors, live fleet status."""
+    """Alaska Marine Highway System: traffic vs. departures, live fleet status."""
     am = manual("amhs")
     fl = load("amhs-fleet")
     y, pa, ve = am.get("years", []), am.get("passengers", []), am.get("vehicles", [])
@@ -736,24 +736,7 @@ def amhs_page(G, tile):
         vbars("Passengers since 1995, thousands", y, [round(x / 1000) for x in pa],
               f"Calendar years. Source: {am.get('source', '')}.", dec=0, show_values=True))
 
-    # 3. corridors
-    cr = am.get("corridors", {})
-    rows = cr.get("rows", [])
-    tp = sum(r["passengers"] for r in rows) or 1
-    trows = [[r["name"], r["vessels"], fnum(r["passengers"]), f"{r['passengers'] / tp * 100:.0f}%", fnum(r["vehicles"]), fnum(r["sailings"]),
-              fnum(r["passengers"] / r["sailings"], 0) if r.get("sailings") else "—"] for r in rows]
-    if rows:
-        trows.append(["Total", "", fnum(tp), "100%", fnum(sum(r["vehicles"] for r in rows)), fnum(sum(r["sailings"] for r in rows)),
-                      fnum(tp / sum(r["sailings"] for r in rows), 0)])
-    corridors = section("Where the ferries run",
-        "Day boats and shuttles in northern Southeast carry most riders. The mainline Columbia makes the fewest, longest trips and is the only link to Bellingham; "
-        "no cross-Gulf trips ran in 2024 or 2025.",
-        table(f"Traffic by corridor, {cr.get('year', '')}", ["Corridor", "Vessels", "Passengers", "Share", "Vehicles", "Sailings", "Passengers per sailing"],
-              trows, f"Built from each vessel's {cr.get('year', '')} totals in the AMHS traffic report; the corridor sums match the system totals. Sailings are link-volume trips. "
-              "Commercial container vans by corridor: AMHS's recent traffic reports don't publish van counts, so this column is still to come.",
-              right=(2, 3, 4, 5, 6)))
-
-    # 4. live fleet
+    # 3. live fleet
     def card(v):
         k = "disrupted" if v.get("disrupted") else v.get("kind", "other")
         st = "In service · disrupted" if v.get("disrupted") else v.get("status", "")
@@ -783,7 +766,7 @@ def amhs_page(G, tile):
             src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
     return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
         lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
-        stats=stats, body=[trend, corridors, fleet],
+        stats=stats, body=[trend, fleet],
         notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels.",
                "Southwest includes Prince William Sound, Kodiak, the Kenai Peninsula and the Aleutian chain.",
                f"Vessels operating counts ships the AMHS fleet page lists in service, less any named in an active cancellation or repair notice, out of the {nfleet} ships not laid up"
