@@ -1,5 +1,5 @@
 {
- "_about": "Numbers for the ANC air cargo page (site/air-cargo/). tonnage and world_top (ACI via Wikipedia), landed_weight and us_top (FAA) and half_year (AIAS reports) are updated by scripts/fetch_air_cargo.py on the schedule in scripts/refresh_publications.py; monthly landings come from the AIAS dashboard into data/aias-cargo.json. The rest (one-off studies) is hand-kept: edit and commit. Alaska air transportation jobs are live from FRED (site/data/air-cargo.json) and are not kept here.",
+ "_about": "Numbers for the ANC air cargo page (site/air-cargo/). tonnage and world_top (ACI via Wikipedia), landed_weight and us_top (FAA) and half_year (AIAS reports) are updated by scripts/fetch_air_cargo.py on the schedule in scripts/refresh_publications.py; monthly landings come from the AIAS dashboard into data/aias-cargo.json. Alaska air transportation jobs are live from FRED (site/data/air-cargo.json) and are not kept here.",
  "tonnage": {
   "label": "Cargo handled at ANC, millions of metric tons (freight and mail, including transit)",
   "source": "Airports Council International (ACI World) annual rankings, as compiled on Wikipedia's list of busiest cargo airports",
@@ -35,47 +35,5 @@
   "label": "World's busiest cargo airports, 2025, millions of metric tons",
   "source": "ACI World 2025 preliminary rankings (April 2026)",
   "rows": [["Hong Kong", 5.070], ["Shanghai Pudong", 4.096], ["Anchorage", 3.855], ["Louisville", 3.396], ["Miami", 3.128], ["Memphis", 2.970], ["Seoul Incheon", 2.955], ["Doha", 2.614], ["Taipei Taoyuan", 2.500], ["Guangzhou", 2.439]]
- },
- "landings": {
-  "label": "Aircraft landings at ANC by type, calendar years",
-  "source": "McKinley Research Group for the Anchorage Economic Development Corporation, Ted Stevens Anchorage International Airport Economic Impact Study (Feb 2023), Figure 1",
-  "years": ["2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021"],
-  "cargo": [40133, 36769, 35589, 35473, 38004, 38174, 39928, 41972, 41511, 50803, 54864],
-  "passenger": [50606, 50114, 53987, 52585, 51344, 50700, 47737, 46256, 44785, 27628, 38405]
- },
- "carriers_widebody_2024": {
-  "label": "Share of wide-body freighter landings at ANC by carrier, 2024",
-  "source": "Alaska International Airport System, Overview of ANC Air Cargo Activity 2016–2024",
-  "rows": [["Atlas Air", 18], ["FedEx", 16], ["UPS", 13], ["Kalitta Air", 10], ["Cathay Pacific", 8], ["Korean Air", 5], ["China Airlines", 5], ["EVA Air", 4], ["Cargolux", 3], ["China Southern", 3], ["Air China Cargo", 3], ["Nippon Cargo", 3]]
- },
- "carriers_narrowbody_2024": {
-  "label": "Share of narrow-body (mostly in-state) freighter landings at ANC by carrier, 2024",
-  "source": "Alaska International Airport System, Overview of ANC Air Cargo Activity 2016–2024",
-  "rows": [["Alaska Central Express", 38], ["Northern Air Cargo", 13], ["Alaska Airlines", 11], ["Tatonduk (Everts)", 8], ["Lynden Air Cargo", 7], ["Empire Airlines", 6], ["TransNorthern", 6]]
- },
- "flows_2021": {
-  "source": "McKinley Research Group for AEDC (Feb 2023), Tables 1, 8, 9 and 11",
-  "transit_mt": 1.7, "onoff_mt": 2.0,
-  "asia_to_us_share": 63, "us_to_asia_share": 47,
-  "origins": [["Hong Kong", 511002, 4844], ["Seoul", 431441, 5440], ["Shanghai", 245928, 2555], ["Taipei", 237669, 2525]],
-  "destinations": [["Chicago", 557365, 5768], ["Los Angeles", 315039, 3174], ["Louisville", 275355, 2978], ["New York", 207495, 2114]]
- },
- "jobs_2021": {
-  "source": "McKinley Research Group for AEDC (Feb 2023), Tables 14, 18 and 19",
-  "total": 19070, "direct": 10820, "indirect_induced": 8250, "labor_income_m": 1249.3,
-  "cargo_jobs": 5210, "cargo_labor_income_m": 378.9
- },
- "air_trade_2023": {
-  "source": "AIAS, Overview of ANC Air Cargo Activity 2016–2024, from Census USA Trade Online",
-  "imports_bn": 34.67, "exports_bn": 18.46, "imports_kt": 189.5, "exports_kt": 100.7
- },
- "jet_fuel": {
-  "label": "Jet fuel, millions of gallons a year",
-  "alaska": {"source": "EIA, prime supplier sales of kerosene-type jet fuel, Alaska (series C500050021), thousand gallons a day times days in the year. Statewide, calendar years; EIA stopped publishing this series after 2021.",
-   "years": ["2000", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020"],
-   "kgal_per_day": [2502.9, 2461.9, 2777.1, 2627.4, 2970.9, 3201.9, 3080.9, 2890.8, 2407.6, 2044.3, 2390.2, 2142.6, 2127.4, 2032.4, 1792.4, 1904.5, 1819.7, 1840.0, 1835.0, 1885.3, 2073.9],
-   "values": [916.1, 898.6, 1013.6, 959.0, 1087.3, 1168.7, 1124.5, 1055.1, 881.2, 746.2, 872.4, 782.0, 778.6, 741.8, 654.2, 695.1, 666.0, 671.6, 669.8, 688.1, 759.0]},
-  "anc": {"source": "Alaska DOT&PF, Sustainable Aviation Fuel page (jet fuel uplift at ANC), state fiscal years ending June 30",
-   "years": ["FY2023", "FY2024", "FY2025"], "values": [833, 860, 916.6]}
  }
 }
