@@ -56,7 +56,7 @@
   "latest": {
    "tote": "2026-11-08",
    "arrc": "2027-01",
-   "carlile": "2026-12-09",
+   "carlile": "2026-12-16",
    "nac": "2026-12-16",
    "everts": "2026-12-23",
    "aac": "2026-10-01",
@@ -73,19 +73,19 @@
   "source": "fred",
   "latest": {
    "AKRGSP": "2025-01-01",
-   "AKRQGSP": "2026-04-01",
-   "AKMINRQGSP": "2026-04-01",
-   "AKGOVRQGSP": "2026-04-01",
+   "AKRQGSP": "2026-07-01",
+   "AKMINRQGSP": "2026-07-01",
+   "AKGOVRQGSP": "2026-07-01",
    "AKMINRGSP": "2025-01-01",
    "AKNGSP": "2025-01-01",
    "AKMINNGSP": "2025-01-01",
    "AKPIPETRANRGSP": "2025-01-01",
    "AKPIPETRANNGSP": "2025-01-01",
-   "AKNQGSP": "2026-04-01",
-   "AKMINNQGSP": "2026-04-01",
+   "AKNQGSP": "2026-07-01",
+   "AKMINNQGSP": "2026-07-01",
    "AK_NONOIL_RGSP": "2025-01-01",
    "AK_NONOIL_NGSP": "2025-01-01",
-   "AK_EXMINING_RQGSP": "2026-04-01"
+   "AK_EXMINING_RQGSP": "2026-07-01"
   }
  },
  "hours": {
@@ -169,11 +169,11 @@
  "personal-income": {
   "source": "fred",
   "latest": {
-   "AKOTOT": "2026-04-01",
-   "AKENET": "2026-04-01",
-   "AKODIV": "2026-04-01",
-   "AKEPLA": "2026-04-01",
-   "AKEADJ": "2026-04-01",
+   "AKOTOT": "2026-07-01",
+   "AKENET": "2026-07-01",
+   "AKODIV": "2026-07-01",
+   "AKEPLA": "2026-07-01",
+   "AKEADJ": "2026-07-01",
    "AKPCPI": "2025-01-01",
    "A792RC0A052NBEA": "2025-01-01",
    "AKRPI": "2025-01-01",
@@ -183,9 +183,9 @@
    "AKRPPGOOD": "2025-01-01",
    "AKRPPSERVERENT": "2025-01-01",
    "AKRPPSERVEOTH": "2025-01-01",
-   "AK_NETEARN": "2026-04-01",
-   "AK_TRANSFERS": "2026-04-01",
-   "AK_PI_EX_TRANSFERS": "2026-04-01"
+   "AK_NETEARN": "2026-07-01",
+   "AK_TRANSFERS": "2026-07-01",
+   "AK_PI_EX_TRANSFERS": "2026-07-01"
   }
  },
  "population": {

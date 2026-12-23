@@ -3464,7 +3464,7 @@ def build_sources(P):
 # does: if you add an analytics script, a cookie, a sign-up form or another outside
 # service, update this page in the same change and move TERMS_UPDATED.
 
-TERMS_UPDATED = "December 12, 2026"
+TERMS_UPDATED = "December 23, 2026"
 
 TERMS = [
     ("The short version", [
@@ -3482,11 +3482,6 @@ TERMS = [
          ("Google's privacy notes for Google Fonts", "https://developers.google.com/fonts/faq/privacy"), "."],
         ["The Disruptions page asks the National Weather Service (api.weather.gov) for the weather alerts in effect right now, directly from your browser."],
         ["Pages link to many outside sites, mostly government agencies. Those sites have their own terms and privacy practices."],
-    ]),
-    ("The daily email brief", [
-        ["The site has a daily email brief, sent through Buttondown, an email newsletter service. If you are on the list, Buttondown stores your email address and sends the brief on the site's behalf. Your address is used only to send the brief. It is not sold or shared with anyone else. Every email has an unsubscribe link. Buttondown may record whether an email was opened or a link was clicked; see ",
-         ("Buttondown's privacy policy", "https://buttondown.com/legal/privacy"), "."],
-        ["The brief is drafted by Claude, an AI model, from the figures on the site, and says so at the bottom of each email."],
     ]),
     ("AI-drafted summaries", [
         "AI tools help gather the data, write the code and draft the text on this site. The short summaries labeled “The read” are drafted by Claude, an AI model made by Anthropic, from each page's own figures, and each one is labeled with the date it was drafted.",
