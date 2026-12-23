@@ -2523,7 +2523,7 @@ def pages():
         body=[section("Food prices", "Percent change from a year earlier, urban Alaska.",
                       chart("Food prices, change from a year earlier", "line",
                             [{"file": "cost-of-living", "id": "CUURS49GSAF11", "label": "Groceries", "transform": "yoy_pct"}, {"file": "cost-of-living", "id": "CUURS49GSEFV", "label": "Restaurants", "transform": "yoy_pct"}],
-                            "Latest: {date}. Source: BLS, Urban Alaska CPI.", dec=0, suffix="%", zero=False, **{"from": "2018-01-01"}))],
+                            "Latest: {date}. Source: BLS, Urban Alaska CPI. The restaurant spike in June 2022, and the drop a year later, come from BLS's own published figure for that month.", dec=0, suffix="%", zero=False, **{"from": "2018-01-01"}))],
         sources=[src("BLS, Urban Alaska CPI", "https://www.bls.gov/regions/west/news-release/consumerpriceindex_anchorage.htm")],
         tile=tile({"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, None, unit="food at home, y/y",
                   period="12 months to {date}", cadence="Every 2 months", source="BLS")))
