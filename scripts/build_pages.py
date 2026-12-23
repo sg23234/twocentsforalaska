@@ -553,7 +553,7 @@ def page_html(p):
 </div>
 <script src="/js/ind.js"></script>
 <script src="/js/read.js"></script>
-<script>try{{var o=JSON.parse(localStorage.getItem("tc_opened")||"{{}}");o[{json.dumps(p["slug"])}]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}}catch(e){{}}</script>
+{"".join(f'<script src="{E(x)}"></script>' + chr(10) for x in p.get("scripts", []))}<script>try{{var o=JSON.parse(localStorage.getItem("tc_opened")||"{{}}");o[{json.dumps(p["slug"])}]=Date.now();localStorage.setItem("tc_opened",JSON.stringify(o))}}catch(e){{}}</script>
 </body>
 </html>
 """
@@ -1890,6 +1890,243 @@ def gdp_body():
     ]
 
 
+# ---------------------------------------------------------------- labor market page
+LM_COLORS = {"E": INK, "U": ORANGE, "N": BLUE}
+LM_NAMES = {"E": "Working", "U": "Unemployed", "N": "Not in the labor force"}
+LM_KEYS = "EUN"  # row and column order of the tables in labor-market.json
+LM_FLOWS = {  # key: (short label, what it means)
+    "EU": ("Working to unemployed", "They had a job one month and were looking for one the next: laid off, a season ended, or they quit to look."),
+    "UE": ("Unemployed to working", "They were looking for work one month and had a job the next."),
+    "EN": ("Working to out of the labor force", "They had a job one month and the next were neither working nor looking: retired, in school, caring for family, or done for the season."),
+    "NE": ("Out of the labor force to working", "They went straight into a job without being counted as unemployed in between. Seasonal workers, students and people coming back to work do this."),
+    "UN": ("Unemployed to out of the labor force", "They stopped looking for work. This lowers the unemployment rate without anyone finding a job."),
+    "NU": ("Out of the labor force to unemployed", "They started looking for work but hadn't found a job yet. This raises the unemployment rate even though no one lost a job."),
+}
+LM_CSS = """<style>
+.lm{background:var(--tile);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:4px;padding:18px clamp(12px,3vw,24px) 20px;display:flex;flex-direction:column;gap:10px}
+.lm-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}
+.lm-top p{margin:0;font-size:14px;color:var(--body);max-width:70ch}
+.lm button{font:600 13px var(--sans);color:var(--ink);background:none;border:1px solid var(--ink);border-radius:3px;padding:7px 14px;cursor:pointer}
+.lm g.pool:focus-visible{outline:none} .lm g.pool:focus-visible circle{stroke:var(--accent);stroke-width:4}
+.lm button:focus-visible,.lm g[role=button]:not(.pool):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lm svg.flow{width:100%;height:auto;display:block} .lm svg.flow.narrow{display:none}
+.lm g[role=button]{cursor:pointer}
+.lm g[role=button] .hot{opacity:.16;transition:opacity .15s} .lm g[role=button]:hover .hot,.lm g[role=button].on .hot{opacity:.42}
+.lm g.pool circle{transition:stroke-width .15s;stroke:#fff;stroke-width:3} .lm g.pool:hover circle,.lm g.pool.on circle{stroke:var(--accent);stroke-width:4}
+.lmd{border-top:1px solid var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:8px} .lmd[hidden]{display:none}
+.lmd h3{font-size:20px} .lmd p{margin:0;color:var(--body);font-size:15px;max-width:72ch} .lmd .big{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1;color:var(--ink)}
+.lm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.lmc{background:var(--tile);border:1px solid var(--rule);border-radius:4px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.lmc h3{font-size:19px} .lmc .stat{background:none;border:0;padding:0;min-height:0} .lmc .stat b{order:0;margin:0;font-size:38px} .lmc .stat span{order:1;font-weight:400;font-size:14px;color:var(--body)}
+.lmc .more{font-size:13.5px;margin-top:auto} .lmc figure.chart h3{display:none}
+.lmc .vint{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;line-height:1.45;padding:6px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.lmc .vk{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B7690;margin-right:2px} .lmc .vv{color:var(--ink)} .lmc .vp{font-weight:600}
+@media (max-width:700px){.lm svg.flow.wide{display:none}.lm svg.flow.narrow{display:block}}
+</style>"""
+
+
+def about(v):
+    """An estimate rounded to the nearest hundred, which is as fine as these get."""
+    return f"{int(v / 100 + .5) * 100:,}"
+
+
+def flow_svg(F, levels, narrow=False):
+    """The three groups as circles (area = people) joined by two lanes each (width = people
+    moving a month). site/js/labor-market.js adds the moving dots and the clicks."""
+    if narrow:
+        W, H, k, C = 380, 490, .118, {"E": (80, 330), "U": (190, 84), "N": (308, 330)}
+        fs, fv, gap = 12, 15, 11
+    else:
+        W, H, k, C = 960, 440, .158, {"E": (190, 300), "U": (480, 92), "N": (770, 300)}
+        fs, fv, gap = 14, 17, 13
+    R = {g: k * levels[g] ** .5 for g in LM_KEYS}
+    ppl = lambda a, b: F["people"][LM_KEYS.index(a)][LM_KEYS.index(b)]
+    s = (f'<svg class="flow {"narrow" if narrow else "wide"}" viewBox="0 0 {W} {H}" role="group" '
+         f'aria-label="How many Alaskans move between working, unemployed and not in the labor force in a month">')
+    for a, b in (("E", "U"), ("U", "N"), ("E", "N")):
+        (x0, y0), (x1, y1) = C[a], C[b]
+        L = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5
+        ux, uy = (x1 - x0) / L, (y1 - y0) / L
+        nx, ny = uy, -ux  # points up and to one side of the line
+        pad = {g: 14 if narrow and g == "U" else 0 for g in LM_KEYS}  # keeps the lanes apart at the small circle
+        for f, t, sd in ((a, b, 1), (b, a, -1)):
+            v = ppl(f, t)
+            wd = 5 + v / 1000 * (1.15 if narrow else 1.5)
+            ox, oy = nx * gap * sd, ny * gap * sd
+            p0, p1 = (x0 + ux * (R[a] + pad[a]) + ox, y0 + uy * (R[a] + pad[a]) + oy), (x1 - ux * (R[b] + pad[b]) + ox, y1 - uy * (R[b] + pad[b]) + oy)
+            if f == b:
+                p0, p1 = p1, p0
+            col, key = LM_COLORS[t], f + t
+            s += (f'<g role="button" tabindex="0" data-k="{key}" aria-label="{E(LM_FLOWS[key][0])}: about {about(v)} people a month">'
+                  f'<line x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="transparent" stroke-width="22"></line>'
+                  f'<line class="hot lane" data-n="{max(2, round(v / 500))}" data-c="{col}" x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="{col}" stroke-width="{wd:.1f}"></line></g>')
+    txt = lambda x, y, t, size, col, w=400, anchor="middle": (f'<text x="{x:.0f}" y="{y:.0f}" text-anchor="{anchor}" font-size="{size}" font-weight="{w}" fill="{col}">{E(t)}</text>')
+    if narrow:
+        lab = {("E", "U"): (6, 170, "start"), ("U", "N"): (374, 170, "end"), ("E", "N"): (190, 446, "middle")}
+    else:
+        lab = {("E", "U"): (296, 150, "end"), ("U", "N"): (664, 150, "start"), ("E", "N"): (480, 356, "middle")}
+    short = {"E": "working", "U": "unemployed", "N": "out of labor force"}
+    for (a, b), (x, y, an) in lab.items():
+        for i, (f, t) in enumerate(((a, b), (b, a))):
+            word_ = f"to {short[t]}" if not narrow else {"E": "to work", "U": "to unempl.", "N": "to out"}[t]
+            s += (f'<text x="{x}" y="{y + i * (fv + 5)}" text-anchor="{an}" font-size="{fs}" fill="{BODY}">'
+                  f'<tspan font-size="{fv}" font-weight="700" fill="{LM_COLORS[t]}">{about(ppl(f, t))}</tspan> {E(word_)}</text>')
+    for g in LM_KEYS:
+        x, y = C[g]
+        v = levels[g]
+        num = f"{v / 1000:,.1f}k" if v < 100_000 else f"{v / 1000:,.0f}k"
+        s += (f'<g role="button" tabindex="0" class="pool" data-k="{g}" aria-label="{E(LM_NAMES[g])}: {num} people">'
+              f'<circle cx="{x}" cy="{y}" r="{R[g]:.1f}" fill="{LM_COLORS[g]}"></circle>')
+        if g == "U":
+            s += txt(x, y - R[g] - (31 if narrow else 37), "Unemployed", fs + 1, INK, 600) + txt(x, y - R[g] - 9, num, 21 if narrow else 25, LM_COLORS[g], 700)
+        else:
+            s += txt(x, y + 4, num, 22 if narrow else 32, "#fff", 700)
+            a, b = ("Working", "") if g == "E" else ("Not in the", "labor force")
+            if narrow:
+                s += txt(x, y + R[g] + 18, LM_NAMES[g] if g == "E" else a, fs + 1, INK, 600) + (txt(x, y + R[g] + 33, b, fs + 1, INK, 600) if b else "")
+            else:
+                s += txt(x, y + R[g] + 24, LM_NAMES[g], fs + 1, INK, 600)
+        s += "</g>"
+    return s + "</svg>"
+
+
+def payroll_change_svg(S, n=24):
+    """Monthly change in payroll jobs as bars, with the three-month average as a line."""
+    d, v = S["dates"], S["values"]
+    avg = [None, None] + [sum(v[i - 2:i + 1]) / 3 for i in range(2, len(v))]
+    d, v, avg = d[-n:], v[-n:], avg[-n:]
+    W, H, L, R, T, B = 680, 260, 52, 12, 12, 28
+    top = -(-max(max(v), 0) // 1000) * 1000
+    bot = min(v) // 1000 * 1000 if min(v) < 0 else 0
+    Y = lambda x: T + (top - x) / ((top - bot) or 1) * (H - T - B)
+    slot = (W - L - R) / len(v)
+    X = lambda i: L + slot * (i + .5)
+    s = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Payroll jobs, change from the month before">'
+    g = bot
+    while g <= top:
+        s += (f'<line x1="{L}" x2="{W - R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" stroke="{INK if g == 0 else RULE}"></line>'
+              f'<text x="{L - 6}" y="{Y(g) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUTED}">{fnum(g, sign=True) if g else 0}</text>')
+        g += 1000
+    for i, x in enumerate(v):
+        s += (f'<rect x="{X(i) - slot * .33:.1f}" y="{Y(max(x, 0)):.1f}" width="{slot * .66:.1f}" height="{max(abs(Y(x) - Y(0)), .8):.1f}" fill="{ORANGE if x < 0 else BLUE}">'
+              f"<title>{E(month(d[i]))}: {E(fnum(x, sign=True))}</title></rect>")
+        if d[i][5:7] in ("01", "07") or i == len(v) - 1 and d[i][5:7] not in ("02", "08"):
+            s += f'<text x="{X(i):.1f}" y="{H - 8}" text-anchor="middle" font-size="11" fill="{MUTED}">{E(month(d[i]))}</text>'
+    pts = " ".join(f"{X(i):.1f},{Y(a):.1f}" for i, a in enumerate(avg) if a is not None)
+    return s + f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"></polyline></svg>'
+
+
+def labor_market_page(G, tile):
+    """/labor-market/: people by labor force status and the movement between them
+    (labor-market.json, scripts/fetch_labor_market.py), then the monthly and weekly figures."""
+    d, lab, cl = load("labor-market"), load("labor"), load("claims")
+    S, F = d.get("series") or {}, d.get("flows")
+    ids = {"E": "LASST020000000000005", "U": "LASST020000000000004", "N": "AK_NILF"}
+    if not F or not all(k in S for k in (*ids.values(), "AKNA_CHG", "LASST020000000000007")):
+        return None
+    LM = "labor-market"
+    levels = {g: last(d, i)[1] for g, i in ids.items()}
+    d_lev = last(d, ids["E"])[0]
+    span = f"{month(F['from'])} to {month(F['to'])}"
+    tag = lambda per, cad, source: vintage_html({"period": per, "cadence": cad, "source": source})
+
+    # what opens under the diagram for each group and flow
+    det = ""
+    say = {"E": "Alaskans 16 and older with a job, including the self-employed. Active-duty military aren't counted.",
+           "U": "People without a job who looked for one in the past four weeks, or who are waiting to be called back from a layoff.",
+           "N": "Everyone else 16 and older: retired, in school, caring for family, unable to work, or not looking right now."}
+    for g in LM_KEYS:
+        v, p = levels[g], at(d, ids[g], year_ago(d_lev))
+        yr = f"{about(abs(v - p))} {'more' if v > p else 'fewer'} than a year earlier. " if p and round(v - p, -2) else ""
+        det += (f'<div class="lmd" data-k="{g}" hidden><h3>{E(LM_NAMES[g])}</h3><span class="big">{about(v)} people</span>'
+                f"<p>{E(month(d_lev))}, seasonally adjusted. {E(yr)}{E(say[g])}</p>"
+                + chart(LM_NAMES[g], "line", [{"file": LM, "id": ids[g], "label": LM_NAMES[g], "scale": .001}],
+                        "Thousands of people, monthly, seasonally adjusted. Latest: {date}.", dec=1, suffix="k", zero=False, height=220) + "</div>")
+    for key, (name, means) in LM_FLOWS.items():
+        i, j = LM_KEYS.index(key[0]), LM_KEYS.index(key[1])
+        v, m, r = F["people"][i][j], F["moe"][i][j], F["rates"][i][j]
+        det += (f'<div class="lmd" data-k="{key}" hidden><h3>{E(name)}</h3><span class="big">About {about(v)} a month</span>'
+                f"<p>{E(means)}</p><p>That is {r:.1f}% of the group they left, each month on average, {E(span)}. "
+                f"The likely range is {about(max(v - m, 0))} to {about(v + m)}: the estimate rests on {F['n'][i][j]} people in the survey who made this move.</p></div>")
+    panel = (LM_CSS + '<article class="lm" aria-label="Movement in Alaska\'s labor market"><div class="lm-top">'
+             f"<p><strong>Select any group or flow for details.</strong> Circles show how many Alaskans are in each group ({E(month(d_lev))}). "
+             f"The numbers beside the lanes show how many move in a typical month, averaged over {E(span)}. Each dot is about 500 people.</p>"
+             '<button type="button" data-pause hidden>Pause</button></div>'
+             + flow_svg(F, levels) + flow_svg(F, levels, narrow=True)
+             + f'<div aria-live="polite">{det}</div>'
+             + "<noscript><style>.lmd[hidden]{display:flex}</style></noscript></article>")
+
+    def card(title, head, fig, per, cad, source, more=None):
+        link = f'<a class="more" href="{more[1]}">{E(more[0])} →</a>' if more else ""
+        return f'<article class="lmc"><h3>{E(title)}</h3>{head}{tag(per, cad, source)}{fig}{link}</article>'
+
+    dj, chg = last(d, "AKNA_CHG")
+    ch = S["AKNA_CHG"]["values"]
+    jobs = at(d, "AKNA", dj) * 1000
+    dc = last(cl, "AKICLAIMS")[0]
+    du, ur = last(lab, "AKUR")
+    yr19 = [v for x, v in zip(lab["series"]["AKUR"]["dates"], lab["series"]["AKUR"]["values"]) if x[:4] == "2019"]
+    de, er = last(d, "LASST020000000000007")
+    dw = spec_date({"file": "labor", "series": "SMU02000000500000003", "calc": "yoy_pct"})[0]
+    rs = F["reasons"]
+    reasons = [("Laid off, expects recall", rs["layoff"]), ("Lost job, no recall", rs["lost"]), ("Temporary job ended", rs["temp"]), ("Quit", rs["left"]),
+               ("Coming back to look for work", rs["reentrant"]), ("Looking for a first job", rs["new"])]
+    lost = rs["layoff"] + rs["lost"] + rs["temp"]
+    cards = '<div class="lm-grid">' + "".join([
+        card("New jobless claims", stat("Initial claims in the latest week", spec={"file": "claims", "series": "AKICLAIMS"}),
+             chart("New jobless claims, weekly", "line", [{"file": "claims", "id": "AKICLAIMS", "label": "Alaska"}],
+                   "Not seasonally adjusted: claims climb every fall and winter, so compare with the same time in earlier years.", dec=0, **{"from": "2024-01-01"}),
+             f"Week ending {fdate(dc, 'weekly')}", "Weekly", "U.S. Dept. of Labor", ("Jobless claims", "/jobless-claims/")),
+        card("Payroll jobs, change on the month", stat(f"{fnum(sum(ch[-3:]) / 3, sign=True)} a month over the last three; {fnum(jobs)} jobs in all", value=fnum(chg, sign=True)),
+             f'<figure class="chart"><h3>Payroll jobs, change on the month</h3><div class="plot">{payroll_change_svg(S["AKNA_CHG"])}</div>'
+             "<figcaption>Seasonally adjusted. Line: three-month average. Single months are often revised.</figcaption></figure>",
+             month(dj), "Monthly", "BLS via FRED", ("Payroll jobs by industry", "/payroll-jobs/")),
+        card("Unemployment rate", stat(f"U.S.: {fnum(at(lab, 'UNRATE', du), 1, suffix='%')}. Alaska's 2019 average: {sum(yr19) / len(yr19):.1f}%", value=f"{ur:.1f}%"),
+             chart("Unemployment rate", "line", [{"file": "labor", "id": "AKUR", "label": "Alaska"}, {"file": "labor", "id": "UNRATE", "label": "U.S."}],
+                   "Seasonally adjusted.", dec=1, suffix="%", **{"from": "2019-01-01"}),
+             month(du), "Monthly", "BLS", ("Labor force participation", "/labor-force-participation/")),
+        card("Share of adults working", stat(f"Of everyone 16 and older. Ages 25 to 54: {F['prime_rate']:.1f}%, averaged over {span}", value=f"{er:.1f}%"),
+             chart("Share of adults working", "line", [{"file": LM, "id": "LASST020000000000007", "label": "Alaska"}],
+                   "Employed Alaskans as a percent of the population 16 and older, seasonally adjusted.", dec=1, suffix="%", zero=False, **{"from": "2019-01-01"}),
+             month(de), "Monthly", "BLS; ages 25 to 54 from CPS files"),
+        card("Hourly pay, change from a year earlier", stat("Average hourly earnings, private employers, before inflation",
+             spec={"file": "labor", "series": "SMU02000000500000003", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
+             chart("Hourly pay, change from a year earlier", "line", [{"file": "labor", "id": "SMU02000000500000003", "label": "Alaska", "transform": "yoy_pct"},
+                                                                      {"file": "labor", "id": "CES0500000003", "label": "U.S.", "transform": "yoy_pct"}],
+                   "Percent change over 12 months.", dec=1, suffix="%", zero=False, **{"from": "2021-01-01"}),
+             f"12 months to {month(dw)}", "Monthly", "BLS via FRED", ("Wage growth", "/wage-growth/")),
+        card("Why people are unemployed", stat("of unemployed Alaskans lost a job or had a temporary one end", value=f"{lost:.0f}%"),
+             hbar("Why people are unemployed", reasons, f"Share of the unemployed. Based on {F['reasons_n']} survey interviews with unemployed Alaskans over the period, so small differences don't mean much.",
+                  suffix="%", highlight="^(Laid off|Lost job|Temporary)", lw=220),
+             span, "Monthly", "Estimated from CPS files"),
+    ]) + "</div>"
+    rows = [[LM_NAMES[g]] + [f"{x:.1f}%" for x in F["rates"][i]] for i, g in enumerate(LM_KEYS)]
+    ue = F["rates"][1]
+    matrix = table("Where people are a month later", ["This month"] + [f"{LM_NAMES[g]} next month" for g in LM_KEYS], rows,
+                   f"Read across: each row adds to 100%. Averages for {span}.", right=(1, 2, 3))
+    ck = d.get("checked")
+    return dict(slug="labor-market", group=G, title="Alaska's labor market", row="Labor market", status="live",
+        lead="Who is working, who is looking, and who is doing neither, and how many Alaskans move between those groups in a typical month.",
+        panel=panel,
+        body=[section("The latest numbers", "Checked every morning for new releases" + (f", most recently {fdate(ck, 'daily')}" if ck else "") + ". Each figure shows the period it covers and how often it comes out.", cards),
+              section("The odds of moving", f"Of Alaskans who are unemployed in one month, about {ue[0]:.0f}% are working the next, {ue[1]:.0f}% are still looking and {ue[2]:.0f}% have stopped looking.", matrix)],
+        notes=["The movement figures are this site's own estimates; no agency publishes them for Alaska. They follow the same people from one month's Current Population Survey to the next, using the Census Bureau's public files and the method BLS uses for its national flow figures, then scale the result to match Alaska's official employment and unemployment levels.",
+               f"Alaska's sample is small: about {round(sum(map(sum, F['n'])) / F['months'], -1):.0f} people can be followed from one month to the next. That is why the flows are 12-month averages, rounded to the nearest hundred, and shown with 90% ranges. They also can't show what changed in a single month.",
+               "The number outside the labor force is worked out from the labor force and the participation rate, so it is good to within about 500 people.",
+               "The payroll change here is the federal, seasonally adjusted series. The Payroll jobs page uses the state's own unadjusted count, so the two won't match month by month.",
+               "Hires, quits and job openings are left out because BLS now publishes them for states only once a year."],
+        sources=[src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/"),
+                 src("Census Bureau, Current Population Survey public-use files", "https://www.census.gov/data/datasets/time-series/demo/cps/cps-basic.html"),
+                 src("BLS, national labor force status flows (the method followed here)", "https://www.bls.gov/web/empsit/cps_flows_recent.htm"),
+                 src("FRED, AKNA (Alaska payroll jobs, seasonally adjusted)", "https://fred.stlouisfed.org/series/AKNA"),
+                 src("FRED, AKUR (Alaska unemployment rate)", "https://fred.stlouisfed.org/series/AKUR"),
+                 src("FRED, SMU02000000500000003 (Alaska hourly earnings)", "https://fred.stlouisfed.org/series/SMU02000000500000003"),
+                 src("U.S. Department of Labor, weekly claims", "https://oui.doleta.gov/unemploy/claims.asp")],
+        scripts=["/js/labor-market.js"],
+        tile=tile({"file": "labor", "series": "AKUR", "dec": 1, "suffix": "%"}, {"file": "labor", "series": "UNRATE", "dec": 1, "suffix": "%", "after": " U.S."}, unit="unemployment rate, seas. adj.",
+                  period="{date}", cadence="Monthly", source="BLS", track=["unemp"]))
+
+
 def pages():
     P = []
     ks, col, hou, lab, pop, gdp, en, util = (load(x) for x in
@@ -2181,6 +2418,10 @@ def pages():
                 rows.append((meta["label"].replace("Payroll jobs, ", "").capitalize(), v, v - p, (v / p - 1) * 100))
         tot = [r for r in rows if r[0].startswith("Total")]
         rows = tot + sorted([r for r in rows if not r[0].startswith("Total") and not r[0].startswith(("Mining and logging", "Government (", "Transportation, warehousing"))], key=lambda r: -r[1])
+    lm = labor_market_page(G, tile)
+    if lm:
+        P.append(lm)
+
     P.append(dict(slug="payroll-jobs", group=G, title="Payroll jobs", row="Labor market", status="live",
         lead="The number of wage and salary jobs in Alaska, counted from a monthly survey of employers by the Alaska Department of Labor and Workforce Development. It is the most timely broad measure of the state's economy.",
         stats=[stat("Payroll jobs, {date}", "Not seasonally adjusted", {"file": "key-sectors", "series": "Total Nonfarm", "scale": 0.001, "dec": 1, "suffix": "k"}),

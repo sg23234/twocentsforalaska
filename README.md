@@ -30,12 +30,13 @@ scripts/
   write_summaries.py         ← gathers each page's material for "The read" and checks every number in a draft
   fetch_freight.py           ← collects carrier tariffs and fuel surcharges, logs every change, builds the freight index
   fetch_airfare.py           ← BTS airfares: quarterly average fares (TransStats) and monthly DB1C ticket files
+  fetch_labor_market.py      ← labor market levels (BLS, FRED) and month-to-month flows estimated from Census CPS files
   fetch_nonresident.py       ← DOLWD worker residency data page: nonresident share of workers and wages
   build_pages.py             ← writes every box's page, the front-page matrix and /sources/ from the PAGES list
 .github/workflows/
   refresh-data.yml           ← runs both scripts on the 2nd and 16th, and whenever scripts,
                                manual data or pages change; commits the results
-  refresh-daily.yml          ← every morning: Cook Inlet gas storage and production (AOGCC)
+  refresh-daily.yml          ← every morning: jobless claims, unemployment, pay and the labor market page; Cook Inlet gas storage and production (AOGCC)
                                and Anchorage degree days for the Railbelt natural gas page;
                                AMHS fleet status for the ferry page
   refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares, nonresident workers
@@ -64,6 +65,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Education | — (no charts) | — |
 | North Slope oil | ANS West Coast price and production logged daily from DNR (`fetch_oil.py`), WTI and Brent (FRED), Alaska production and ANS first purchase price (EIA API) | — |
 | Jobless claims | Weekly UI claims (DOL via FRED), sector jobs (DOLWD) and weekly hours (BLS via FRED) | — |
+| Alaska's labor market | People working, unemployed and not in the labor force, monthly (BLS API), seasonally adjusted payroll jobs (FRED), and how many people move between the groups: a 12-month average this site estimates from the Census Bureau's CPS public-use files (`fetch_labor_market.py` → `data/labor-market.json`, checked daily; method in the script's header). Also uses `claims.json` and `labor.json`, now refreshed daily | — |
 | Port of Alaska tonnage | Found and read weekly by `fetch_port.py`: newest ten-year dock tonnage report (annual), Port Commission packets and the city's quarterly PVR reports (year to date by commodity) → `data/port.json` | Older years, Army Corps history and modernization facts (`manual/port-tonnage.json`) |
 | Alaska Marine Highway System | Fleet status and service notices, checked daily (`fetch_amhs.py` → `data/amhs-fleet.json`); traffic by year and region, and port departures, from each new Annual Traffic Volume Report (`fetch_amhs_traffic.py` → `manual/amhs.json`) | — (an issue opens if a new report's port departures tables don't add up) |
 | Weather and port disruptions | NWS alerts live in the browser (`js/alerts.js`) and a daily count (`fetch_alerts.py`); rules in `manual/disruption-rules.json` | Port, road and barge notices (`manual/disruption-notices.json`) |
