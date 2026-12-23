@@ -185,7 +185,9 @@ Every box on the front page links to its own page. They are built from the `PAGE
 
 ### Current account
 
-The Current account page is an estimate built line by line from `site/data/manual/current-account.json`: each line has a value, a low-high range, a confidence grade, how it was estimated and its source, all in billions of dollars. `build_pages.py` adds the lines up, works out the goods-and-services balance as GDP minus household consumption, private investment and state and local government spending, and combines the ranges. Change a number in the JSON and rebuild; the page and the front-page panel follow. The measured lines fill themselves from fetched data for the estimate's year, so revisions flow through: GDP and household consumption (FRED), household investment income (FRED `AKODIV` times the line's `share`), nonresident wages (`data/nonresident-workers.json`) and crude oil volume (TAPS throughput in `data/oil.json` times the line's hand-set `price`). The remaining lines are estimates to review once a year after BEA's fall release.
+The Current account page is one estimate for one calendar year, kept in `site/data/manual/current-account.json` in millions of dollars. Each line has a value, a low and a high (low is always worse for Alaska's balance, and money out is negative), a confidence grade, how it was estimated and its source. `build_pages.py` adds the lines up, combines the ranges (root of the sum of squares) and groups the lines into the page's bars; the page and the front-page panel both follow. The file also holds the cross-check (saving minus investment) and the balance under three ways of counting Permanent Fund income.
+
+Nothing on this page updates automatically. The figures come from a separate workbook, and mixing in newer data line by line would leave the total and its cross-check out of step. To move to a new year, replace the file's numbers from a new workbook, then reread the page's text: a few figures in "What could change the answer" and the data notes are typed in `current_account_page()`.
 
 ### Freight rate index
 
