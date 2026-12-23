@@ -656,12 +656,59 @@ def young_costs():
         pay = wages.get(ar["fips"])
         pay_m = pay * 52 / 12 if pay else None
         tot = rent + care + fl
-        rows.append(dict(slug=ar["slug"], name=ar["name"], airport=ar["airport"], rent=rent, care=care, fare=fare, flights=fl,
+        rows.append(dict(slug=ar["slug"], name=ar["name"], fips=ar["fips"], airport=ar["airport"], rent=rent, care=care, fare=fare, flights=fl,
                          total=tot, no_care=rent + fl, pay=pay_m, share=tot / pay_m * 100 if pay_m else None))
     info = dict(rent_year=ly, fare_year=yrs[-1] if yrs else None, care_year=(m.get("childcare") or {}).get("year"),
                 pay_year=(qc.get("annual") or {}).get("year"), flights=k)
     return rows, info
 
+
+
+def young_compare():
+    """The ten-area comparison on the Young-worker page: the five Alaska areas from young_costs()
+    plus the five counties outside Alaska that the most Alaskans move to (manual 'outside').
+    Rent here is the ACS one-bedroom median gross rent for every area (data/outside-costs.json),
+    because the Alaska rental survey has no national equivalent; childcare for the outside areas
+    is each state's own market rate survey (manual 'outside_childcare', None where there is no
+    comparable figure, which leaves total and share empty). Returns (rows, info)."""
+    home, info = young_costs()
+    m, oc = load("manual/young-worker"), load("outside-costs")
+    acs = (oc.get("rent") or {}).get("areas") or {}
+    fares = (oc.get("fares") or {}).get("airports") or {}
+    wages = (oc.get("wages") or {}).get("counties") or {}
+    occ = m.get("outside_childcare") or {}
+    k = info.get("flights") or m.get("flights_per_year", 2)
+    rows = []
+    for r in home:
+        rent = (acs.get(r["fips"]) or {}).get("rent")
+        if not rent:
+            continue
+        tot = rent + r["care"] + r["flights"]
+        rows.append({**r, "rent": rent, "total": tot, "no_care": rent + r["flights"], "outside": False,
+                     "share": tot / r["pay"] * 100 if r.get("pay") else None})
+    for ar in m.get("outside") or []:
+        rent = (acs.get(ar["fips"]) or {}).get("rent")
+        fare = fares.get(ar["airport"])
+        if not rent or not fare:
+            continue
+        care = (occ.get(ar["slug"]) or {}).get("price")
+        fl = k * fare / 12
+        pay = (wages.get(ar["fips"]) or {}).get("wage")
+        pay_m = pay * 52 / 12 if pay else None
+        tot = rent + care + fl if care else None
+        rows.append(dict(slug=ar["slug"], name=ar["name"], county=ar.get("county"), fips=ar["fips"], airport=ar["airport"],
+                         rent=rent, care=care, fare=fare, flights=fl, total=tot, no_care=rent + fl, pay=pay_m,
+                         share=tot / pay_m * 100 if tot and pay_m else None, outside=True))
+    mig = oc.get("migration") or {}
+    yrs = mig.get("years") or []
+    picked = {a["fips"] for a in m.get("outside") or []}
+    skipped = m.get("outside_skipped") or {}
+    top = [t["fips"] for t in (mig.get("top") or []) if t["fips"] not in skipped][:len(picked)]
+    info = {**info, "acs_year": (oc.get("rent") or {}).get("year"), "out_fare_year": (oc.get("fares") or {}).get("year"),
+            "out_pay_year": (oc.get("wages") or {}).get("year"),
+            "mig_years": f"{yrs[0]} to {yrs[-1]}" if yrs else "", "mig_top": mig.get("top") or [],
+            "mig_changed": bool(top) and set(top) != picked, "mig_picked": picked, "mig_skipped": skipped}
+    return rows, info
 
 def young_worker():
     rows, info = young_costs()
