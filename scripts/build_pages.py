@@ -2731,6 +2731,27 @@ def pages():
 PI_SPEC = {"file": "personal-income", "series": "AKOTOT", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}
 
 
+def adjusted_per_capita():
+    """This site's own estimate: BEA's per capita income less the wages Alaska DOLWD counts as paid
+    to nonresidents that BEA's gross outflow doesn't already take out, for the latest year all the
+    sources cover. The wage gap and head count are worked out as in nonresident_page(), so the two
+    pages agree. Empty if a source is missing that year."""
+    d, tot, fl = load("personal-income"), load("nonresident-workers").get("totals") or {}, load("bea-residence-flows")
+    pi = (d.get("series") or {}).get("AKOTOT") or {}
+    out = dict(zip(fl.get("years") or [], fl.get("outflows") or []))
+    for y in sorted(tot, reverse=True):
+        pc, us = at(d, "AKPCPI", f"{y}-01-01"), at(d, "A792RC0A052NBEA", f"{y}-01-01")
+        q = [v for dt, v in zip(pi.get("dates", []), pi.get("values", [])) if dt.startswith(y) and v is not None]
+        wages, left = tot[y].get("nonres_wages"), out.get(int(y))
+        if not (pc and us and len(q) == 4 and wages and left is not None):
+            continue
+        people = sum(q) / 4 * 1e6 / pc          # millions of dollars / dollars per person
+        gap = wages - left * 1e3                # BEA's flows are in thousands
+        return dict(year=y, pc=pc, us=us, wages=wages / 1e9, out=left / 1e6, gap=gap / 1e9,
+                    cut=gap / people, adj=pc - gap / people)
+    return {}
+
+
 def pi_facts():
     """Figures the personal income page quotes in its text, read at build time."""
     d, nr = load("personal-income"), load("nonresident-workers")
@@ -2783,11 +2804,32 @@ def personal_income_page(tile):
                      + (f" (it takes out {bn(out, dec=2)} earned by people living elsewhere and adds back what Alaskans earn in other states)" if out is not None else "")
                      + ". BEA estimates the flow mostly from Census commuting data, which may miss short seasonal stays, so most of the wages DOLWD counts as nonresident remain in BEA's resident income. See ",
                      ("Where the paychecks go", "/nonresident-workers/"), ".")
+    a, adjusted = adjusted_per_capita(), ""
+    if a:
+        hund = lambda v: fnum(round(v, -2), 0, "$")
+        side = lambda v: f"{abs(v / a['us'] - 1) * 100:.0f}% {'above' if v >= a['us'] else 'below'}"
+        be = (a["pc"] - a["us"]) / a["cut"] * 100   # share of the gap at which Alaska equals the U.S.
+        adjusted = section("Income per person, adjusted for nonresident wages",
+            f"Without the wages Alaska's labor department counts as paid to nonresidents, income per person in {a['year']} would be as low as {hund(a['adj'])}, not the {fnum(a['pc'], 0, '$')} BEA reports. "
+            f"That would move Alaska from {side(a['pc'])} the U.S. average to about {side(a['adj'])} it.",
+            table(f"From BEA's figure to the adjusted one, {a['year']}", ["", "Per person"],
+                  [("BEA per capita personal income", fnum(a["pc"], 0, "$")),
+                   (f"Nonresident wages still counted in it ({bn(a['gap'])})", "about " + fnum(-round(a["cut"], -2), 0, "$")),
+                   ("Adjusted for nonresident wages", "about " + hund(a["adj"])),
+                   ("U.S. per capita personal income", fnum(a["us"], 0, "$"))],
+                  "The adjustment is this site's calculation, not a BEA figure. Sources: BEA; Alaska DOLWD.", right=(1,)),
+            textlinks("Why adjust it", [
+                para(f"Personal income is meant to count only people who live here. The state counts {bn(a['wages'])} in {a['year']} wages paid to nonresidents, but BEA takes out only {bn(a['out'])}. "
+                     f"The other {bn(a['gap'])} stays in Alaska's income, while most of the people who earned it aren't counted in its population."),
+                para("Treat the adjusted figure as a high-end correction. The state counts people as nonresidents if they haven't applied for a dividend, which includes some newcomers who do live here. "
+                     + (f"Alaska falls below the U.S. average if more than about {be:.0f}% of the {bn(a['gap'])} belongs to people who live elsewhere. " if 0 < be < 100 else "")
+                     + "See ", ("Where the paychecks go", "/nonresident-workers/"), ".")]))
     pfd = ""
     if f.get("pfd_drop"):
         pfd = (f"Transfer receipts fell by about ${f['pfd_drop']:.1f}B at an annual rate from the fourth quarter of 2022 to the first quarter of 2023, "
                "when the dividend dropped from $3,284 (including a $662 energy relief payment) to $1,312.")
     body = [
+        adjusted,
         section("Where the income comes from", "Billions of dollars per year. BEA splits personal income into earnings (after social insurance contributions, counted where workers live), investment income, and transfers such as Social Security, Medicare, Medicaid and the Permanent Fund dividend.",
                 chart("Personal income by source", "line", [{"file": PI, "id": "AK_NETEARN", "label": "Earnings", "scale": 0.001},
                                                             {"file": PI, "id": "AKODIV", "label": "Dividends", "scale": 0.001},
@@ -2804,6 +2846,8 @@ def personal_income_page(tile):
         "In BEA's seasonally adjusted quarterly figures, the October dividend payment doesn't show up as a fourth-quarter spike. A change in the dividend shifts transfer receipts for the whole year instead. " + pfd,
         "FRED doesn't carry Alaska's transfer receipts as a series, so this page works them out from BEA's own definition: personal income minus net earnings by place of residence and dividends, interest and rent.",
         "Quarterly figures are seasonally adjusted annual rates in current dollars. Real (price-adjusted) personal income is published only once a year, and BEA adjusts it for both national inflation and Alaska's price level.",
+        (f"The adjusted per person figure stops at {a['year']}, the latest year in the state's nonresident report, and updates when the next one comes out. It subtracts gross wages, while BEA's income leaves out social insurance contributions and includes employer-paid benefits. "
+         "The state's count leaves out federal workers, the military and the self-employed, including most commercial fishermen. The other figures on this page, including real income, are BEA's and are not adjusted.") if a else "",
         rpp_note,
         "Regional price parities are a statewide average. Prices in rural Alaska, where much of the food and fuel is flown or barged in, are higher than the statewide figure suggests.",
         "State personal income comes out about three months after each quarter, on the same day as state GDP. Every September, BEA revises several years at once.",
@@ -2821,7 +2865,7 @@ def personal_income_page(tile):
                src("FRED, AKRPPALL (regional price parity, all items)", "https://fred.stlouisfed.org/series/AKRPPALL"),
                src("Alaska DOLWD, worker residency data", "https://live.laborstats.alaska.gov/data-pages/alaska-worker-residency-information")]
     return dict(slug="personal-income", group="Macro", title="Personal income", row="Macro", status="live",
-        lead="What Alaskans earn and receive, from the Bureau of Economic Analysis: pay from work, investment income, and transfers, including the Permanent Fund dividend. Unlike GDP, it counts income where people live, so it includes the dividend and leaves out pay that goes to workers living outside the state.",
+        lead="What Alaskans earn and receive, from the Bureau of Economic Analysis: pay from work, investment income, and transfers, including the Permanent Fund dividend. Unlike GDP, it counts income where people live, so it includes the dividend and is meant to leave out pay that goes to workers living outside the state, though BEA takes out only a small part of it.",
         body=body, notes=[n for n in notes if n], sources=sources,
         tile=tile(PI_SPEC, None, unit="personal income, annual rate", period="{date}", cadence="Quarterly", source="BEA"))
 
@@ -3260,6 +3304,9 @@ def macro_panel(slug, P, big=False):
                 sub("U.S. per capita, {year}", {"file": "personal-income", "series": "A792RC0A052NBEA", "prefix": "$"}),
                 sub("Real per capita, {year}", {"file": "personal-income", "series": "AKRPIPC", "prefix": "$"}),
                 sub("Residence adjustment, {date}", {"file": "personal-income", "series": "AKEADJ", "scale": 0.001, "dec": 0, "prefix": "$", "suffix": "M"})]
+        a = adjusted_per_capita() if big else {}
+        if a:   # the page only: a year behind BEA's figure, so it carries BEA's number for the same year
+            subs.insert(2, f'<div class="stat"><b>{fnum(round(a["adj"], -2), 0, "$")}</b><span>Per capita, adjusted for nonresident wages, {a["year"]}</span><em>BEA: {fnum(a["pc"], 0, "$")}. The truth is likely in between</em></div>')
         more = "Personal income page →"
     else:
         kick, title = "External balance", "Current account"
