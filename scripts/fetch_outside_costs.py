@@ -52,7 +52,7 @@ def get(url, tries=3, timeout=120):
     for attempt in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-                return r.read().decode("utf-8", "replace")
+                return r.read().decode("utf-8-sig", "replace")   # some IRS files start with a byte-order mark
         except urllib.error.HTTPError as e:
             if e.code == 404 or attempt == tries - 1:
                 raise
