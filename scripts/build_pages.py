@@ -2223,20 +2223,7 @@ def pages():
                             cmp_rows, "Tonnage: ACI via the airport. Prices: BLS inbound air freight price index for Asia.", right=(1, 2)) if cmp_rows else ""),
               section("Jobs", "Payroll jobs at airlines in Alaska, live from the Bureau of Labor Statistics. This counts passenger and cargo airlines alike; ground handling, fueling and freight forwarding are counted in other industries.",
                       chart("Air transportation jobs, Alaska", "line", [{"file": "air-cargo", "id": "SMU02000004348100001", "label": "Air transportation", "scale": 1000}],
-                            "Monthly, not seasonally adjusted. Latest: {date}. Source: BLS via FRED, SMU02000004348100001.", **{"from": "2005-01-01"})),
-              section("What's changing", "",
-                      bullets("Trade rules", [
-                          "The U.S. ended the $800 duty-free allowance for small parcels: for China in May 2025, for everyone that August.",
-                          "Cross-border e-commerce by air dropped, and NorthLink Aviation's planned e-commerce hub at ANC stalled.",
-                          "ANC's tonnage kept growing as general freight and electronics filled the gap.",
-                          "FedEx cut Anchorage landings about 12% in early 2025; Kalitta, China Airlines and EVA Air added flights."]),
-                      bullets("Room to park", [
-                          "Wide-body parking is tight: in heavy snow, carriers without reserved spots divert.",
-                          "Private projects planned: NorthLink's 120-acre South Airpark campus (up to 11 hardstands), Alaska Cold Cargo Storage on the North Airpark, and six hardstands from Alaska Airport Partners on the West Airpark.",
-                          "The state lists $126 million for nine more airport-run hardstands."]),
-                      bullets("Fairbanks as the backup", [
-                          "Fairbanks, about 260 miles north, is ANC's main diversion airport.",
-                          "Its cargo nearly tripled in the first half of 2026, from 12,161 to 35,399 metric tons, during storms and summer construction at ANC."]))],
+                            "Monthly, not seasonally adjusted. Latest: {date}. Source: BLS via FRED, SMU02000004348100001.", **{"from": "2005-01-01"}))],
         notes=["Tonnage counts freight and mail loaded, unloaded or in transit. Anchorage is the only top-10 airport whose count includes transit freight that stays aboard, so ANC's world rank overstates how much freight is handled on the ground.",
                "Landed weight is the certificated maximum landing weight of the all-cargo aircraft that land, summed over the year. It measures flights, not freight, and is what the FAA uses to share out cargo grants to airports.",
                "ACI revises earlier years; the series here uses each year's figure as published with that year's ranking. The 2014 figure is from Air Cargo World. 2025 is preliminary.",
@@ -2251,9 +2238,7 @@ def pages():
                  src("FHWA, Freight Facts and Figures 2010, Table 3-10 (landed weight 2000–2008)", "https://ops.fhwa.dot.gov/freight/freight_analysis/nat_freight_stats/docs/10factsfigures/table3_10hist.htm"),
                  src("FHWA, Freight Facts and Figures 2013, Table 3-7 (landed weight 2009–2012)", "https://ops.fhwa.dot.gov/freight/freight_analysis/nat_freight_stats/docs/13factsfigures/table3_07.htm"),
                  src("FRED, Air transportation jobs in Alaska (SMU02000004348100001)", "https://fred.stlouisfed.org/series/SMU02000004348100001"),
-                 src("BLS via FRED, Inbound air freight price index, Asia (IC1312)", "https://fred.stlouisfed.org/series/IC1312"),
-                 src("The Loadstar, Atlas Air trims Anchorage operations as Fairbanks emerges as fallback", "https://theloadstar.com/atlas-air-trims-anchorage-operations-as-fairbanks-emerges-as-fallback/"),
-                 src("The Loadstar, Ecommerce hopes for Anchorage tied in red tape, but airport traffic grows", "https://theloadstar.com/ecommerce-hopes-for-anchorage-tied-in-red-tape-but-airport-traffic-grows/")],
+                 src("BLS via FRED, Inbound air freight price index, Asia (IC1312)", "https://fred.stlouisfed.org/series/IC1312")],
         tile=tile(value=fnum(h_a[-1] / 1e6, 2, suffix="M") if h_a else "—", change=f"{fnum(h_chg, 1, suffix='%', sign=True)} y/y" if h_chg is not None else "",
                   unit="metric tons",
                   period=h_p[-1] if h_p else "No data yet", cadence="Twice a year", source="Alaska airports (AIAS)", track=["anccargo"])))
