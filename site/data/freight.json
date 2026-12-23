@@ -107,9 +107,9 @@
   {
    "mode": "Air",
    "label": "Everts fuel surcharge",
-   "value": 35.0,
+   "value": 33.0,
    "unit": "%",
-   "effective": "2026-12-16",
+   "effective": "2026-12-23",
    "url": "https://evertsair.com/cargo/rates"
   },
   {
@@ -146,7 +146,7 @@
    "tax": 112.5,
    "total": 1912.5,
    "jan2025": 1388.6292,
-   "everts": 1477.40625,
+   "everts": 1455.5187500000002,
    "bypass": 594.0
   }
  },

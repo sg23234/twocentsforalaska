@@ -10343,6 +10343,14 @@
    "url": "https://evertsair.com/cargo/rates"
   },
   {
+   "source": "everts",
+   "key": "fsc",
+   "value": 33.0,
+   "effective": "2026-12-23",
+   "seen": "2026-12-23",
+   "url": "https://evertsair.com/cargo/rates"
+  },
+  {
    "source": "nac",
    "key": "AKN:1",
    "value": 0.77,
