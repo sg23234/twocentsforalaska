@@ -1,4 +1,4 @@
-"""Data for the labor market page (/labor-market/) -> site/data/labor-market.json.
+"""Data for the labor market visual (/visuals/) -> site/data/labor-market.json.
 Runs every morning (refresh-daily.yml) and picks up whatever has been published since.
 
 Levels, monthly and seasonally adjusted

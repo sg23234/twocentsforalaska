@@ -5,7 +5,7 @@ name: Refresh gas storage, oil prices, weather alerts and labor market (daily)
 # price and production plus WTI/Brent and EIA production for North Slope oil; and
 # NWS alerts for the weather and port disruptions log; and the AMHS fleet status page
 # and service notices for the Alaska Marine Highway System page; and jobless claims,
-# unemployment, payroll jobs, pay and the CPS survey files for the labor market page.
+# unemployment, payroll jobs, pay and the CPS survey files for the labor market visual.
 on:
   schedule:
     - cron: "23 17 * * *"   # 8:23 a.m. Alaska standard time, every day
