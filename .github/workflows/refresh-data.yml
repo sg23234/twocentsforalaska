@@ -118,7 +118,7 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}   # the Census data API requires a free key
         run: python3 scripts/fetch_lfp_age.py
 
-      - name: Fetch out-of-state inputs for the Young-worker page (IRS migration, Census ACS rent, QCEW)
+      - name: Fetch out-of-state inputs for the Rent and childcare for young workers page (IRS migration, Census ACS rent, QCEW)
         id: outside
         continue-on-error: true
         env:

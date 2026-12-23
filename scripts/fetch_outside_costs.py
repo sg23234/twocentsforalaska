@@ -1,4 +1,4 @@
-"""Inputs for the out-of-state areas on the Young-worker cost of living page.
+"""Inputs for the out-of-state areas on the Rent and childcare for young workers page.
 
 The page compares five Alaska areas with the five counties outside Alaska that the most
 Alaskans move to. The out-of-state areas are listed under "outside" in
@@ -148,7 +148,7 @@ def main():
     home = [a["fips"] for a in m.get("areas") or []]
     fips = [a["fips"] for a in outside]
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
-    d = {"_about": "Inputs for the out-of-state areas on the Young-worker cost of living page, kept up to date by "
+    d = {"_about": "Inputs for the out-of-state areas on the Rent and childcare for young workers page, kept up to date by "
                    "scripts/fetch_outside_costs.py. See that script for sources.", **{k: v for k, v in old.items() if k != "_about"}}
     failed = []
 

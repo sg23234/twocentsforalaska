@@ -1,4 +1,4 @@
-"""Watch for a new Alaska Child Care Market Price Survey (Young-worker costs page).
+"""Watch for a new Alaska Child Care Market Price Survey (Rent and childcare for young workers page).
 
 The state's Child Care Program Office runs the survey every two to three years (2017,
 2019, 2021, 2023, ...); UAA's Institute of Social and Economic Research writes the report.
