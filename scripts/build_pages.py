@@ -1852,6 +1852,14 @@ def gdp_facts():
     if len(qs) >= 2:
         a, b = qs[-2], qs[-1]
         f.update(q=fdate(b, "quarterly"), q_nom=((nq[b] / nq[a]) ** 4 - 1) * 100, q_real=((rq[b] / rq[a]) ** 4 - 1) * 100)
+    # BEA's pipeline GDP against the oil that moved: first and latest years with both.
+    t = (load("oil").get("series") or {}).get("TAPS-A") or {"dates": [], "values": []}
+    pipe, taps = m("AKPIPETRANNGSP"), dict(zip(t["dates"], t["values"]))
+    ps = sorted(set(pipe) & set(taps))
+    if ps:
+        a, b = ps[0], ps[-1]
+        f.update(pipe_y0=a[:4], pipe_y=b[:4], pipe0=pipe[a] / 1000, pipe=pipe[b] / 1000, taps_chg=(taps[b] / taps[a] - 1) * 100,
+                 pipe_bbl=pipe[b] * 1e6 / (taps[b] * 365))
     return f
 
 
@@ -1882,12 +1890,21 @@ def gdp_body():
                                                                 {"file": G_, "id": "AKMINNGSP", "label": "Oil & gas", "div": {"file": G_, "series": "AKMINRGSP", "scale": 100}},
                                                                 {"file": G_, "id": "AK_NONOIL_NGSP", "label": "Non-oil", "div": {"file": G_, "series": "AK_NONOIL_RGSP", "scale": 100}}],
                       "2017 = 100. Annual. Oil & gas is BEA's whole mining sector. Latest: {date}. Source: BEA via FRED; worked out from BEA figures (see Data notes).", dec=0, zero=False)),
-        section("Quarterly growth", "Percent change at an annual rate: real GDP, total and non-oil, and nominal GDP.",
+        section("Quarterly growth", "Percent change at an annual rate: real GDP, total and excluding mining (which includes oil and gas), and nominal GDP.",
                 chart("Quarterly GDP growth", "bars", [{"file": G_, "id": "AKRQGSP", "label": "Real", "transform": "qgrowth"},
-                                                       {"file": G_, "id": "AK_NONOIL_RQGSP", "label": "Real non-oil", "transform": "qgrowth"},
+                                                       {"file": G_, "id": "AK_EXMINING_RQGSP", "label": "Real excl. mining", "transform": "qgrowth"},
                                                        {"file": G_, "id": "AKNQGSP", "label": "Nominal", "transform": "qgrowth"}],
-                      "Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"})),
+                      "Excluding mining still includes pipelines, which BEA reports only once a year. Latest: {date}.", dec=1, suffix="%", **{"from": "2022-01-01"})),
     ]
+
+
+def pipeline_note():
+    f = gdp_facts()
+    if not f.get("pipe_y"):
+        return []
+    return [f"BEA's pipeline figure looks too high. It went from ${f['pipe0']:.1f}B in {f['pipe_y0']} to ${f['pipe']:.1f}B in {f['pipe_y']}, while the oil moving through the Trans-Alaska Pipeline "
+            f"{'fell' if f['taps_chg'] < 0 else 'rose'} {abs(f['taps_chg']):.0f}%. That is about ${f['pipe_bbl']:.0f} for every barrel shipped, against a ConocoPhillips interstate tariff of $5.92 a barrel from July 2026. "
+            "This site hasn't confirmed the reason with BEA. Leaving pipelines out keeps the problem out of non-oil GDP, but total GDP may be overstated."]
 
 
 def pages():
@@ -2442,17 +2459,21 @@ def pages():
         notes=["State GDP comes out about three months after each quarter. Every September, BEA revises several years at once.",
                "Quarterly figures are seasonally adjusted annual rates: a quarter's output multiplied up to a yearly pace. Growth rates are annualized, so a 1% rise in one quarter shows as about 4%. The annual figures are separate BEA estimates, not averages of the quarters, and both are revised.",
                "Real GDP is in chained 2017 dollars: BEA measures the change in volume from year to year, weighting each industry by its current prices, and links those changes into an index expressed in 2017 dollars. That is why real and nominal GDP are equal in 2017 and why chained figures for industries don't add up to the total.",
-               "The price index on this page is nominal GDP divided by real GDP, times 100 (BEA calls it the implicit price deflator). It covers the prices of what Alaska produces, including crude oil sold outside the state, not the prices Alaskans pay, which the consumer price index measures. The non-oil index divides nominal GDP minus mining, oil and gas by the chain-subtracted real non-oil figure.",
+               "The price index on this page is nominal GDP divided by real GDP, times 100 (BEA calls it the implicit price deflator). It covers the prices of what Alaska produces, including crude oil sold outside the state, not the prices Alaskans pay, which the consumer price index measures. The non-oil index divides nominal GDP minus mining, oil and gas, and pipelines by the chain-subtracted real non-oil figure.",
                "GDP counts output produced in Alaska. Permanent Fund earnings and dividends are income to Alaskans but are not part of state GDP.",
                "Mining in BEA's figures is mining, quarrying, and oil and gas extraction, which in Alaska is mostly oil and gas.",
-               "Non-oil GDP is real GDP minus that whole mining sector. Hard-rock mines such as Red Dog and Fort Knox come out along with oil and gas, because BEA's quarterly state figures don't separate them; they were about a quarter of the sector's output in 2024.",
-               "Chained dollars don't add up, so simply subtracting mining from the total would distort non-oil GDP whenever oil prices moved sharply (it would show a jump of about 5% in 2009, for example). Instead, non-oil GDP is rebuilt as a chain index from BEA's current-dollar and real figures, a method called chain subtraction, and stated in 2017 dollars."],
+               "Non-oil GDP, shown for full years, is GDP minus that whole mining sector and minus pipeline transportation, which is mostly the Trans-Alaska Pipeline. BEA reports pipelines only once a year, so the quarterly rate excludes mining but still includes pipelines. Hard-rock mines such as Red Dog and Fort Knox come out along with oil and gas, because BEA's quarterly state figures don't separate them; they were about a quarter of the sector's output in 2024.",
+               "Chained dollars don't add up, so simply subtracting mining from the total would distort non-oil GDP whenever oil prices moved sharply (it would show a jump of about 5% in 2009, for example). Instead, non-oil GDP is rebuilt as a chain index from BEA's current-dollar and real figures, a method called chain subtraction, and stated in 2017 dollars."] + pipeline_note(),
         sources=[src("BEA, GDP by State", "https://www.bea.gov/data/gdp/gdp-state"),
                  src("FRED, AKRGSP (real GDP, annual)", "https://fred.stlouisfed.org/series/AKRGSP"),
                  src("FRED, AKRQGSP (real GDP, quarterly)", "https://fred.stlouisfed.org/series/AKRQGSP"),
                  src("FRED, AKMINRGSP (real mining GDP, annual)", "https://fred.stlouisfed.org/series/AKMINRGSP"),
                  src("FRED, AKMINRQGSP (real mining GDP, quarterly)", "https://fred.stlouisfed.org/series/AKMINRQGSP"),
                  src("FRED, AKNGSP and AKMINNGSP (current-dollar GDP and mining, annual)", "https://fred.stlouisfed.org/series/AKMINNGSP"),
+                 src("FRED, AKPIPETRANNGSP (pipeline transportation GDP, current dollars, annual)", "https://fred.stlouisfed.org/series/AKPIPETRANNGSP"),
+                 src("FRED, AKPIPETRANRGSP (real pipeline transportation GDP, annual)", "https://fred.stlouisfed.org/series/AKPIPETRANRGSP"),
+                 src("Alyeska Pipeline Service Co., historic TAPS throughput", "https://alyeska-pipe.com/historic-throughput/"),
+                 src("ConocoPhillips Transportation Alaska, TAPS tariff 19.18.0", "https://static.conocophillips.com/files/resources/cptai-ferc-tar-19180.pdf"),
                  src("FRED, AKNQGSP and AKMINNQGSP (current-dollar GDP and mining, quarterly)", "https://fred.stlouisfed.org/series/AKMINNQGSP")],
         tile=tile({"file": "gdp", "series": "AKRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True}, None, unit="real GDP, annual rate",
                   period="{date}", cadence="Quarterly", source="BEA")))
@@ -3239,14 +3260,14 @@ def macro_panel(slug, P, big=False):
         kick, title = "Output", "Gross domestic product"
         head = f"""<div class="headline stat" data-spec="{spec_attr(T["gdp"]["main"])}"><b>—</b><span data-t="Real GDP growth, {{date}}, annual rate">Real GDP growth, annual rate</span></div>
       <div class="split">
-        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AK_NONOIL_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Non-oil GDP growth, {{date}}">Non-oil GDP growth</span></div>
+        <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AK_EXMINING_RQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Growth excluding mining, {{date}}">Growth excluding mining</span></div>
         <div class="stat" data-spec="{spec_attr({"file": "gdp", "series": "AKMINRQGSP", "calc": "qgrowth", "dec": 1, "suffix": "%", "sign": True})}"><b>—</b><span data-t="Oil &amp; gas GDP growth, {{date}}">Oil &amp; gas GDP growth</span></div>
       </div>"""
         fig = chart("Real GDP, Alaska: total, non-oil and oil & gas", "line",
                     [{"file": "gdp", "id": "AKRGSP", "label": "Total", "scale": 0.001},
                      {"file": "gdp", "id": "AK_NONOIL_RGSP", "label": "Non-oil", "scale": 0.001},
                      {"file": "gdp", "id": "AKMINRGSP", "label": "Oil & gas", "scale": 0.001}],
-                    "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines; non-oil is everything else. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=h)
+                    "Billions of chained 2017 dollars. Oil & gas is BEA's whole mining sector, so it includes hard-rock mines. Non-oil leaves out mining and pipelines, so pipelines are in the total but in neither other line. Source: BEA.", dec=0, prefix="$", suffix="B", zero=False, height=h)
         subs = [sub("Real GDP, {year}", {"file": "gdp", "series": "AKRGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Nominal GDP, {year}", {"file": "gdp", "series": "AKNGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
                 sub("Non-oil GDP, {year}", {"file": "gdp", "series": "AK_NONOIL_RGSP", "scale": 0.001, "dec": 1, "prefix": "$", "suffix": "B"}),
