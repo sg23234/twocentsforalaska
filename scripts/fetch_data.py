@@ -76,11 +76,13 @@ DASHBOARDS = {
         "AKRQGSP": s("Real GDP, quarterly SAAR, millions of chained 2017 dollars", "millions of 2017 dollars, annual rate", "quarterly", "level"),
         "AKMINRQGSP": s("Real GDP, mining (incl. oil & gas), quarterly SAAR", "millions of 2017 dollars, annual rate", "quarterly", "level"),
         "AKGOVRQGSP": s("Real GDP, government, quarterly SAAR", "millions of 2017 dollars, annual rate", "quarterly", "level"),
-        # Inputs for non-oil GDP (see derive_nonoil): real mining annual, and
-        # current-dollar total and mining at both frequencies.
+        # Inputs for non-oil GDP (see derive_nonoil): real mining annual, current-dollar
+        # total and mining at both frequencies, and pipelines, which are annual only.
         "AKMINRGSP": s("Real GDP, mining (incl. oil & gas), annual", "millions of 2017 dollars", "annual", "level"),
         "AKNGSP": s("GDP, current dollars, annual", "millions of dollars", "annual", "level"),
         "AKMINNGSP": s("GDP, mining (incl. oil & gas), current dollars, annual", "millions of dollars", "annual", "level"),
+        "AKPIPETRANRGSP": s("Real GDP, pipeline transportation, annual", "millions of 2017 dollars", "annual", "level"),
+        "AKPIPETRANNGSP": s("GDP, pipeline transportation, current dollars, annual", "millions of dollars", "annual", "level"),
         "AKNQGSP": s("GDP, current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
         "AKMINNQGSP": s("GDP, mining (incl. oil & gas), current dollars, quarterly SAAR", "millions of dollars, annual rate", "quarterly", "level"),
     }},
@@ -602,33 +604,50 @@ def chain_subtract(real_t, real_m, nom_t, nom_m, base_year="2017"):
 
 
 def derive_nonoil(data):
-    """Add non-oil real GDP (total minus mining, quarrying, and oil and gas
-    extraction) to the gdp dashboard, annual and quarterly. Returns problems."""
+    """Add two measures to the gdp dashboard. Returns problems.
+
+    AK_NONOIL_RGSP / AK_NONOIL_NGSP (annual, real and current dollars): GDP minus mining,
+    quarrying, and oil and gas extraction, and minus pipeline transportation, which in
+    Alaska is mostly the Trans-Alaska Pipeline.
+    AK_EXMINING_RQGSP (quarterly, real): GDP minus mining only. FRED carries BEA's pipeline
+    industry once a year, so the quarterly series can't leave it out and isn't "non-oil"."""
     S, problems = data["series"], []
-    for sid, (rt, rm, nt, nm), freq, units in [
-        ("AK_NONOIL_RGSP", ("AKRGSP", "AKMINRGSP", "AKNGSP", "AKMINNGSP"), "annual", "millions of 2017 dollars"),
-        ("AK_NONOIL_RQGSP", ("AKRQGSP", "AKMINRQGSP", "AKNQGSP", "AKMINNQGSP"), "quarterly", "millions of 2017 dollars, annual rate"),
-    ]:
-        if not all(k in S for k in (rt, rm, nt, nm)):
-            problems.append((sid, "inputs missing", False))
-            continue
-        got = chain_subtract(S[rt], S[rm], S[nt], S[nm])
-        if not got:
-            problems.append((sid, "chain subtraction failed (inputs don't overlap or miss 2017)", False))
-            continue
-        S[sid] = {"label": f"Real GDP excluding mining, oil and gas ({freq}), chain-subtracted from BEA figures",
-                  "units": units, "freq": freq, "kind": "level", "derived": True, **got}
+
+    def add(sid, label, units, freq, got):
+        S[sid] = {"label": label, "units": units, "freq": freq, "kind": "level", "derived": True, **got}
         print(f"  {sid}: {len(got['values'])} obs, latest {got['dates'][-1]} = {got['values'][-1]:,.1f}")
-    # nominal non-oil GDP: current dollars add up, so plain subtraction is right here.
-    # Divided by AK_NONOIL_RGSP it gives the non-oil price index on the GDP page.
-    if "AKNGSP" in S and "AKMINNGSP" in S:
-        nt, nm = (dict(zip(S[k]["dates"], S[k]["values"])) for k in ("AKNGSP", "AKMINNGSP"))
-        dates = sorted(set(nt) & set(nm))
-        S["AK_NONOIL_NGSP"] = {"label": "GDP excluding mining, oil and gas (annual), current dollars", "units": "millions of dollars",
-                               "freq": "annual", "kind": "level", "derived": True, "dates": dates,
-                               "values": [round(nt[d] - nm[d], 1) for d in dates]}
+
+    def minus(a, b):
+        """Current dollars add up, so plain subtraction is right for nominal series."""
+        x, y = (dict(zip(v["dates"], v["values"])) for v in (a, b))
+        dates = sorted(set(x) & set(y))
+        return {"dates": dates, "values": [round(x[d] - y[d], 1) for d in dates]}
+
+    # Annual: take out mining, then take pipelines out of what is left.
+    if all(k in S for k in ("AKRGSP", "AKMINRGSP", "AKPIPETRANRGSP", "AKNGSP", "AKMINNGSP", "AKPIPETRANNGSP")):
+        nom = minus(S["AKNGSP"], S["AKMINNGSP"])
+        real = chain_subtract(S["AKRGSP"], S["AKMINRGSP"], S["AKNGSP"], S["AKMINNGSP"])
+        real = real and chain_subtract(real, S["AKPIPETRANRGSP"], nom, S["AKPIPETRANNGSP"])
+        if real:
+            add("AK_NONOIL_RGSP", "Real GDP excluding mining, oil and gas, and pipelines (annual), chain-subtracted from BEA figures",
+                "millions of 2017 dollars", "annual", real)
+        else:
+            problems.append(("AK_NONOIL_RGSP", "chain subtraction failed (inputs don't overlap or miss 2017)", False))
+        # Divided by AK_NONOIL_RGSP it gives the non-oil price index on the GDP page.
+        add("AK_NONOIL_NGSP", "GDP excluding mining, oil and gas, and pipelines (annual), current dollars",
+            "millions of dollars", "annual", minus(nom, S["AKPIPETRANNGSP"]))
     else:
-        problems.append(("AK_NONOIL_NGSP", "inputs missing", False))
+        problems += [(sid, "inputs missing", False) for sid in ("AK_NONOIL_RGSP", "AK_NONOIL_NGSP")]
+
+    if all(k in S for k in ("AKRQGSP", "AKMINRQGSP", "AKNQGSP", "AKMINNQGSP")):
+        real = chain_subtract(S["AKRQGSP"], S["AKMINRQGSP"], S["AKNQGSP"], S["AKMINNQGSP"])
+        if real:
+            add("AK_EXMINING_RQGSP", "Real GDP excluding mining, oil and gas (quarterly; still includes pipelines), chain-subtracted from BEA figures",
+                "millions of 2017 dollars, annual rate", "quarterly", real)
+        else:
+            problems.append(("AK_EXMINING_RQGSP", "chain subtraction failed (inputs don't overlap or miss 2017)", False))
+    else:
+        problems.append(("AK_EXMINING_RQGSP", "inputs missing", False))
     return problems
 
 
