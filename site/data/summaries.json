@@ -20,13 +20,6 @@
   "data_through": "2026-12-22",
   "fingerprint": "d7a5f821c4f7f891"
  },
- "business-licenses": {
-  "text": "Alaska issued 8,329 new business licenses from July 1 to December 21, 2026, and 100,195 were active on December 21. In fiscal 2026 the state issued 19,594 new licenses, 8.4% more than in fiscal 2025 and 18% above the FY2017–FY2019 average.",
-  "generated": "2026-12-22",
-  "model": "Claude (scheduled task)",
-  "data_through": null,
-  "fingerprint": "595ed9ae61c8446d"
- },
  "cpi": {
   "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, or 2.3% excluding food and energy. The U.S. city average rose 3.7% in the year to November.",
   "generated": "2026-12-22",

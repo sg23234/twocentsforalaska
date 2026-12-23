@@ -2252,80 +2252,6 @@ def pages():
     P.append(oil_page(G, tile))
     P.append(disruption_page(G, tile))
 
-    # ======================= BUSINESS DYNAMISM =======================
-    G = "Micro · Business dynamism"
-    # ---- New business licenses: Alaska DCCED annual reports (hand-kept 'annual') and the CBPL license
-    # database download (monthly counts, snapshot, lines of business; scripts/fetch_business_licenses.py)
-    m_bl = load("business-licenses") or manual("business-licenses")
-    bl_mo, bl_snap = m_bl.get("monthly") or {}, m_bl.get("snapshot") or {}
-    bl_mk = sorted(bl_mo)
-    bl_mlab = [Date(int(k[:4]), int(k[5:]), 1).strftime("%b") for k in bl_mk]
-    bl_mval = [bl_mo[k]["new"] for k in bl_mk]
-    bl_late = [bool(bl_mo[k].get("late")) for k in bl_mk]
-    bl_sd = Date.fromisoformat(bl_snap["date"]) if bl_snap.get("date") else None
-    if bl_sd and bl_snap.get("month_to_date"):
-        bl_mlab.append(bl_sd.strftime("%b"))
-        bl_mval.append(bl_snap["month_to_date"])
-        bl_late.append(False)
-    bl_sd_txt = f"{bl_sd.strftime('%B')} {bl_sd.day}, {bl_sd.year}" if bl_sd else ""
-    bla = m_bl.get("annual", {})
-    bl_fy, bl_new, bl_ren, bl_act = bla.get("fy", []), bla.get("new", []), bla.get("renewed", []), bla.get("active", [])
-    waive = set(m_bl.get("fee_waiver_years", []))
-    if bl_fy and bl_new:
-        b_fy, b_v = bl_fy[-1], bl_new[-1]
-        b_prev = bl_new[-2] if len(bl_new) > 1 else None
-        b_chg = (b_v / b_prev - 1) * 100 if b_prev else None
-        pre = [v for f, v in zip(bl_fy, bl_new) if f in ("FY2017", "FY2018", "FY2019")]
-        pre_avg = sum(pre) / len(pre) if pre else None
-        b_share = b_v / bl_act[-1] * 100 if bl_act and bl_act[-1] else None
-        fy_span = f"July {int(b_fy[2:]) - 1}–June {b_fy[2:]}"
-    else:
-        b_fy = b_v = b_prev = b_chg = pre_avg = b_share = None
-        fy_span = ""
-    lob = m_bl.get("lines_of_business", {})
-    P.append(dict(slug="business-licenses", group=G, title="New business licenses", row="Business dynamism", status="partial" if bl_mo else "static",
-        lead="Alaska requires a state business license for almost any business activity in the state, from a sole proprietor to a national chain. New licenses are an Alaska-only count of people and companies setting up to do business here. They include businesses with no employees and come out within months.",
-        stats=[stat(f"New business licenses, {b_fy}", f"State fiscal year, {fy_span}", value=fnum(b_v) if b_v else "—"),
-               stat(f"Change from {bl_fy[-2] if len(bl_fy) > 1 else 'prior year'}", "New licenses", value=fnum(b_chg, 1, suffix="%", sign=True) if b_chg is not None else "—"),
-               stat("vs. FY2017–FY2019 average", "Before the pandemic and the fee waiver", value=fnum((b_v / pre_avg - 1) * 100, 0, suffix="%", sign=True) if pre_avg and b_v else "—"),
-               *([stat(f"New licenses, {bl_snap.get('fy')} so far", f"July 1 to {bl_sd_txt}, from the license database", value=fnum(bl_snap.get("fy_new_to_date"))),
-                  stat("Active business licenses now", f"As of {bl_sd_txt} · {fnum(bl_snap.get('active_ak'))} with an Alaska address", value=fnum(bl_snap.get("active")))] if bl_snap else
-                 [stat(f"Active business licenses, {b_fy}", "New, renewed and mid-term", value=fnum(bl_act[-1]) if bl_act else "—"),
-                  stat("New as a share of active", f"{b_fy}, a rough Alaska entry rate", value=fnum(b_share, 1, suffix="%") if b_share else "—")])],
-        body=[section("New licenses by year", "State fiscal years, July to June. The jump in FY2021–FY2023 came while the state waived license fees during COVID-19, so the cleanest comparison for recent years is with FY2017–FY2019.",
-                      vbars("New Alaska business licenses", bl_fy, bl_new,
-                            f"Orange bars: years the state waived license fees for COVID-19. Source: {m_bl.get('source', 'Alaska DCCED')}.",
-                            bar_colors=[ORANGE if f in waive else BLUE for f in bl_fy],
-                            legend_items=[("New licenses", BLUE), ("Fee waiver years", ORANGE)]) if bl_new else "",
-                      table("Business licenses by fiscal year", ["Fiscal year", "New", "Renewed", "Active", "New as % of active"],
-                            [[f, fnum(nw), fnum(rn), fnum(ac), fnum(nw / ac * 100, 1, suffix="%")] for f, nw, rn, ac in reversed(list(zip(bl_fy, bl_new, bl_ren, bl_act)))],
-                            "Licenses run two years, so renewals rise and fall with the renewal cycle. Active = new + renewed + licenses in the middle of their two-year term.", right=(1, 2, 3, 4)) if bl_new else ""),
-              section("New licenses by month", f"Licenses issued each month that are still active, counted from DCCED's license database. Updated every Monday; the last bar is {bl_sd.strftime('%B') if bl_sd else 'this month'} so far.",
-                      vbars(f"New Alaska business licenses by month, {Date.fromisoformat(bl_mk[0] + '-01').strftime('%B %Y') if bl_mk else ''} on", bl_mlab, bl_mval,
-                            "Dark bars: counted within a month of the month ending. Light bars: counted when automation began in December 2026, so they leave out licenses that have since closed (about 5% for FY2026). * Month in progress. Source: Alaska DCCED, CBPL business license download.",
-                            partial_last=bool(bl_snap.get("month_to_date")), bar_colors=["#9DB4D3" if lt else BLUE for lt in bl_late],
-                            legend_items=[("Counted soon after the month", BLUE), ("Counted later", "#9DB4D3")])) if bl_mval else "",
-              section("What Alaska's licensed businesses do", lob.get("note", ""),
-                      hbar(f"{lob.get('label', 'Lines of business')}, {lob.get('as_of', '')}", [(r[0], r[1]) for r in lob.get("rows", [])],
-                           f"Number of license entries listing each line of business, out of {fnum(lob['total_entries'])} in all." if lob.get("total_entries") else "", lw=300) if lob.get("rows") else ""),
-              text("What a new license does and doesn't mean", [
-                  "A business license is required for business activity in Alaska whether or not the business has an office or employees here. New licenses therefore include sole proprietors and side businesses, out-of-state contractors and companies starting work in Alaska, and existing businesses taking out a license for a new line of work.",
-                  "New licenses can't be compared with other states, but they're Alaska's own count and they come out within months of the year closing."]),
-              plan(["New licenses by line of business and by community: Anchorage, Mat-Su, Fairbanks, Kenai, Southeast and rural Alaska.",
-                    "Separating licenses held by Alaska-based businesses from out-of-state ones."])],
-        notes=["Counts are for the state fiscal year, July 1 to June 30. FY2026 is July 2025 to June 2026.",
-               m_bl.get("fee_waiver_note", ""),
-               "A business with several locations or lines of work may hold more than one license, and a license isn't proof the business ever opened.",
-               "Yearly counts come from DCCED's annual business license reports, added by hand when each report comes out. Monthly counts, active licenses and lines of business are refreshed every Monday from DCCED's license database download, which lists only licenses that are active on the day it is made." if bl_mo else
-               "Figures are kept by hand from DCCED's annual business license reports."],
-        sources=[src("Alaska DCCED, Business License Annual Report FY2026", "https://www.commerce.alaska.gov/web/Portals/5/pub/FY26BLAnnualReport.pdf"),
-                 src("Alaska DCCED, Business License Annual Report FY2022 (FY2013–FY2022)", "https://www.commerce.alaska.gov/web/Portals/5/pub/BLannualreport_2022.pdf"),
-                 src("Alaska DCCED, Business Licensing FAQs", "https://commerce.alaska.gov/web/cbpl/BusinessLicensing/BusinessLicensingFAQs"),
-                 src("Alaska DCCED, CBPL search and database download", "https://www.commerce.alaska.gov/cbp/main")],
-        tile=tile(value=fnum(b_v) if b_v else None, change=f"{fnum(b_chg, 1, suffix='%', sign=True)} vs. {bl_fy[-2]}" if b_chg is not None else "", unit="new business licenses", date=b_fy or "",
-                  period=f"{b_fy} (Jul {int(b_fy[2:]) - 1}–Jun {b_fy[2:]})" if b_fy else "No data yet", cadence="Yearly", source="Alaska DCCED")))
-
-
     # ======================= LABOR MARKET =======================
     G = "Micro · Labor market"
     rows = []
@@ -2993,7 +2919,6 @@ def current_account_page(tile):
 ROW_INTRO = {
     "Input costs": "What every business has to buy",
     "Physical volumes": "Throughput that leads official data",
-    "Business dynamism": "New firms and who survives",
     "Labor market": "Who is working, and for what",
     "Local cost of living": "Prices where people actually live",
 }
