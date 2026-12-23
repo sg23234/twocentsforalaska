@@ -10,7 +10,7 @@ Alaska areas use, from national sources:
              how the five areas were chosen; the page notes if the ranking changes.
   rent       Census ACS 5-year, table B25031: median gross rent (rent plus utilities) for
              one-bedroom units, for all ten areas. Alaska's own rental survey has no national
-             equivalent, and it runs well above the ACS in Alaska (it surveys current market
+             equivalent, and its figures differ from the ACS (it surveys current market
              rents; the ACS asks every renter, including long-time tenants), so the ten-area
              comparison uses the ACS for every area. 5-year because Juneau is too small for
              the 1-year estimates.
