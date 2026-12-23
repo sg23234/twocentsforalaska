@@ -109,7 +109,6 @@ DASHBOARDS = {
         "B230RC0A052NBEA": s("Resident population, United States (BEA, midyear)", "thousands of people", "annual", "level", optional=True),
     }},
     "housing": {"source": "fred", "series": {
-        "AKBPPRIV": s("New private housing units authorized by building permits, Alaska", "units", "monthly", "flow"),
         "COMPUTNSA": s("New private housing units completed, United States", "thousands of units", "monthly", "flow", optional=True),
         "MORTGAGE30US": s("30-year fixed mortgage rate, U.S. average (Freddie Mac)", "percent", "weekly", "rate"),
         "AKSTHPI": s("All-transactions house price index, Alaska (FHFA)", "index 1980Q1=100", "quarterly", "index", optional=True),

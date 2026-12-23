@@ -2420,13 +2420,14 @@ def pages():
         P.append(yw)
 
     anc = m_hou.get("anchorage", {})
+    nh = whats_new.new_homes()
     P.append(dict(slug="home-prices", group=G, title="Home prices", row="Local cost of living", status="live",
-        lead="How fast home values are rising, from the Federal Housing Finance Agency's house price index, along with Anchorage listing prices and new homes permitted.",
+        lead="How fast home values are rising, from the Federal Housing Finance Agency's house price index, along with Anchorage listing prices and new homes added each year.",
         stats=[stat("Home prices, change from a year earlier", "FHFA index, Alaska · {date}", {"file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
                stat("U.S.", "Same measure · {date}", {"file": "housing", "series": "USSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
                stat("30-year mortgage rate", "U.S. average · {date}", {"file": "housing", "series": "MORTGAGE30US", "dec": 2, "suffix": "%"}),
                stat("Anchorage median December listing", anc.get("as_of", ""), value=fnum((anc.get("median_december_listing_price") or [None])[-1], prefix="$")),
-               stat("Homes permitted, {year} so far", "Units authorized, through {date}", {"file": "housing", "series": "AKBPPRIV", "calc": "ytd_sum"})],
+               *([stat(f"New homes, {nh['years'][-1]}", "Statewide, including the Mat-Su · state survey", value=fnum(nh["state"]["total"][-1]))] if nh else [])],
         body=[section("Home prices over time", "Percent change in the FHFA all-transactions index from a year earlier.",
                       chart("House price index, change from a year earlier", "line",
                             [{"file": "housing", "id": "AKSTHPI", "label": "Alaska", "transform": "yoy_pct"}, {"file": "housing", "id": "USSTHPI", "label": "U.S.", "transform": "yoy_pct"}],
@@ -2434,14 +2435,15 @@ def pages():
               section("Anchorage listings", "Median December listing price.",
                       vbars("Median December listing price, Anchorage", anc.get("years", []), anc.get("median_december_listing_price", []),
                             f"Source: {anc.get('source', '')}.", prefix="$") if anc.get("years") else ""),
-              section("New homes", "Housing units authorized by building permits.",
-                      chart("Units authorized by permits", "bars", [{"file": "housing", "id": "AKBPPRIV", "label": "Alaska"}],
-                            "Annual totals. Faded bar: year to date through {date}. Source: Census via FRED.", agg="sum", **{"from": "2010-01-01"}))],
+              section("New homes", "New housing units statewide each year, from the state labor department's housing survey. It covers every borough and census area, including places that don't issue building permits.",
+                      vbars("New homes, Alaska", nh["years"], nh["state"]["total"], "Source: Alaska DOLWD, Alaska Housing Unit Survey.", show_values=True),
+                      para("New homes by area and per resident are on the ", ("New housing supply", "/new-housing/"), " page.")) if nh else ""],
         notes=["The FHFA all-transactions index includes refinance appraisals as well as sales.",
                "The mortgage rate is a national average; Alaska rates track it closely."],
         sources=[src("FHFA, House Price Index", "https://www.fhfa.gov/data/hpi"),
                  src("FRED, AKSTHPI", "https://fred.stlouisfed.org/series/AKSTHPI"),
-                 src("FRED, AKBPPRIV", "https://fred.stlouisfed.org/series/AKBPPRIV"),
+                 src("Alaska DOLWD, Alaska New Housing Units (Alaska Housing Unit Survey)", "https://live.laborstats.alaska.gov/housing/new.html"),
+                 *([src(f"Alaska DOLWD, {x['source']}", x["url"]) for x in nh["hand"].values()] if nh else []),
                  src("Municipality of Anchorage, Housing Action Plan 2026 progress report", "https://www.muni.org/Departments/Assembly/Documents/Assembly%20Housing%20Action%20Plan_2026%20Progress%20Report.pdf")],
         tile=tile({"file": "housing", "series": "AKSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, {"file": "housing", "series": "USSTHPI", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " U.S."}, unit="home values, y/y",
                   period="Year to {date}", cadence="Quarterly", source="FHFA")))
