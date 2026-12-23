@@ -182,10 +182,10 @@
   "fingerprint": "3273d571af29ef27"
  },
  "young-worker-costs": {
-  "text": "A one-bedroom apartment, full-time toddler care and two trips home a year cost $2,924 a month in Anchorage, 45% of average pay there. Without childcare the budget is $1,557; the same budget costs $2,407 in Mat-Su.",
-  "generated": "2026-12-22",
+  "text": "A one-bedroom apartment (2026 rent) and full-time toddler care (2023 prices) cost $2,837 a month in Anchorage, 44% of average pay there in 2025. The same budget costs $2,320 in Mat-Su.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": null,
-  "fingerprint": "8f85895bdb64874f"
+  "fingerprint": "77684acc16312046"
  }
 }

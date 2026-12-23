@@ -16,8 +16,6 @@ Alaska areas use, from national sources:
              the 1-year estimates.
   wages      BLS QCEW average weekly wage for the county, all ownerships, for the same year as
              data/qcew.json (which holds the Alaska boroughs).
-  fares      BTS average domestic itinerary fare by origin airport for the same year as
-             data/airfare.json (which holds ANC, FAI, JNU and SEA).
 
 Childcare has no national source that matches Alaska's survey; it is kept by hand in the
 manual file, from each state's own market rate survey.
@@ -27,11 +25,9 @@ Writes site/data/outside-costs.json. Each part is kept from the last run if its 
 Usage:  CENSUS_API_KEY=... python3 scripts/fetch_outside_costs.py
 """
 import csv
-import html
 import io
 import json
 import os
-import re
 import sys
 import time
 import urllib.error
@@ -46,7 +42,6 @@ UA = {"User-Agent": "twocentsforalaska.org data refresh (github.com/sg23234/twoc
 IRS = "https://www.irs.gov/pub/irs-soi/countyoutflow{a:02d}{b:02d}.csv"
 ACS = "https://api.census.gov/data/{y}/acs/acs5"
 QCEW = "https://data.bls.gov/cew/data/api/{y}/a/area/{fips}.csv"
-FARES = "https://transtats.bts.gov/AverageFare/?Year={y}"
 
 
 def log(*a):
@@ -147,25 +142,11 @@ def wages(fips_list, year):
     return {"year": year, "counties": out}
 
 
-def fares(codes, year):
-    page = get(FARES.format(y=year))
-    if not re.search(rf"By Origin City for\s+{year}", page):
-        raise ValueError(f"TransStats page isn't for {year}")
-    out = {}
-    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S | re.I):
-        cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S | re.I)]
-        if len(cells) >= 6 and cells[1] in codes:
-            out[cells[1]] = num(cells[4])
-    log(f"  BTS {year}: fares for {sorted(out)}")
-    return {"year": year, "airports": out}
-
-
 def main():
     m = json.loads((DATA / "manual" / "young-worker.json").read_text())
     outside = m.get("outside") or []
     home = [a["fips"] for a in m.get("areas") or []]
     fips = [a["fips"] for a in outside]
-    codes = sorted({a["airport"] for a in outside})
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     d = {"_about": "Inputs for the out-of-state areas on the Young-worker cost of living page, kept up to date by "
                    "scripts/fetch_outside_costs.py. See that script for sources.", **{k: v for k, v in old.items() if k != "_about"}}
@@ -187,9 +168,6 @@ def main():
     qy = (json.loads((DATA / "qcew.json").read_text()).get("annual") or {}).get("year")
     if qy:
         part("wages", lambda: wages(fips, qy))
-    ay = ((json.loads((DATA / "airfare.json").read_text()).get("annual") or {}).get("years") or [None])[-1]
-    if ay:
-        part("fares", lambda: fares(codes, ay))
     d["fetched"] = date.today().isoformat()
     OUT.write_text(json.dumps(d, indent=1) + "\n")
     log(f"wrote {OUT.relative_to(DATA.parent.parent)}")
