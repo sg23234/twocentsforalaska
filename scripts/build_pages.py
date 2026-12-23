@@ -3070,6 +3070,292 @@ def current_account_page(tile):
 
 # ---------------------------------------------------------------- front page
 
+# ---------------------------------------------------------------- the big questions
+# The first thing on the front page: a handful of questions about Alaska's economy, each
+# with a short answer and one figure, linking to a short page at /questions/<slug>/.
+# Every number, and every word that depends on one (more/fewer, rose/fell, yes/no), is
+# worked out here from the data files, so answers change when the data does. To add a
+# question, write a q_...() function and list it in QUESTIONS. One that can't find its
+# data is left off the front page until it can, and the build carries on.
+
+def series_map(file, sid):
+    """{date: value} for a series; raises KeyError if it's missing."""
+    s = load(file)["series"][sid]
+    return dict(zip(s["dates"], s["values"]))
+
+
+def rose(v, dec=1):
+    """'rose 1.4%', 'fell 1.4%' or 'didn't change'."""
+    return "didn't change" if round(v, dec) == 0 else f"{'rose' if v > 0 else 'fell'} {abs(v):.{dec}f}%"
+
+
+def q_paychecks():
+    wage, cpi = series_map("labor", "SMU02000000500000003"), series_map("cost-of-living", "CUURS49GSA0")
+    d = max(x for x in cpi if x in wage and year_ago(x) in cpi and year_ago(x) in wage)
+    p = year_ago(d)
+    w, c = (wage[d] / wage[p] - 1) * 100, (cpi[d] / cpi[p] - 1) * 100
+    r = ((wage[d] / cpi[d]) / (wage[p] / cpi[p]) - 1) * 100
+    flat = round(r, 1) == 0
+    ans = "They are just keeping pace." if flat else "Yes, over the past year." if r > 0 else "No, not over the past year."
+    buys = "the same as" if flat else f"{abs(r):.1f}% {'more' if r > 0 else 'less'} than"
+    div = {"file": "cost-of-living", "id": "CUURS49GSA0", "scale": cpi[d]}
+    us = {"file": "labor", "id": "CES0500000003", "label": "U.S.", "transform": "yoy_pct"}
+    return dict(slug="paychecks", topic="Pay and prices", q="Are paychecks keeping up with prices?",
+        answer=f"{ans} Average hourly pay {rose(w)} in the year to {month(d)} while prices in urban Alaska {rose(c)}, so an hour of work buys {buys} it did a year earlier.",
+        fig=fnum(r, 1, suffix="%", sign=True), unit="hourly pay after inflation, from a year earlier", period=f"Year to {month(d)}", source="BLS",
+        body=[chart(f"What an hour of work pays, in {month(d)} dollars", "line",
+                    [{"file": "labor", "id": "SMU02000000500000003", "label": "Alaska", "div": div}],
+                    "Average hourly earnings, private-sector workers in Alaska, adjusted by the urban Alaska consumer price index. The index begins in this form in December 2017. Source: BLS.", dec=2, prefix="$", zero=False),
+              chart("Pay growth, Alaska and the U.S.", "line",
+                    [{"file": "labor", "id": "SMU02000000500000003", "label": "Alaska", "transform": "yoy_pct"}, us],
+                    "Change in average hourly earnings from a year earlier, before inflation. Latest: {date}. Source: BLS.", dec=1, suffix="%", zero=False, **{"from": "2018-01-01"})],
+        limits="This is an average across everyone on a private payroll. It moves when the mix of jobs changes, not only when people get raises, and it leaves out government workers and the self-employed.",
+        links=[("Wage growth", "wage-growth"), ("Consumer prices", "cpi"), ("Rent and childcare for young workers", "young-worker-costs")])
+
+
+def q_leaving():
+    net, inn, out = (series_map("migration", k) for k in ("net", "in", "out"))
+    d = max(net)
+    n, y = net[d], int(d[:4])
+    run = 0
+    while f"{y - run}-01-01" in net and (net[f"{y - run}-01-01"] < 0) == (n < 0):
+        run += 1
+    worst = min((x for x in net if int(x[:4]) > y - 15), key=lambda x: net[x])
+    if n < 0:
+        ans = f"Yes. In the year to June {y}, {fnum(-n)} more people moved out of Alaska than moved in" + (f", the {ordinal(run)} year in a row." if run > 1 else ".")
+        if worst != d:
+            ans += f" The widest gap of the past 15 years was {fnum(-net[worst])}, in the year to June {worst[:4]}."
+    else:
+        ans = f"Not on balance. In the year to June {y}, {fnum(n)} more people moved to Alaska than moved out."
+    body = [chart("Net migration", "bars", [{"file": "migration", "id": "net", "label": "Net migration"}],
+                  "People who moved to Alaska minus people who left, each year to June 30. Source: Alaska Department of Labor.", **{"from": "2005-01-01"})]
+    ages = load("migration").get("by_age") or {}
+    if ages:
+        k = max(ages)
+        a = ages[k]
+        val = lambda lo, hi: sum(i - o for g, i, o in zip(a["ages"], a["in"], a["out"]) if lo <= int(re.match(r"\d+", g).group()) <= hi)
+        body.append(hbar(f"Who comes and who goes, {k.replace('-', '–')}",
+                         [("Under 20", val(0, 19)), ("20 to 24", val(20, 24)), ("25 to 34", val(25, 34)), ("35 to 44", val(35, 44)), ("45 to 64", val(45, 64)), ("65 and older", val(65, 200))],
+                         "Arrivals minus departures by age, yearly average. From Permanent Fund dividend applications, so the totals run below the official count above. Source: Alaska Department of Labor."))
+    pop = series_map("population", "AKPOP")
+    c, extra = max(pop), ""
+    if c > d and year_ago(c) in pop:   # the Census Bureau's estimate can run a year ahead of the state's
+        diff = (pop[c] - pop[year_ago(c)]) * 1000
+        extra = (f"A newer estimate, from the Census Bureau, has Alaska's population {'falling' if diff < 0 else 'growing'} by {fnum(abs(diff))} in the year to July {c[:4]}, "
+                 f"to {fnum(pop[c] * 1000)}. That counts births and deaths as well as moves.")
+    return dict(slug="leaving", topic="Population", q="Are people still leaving Alaska?", answer=ans,
+        fig=fnum(n, sign=True), unit="people, moved in minus moved out", period=f"Jul {y - 1}–Jun {y}", source="Alaska DOLWD",
+        extra=extra, body=body,
+        limits=f"Net migration is a small difference between two large flows: {fnum(inn[d])} people arrived and {fnum(out[d])} left. These figures count moves. They don't record why people moved.",
+        links=[("Net migration", "net-migration"), ("Labor force participation", "labor-force-participation")])
+
+
+def q_homes():
+    h = whats_new.new_homes()
+    ly = max(y for y in h["years"] if h["ak"].get(y) and h["us"].get(y))
+    a, u = h["ak"][ly], h["us"][ly]
+    ak, us = series_map("housing", "AKSTHPI"), series_map("housing", "USSTHPI")
+    d = max(x for x in ak if x in us and year_ago(x) in ak and year_ago(x) in us)
+    pa, pu = (ak[d] / ak[year_ago(d)] - 1) * 100, (us[d] / us[year_ago(d)] - 1) * 100
+    lead_ = "It builds fewer per person than the U.S. as a whole" if a < u else "It builds at least as many per person as the U.S. as a whole"
+    yrs = [y for y in h["years"] if y <= ly]
+    labs = [y if (int(y) % 5 == 0 and int(ly) - int(y) > 1) or y == ly else "" for y in yrs]
+    hpi = lambda sid, lab: {"file": "housing", "id": sid, "label": lab, "transform": "yoy_pct"}
+    return dict(slug="homes", topic="Housing", q="Is Alaska building enough homes?",
+        answer=f"{lead_}: {a:.1f} new homes per 1,000 residents in {ly}, against {u:.1f} nationally. Alaska home prices {rose(pa)} in the year to {fdate(d, 'quarterly')}; U.S. prices {rose(pu)}.",
+        fig=f"{a:.1f}", unit=f"new homes per 1,000 residents, vs. {u:.1f} in the U.S.", period=ly, source="Alaska DOLWD, Census",
+        body=[lines("New homes per 1,000 residents", labs, [("Alaska", [h["ak"].get(y) for y in yrs], BLUE), ("U.S.", [h["us"].get(y) for y in yrs], ORANGE)],
+                    "Alaska counts new homes in a yearly state survey; the U.S. counts homes completed. Sources: Alaska Department of Labor; Census Bureau.", dec=1, step=1),
+              chart("Home prices, change from a year earlier", "line", [hpi("AKSTHPI", "Alaska"), hpi("USSTHPI", "U.S.")],
+                    "FHFA all-transactions house price index. Latest: {date}.", dec=1, suffix="%", zero=False, **{"from": "2010-01-01"})],
+        limits="There is no official count of how many homes Alaska needs. Building less than the country could reflect slower population growth, and price gains can come from causes other than supply.",
+        links=[("New housing supply", "new-housing"), ("Home prices", "home-prices"), ("Rent", "rent")])
+
+
+def q_nonresidents():
+    m = load("nonresident-workers")
+    h, t = m["history"], m["totals"]
+    y, pct = h["years"][-1], h["pct_wages"][-1]
+    n = t[str(y)]
+    high = pct >= max(h["pct_wages"])
+    ans = (f"About {pct:.0f} cents of every wage dollar. Employers paid {bn(n['nonres_wages'] / 1e9)} to workers who live outside Alaska in {y}, {pct:.1f}% of non-federal wages"
+           + (f" and the highest share since at least {h['years'][0]}." if high else "."))
+    rows = sorted(m["industry_groups"]["rows"], key=lambda r: -r[3])
+    iy = m["industry_groups"]["year"]
+    labs = [str(x) for x in h["years"]]
+    return dict(slug="nonresident-pay", topic="Work", q="How much of Alaska's pay goes to people who live elsewhere?", answer=ans,
+        fig=f"{pct:.1f}%", unit="of non-federal wages paid to nonresidents", period=str(y), source="Alaska DOLWD",
+        body=[vbars("Share of wages paid to nonresidents", labs, h["pct_wages"], "Percent of all non-federal wages in Alaska. Source: Alaska Department of Labor.", dec=1, show_values=True),
+              hbar(f"Nonresident share of workers by industry, {iy}", [(r[0].replace("Natural Resources and Mining, nonoil", "Mining and resources, non-oil").replace("Trade, Transportation and Utilities", "Trade, transport, utilities").replace("Professional and Business Services", "Professional and business").replace("Educational and Health Services", "Education and health"), r[3]) for r in rows if r[0] != "All Other"],
+                   "Percent of people who worked in the industry at any point in the year. Source: Alaska Department of Labor.", dec=1, suffix="%")],
+        limits="The counts leave out federal workers, the military and the self-employed, including most commercial fishermen. A wage paid to a nonresident is not all spent elsewhere.",
+        links=[("Where the paychecks go", "nonresident-workers"), ("Seasonal jobs", "seasonal-jobs")])
+
+
+def q_gas():
+    p = load("cook-inlet")["production"]
+    ms, v = p["months"], p["total_mmcfd"]
+    avg = [sum(v[i - 11:i + 1]) / 12 if i >= 11 else None for i in range(len(v))]
+    now, chg = avg[-1], (avg[-1] / avg[-13] - 1) * 100
+    g = manual("natural-gas")["gca"]["rows"]
+    up = (g[-1]["value"] / g[0]["value"] - 1) * 100
+    i0 = ms.index("2010-01-01")
+    trend = "Output is up" if chg > 2 else "Output is steady" if chg > -2 else "Output is falling"
+    cost = "but the gas costs more" if up > 0 and chg > -2 else "and the gas costs more" if up > 0 else "and the gas costs less"
+    labs = [m[:4] if m[5:7] == "01" and int(m[:4]) % 3 == 0 else "" for m in ms[i0:]]
+    return dict(slug="cook-inlet-gas", topic="Energy", q="How tight is Cook Inlet gas?",
+        answer=f"{trend}, {cost}. Production averaged {now:.0f} million cubic feet a day over the year to {month(ms[-1])}, {abs(chg):.1f}% {'more' if chg >= 0 else 'less'} than the year before. Enstar's cost of gas is {abs(up):.0f}% {'higher' if up > 0 else 'lower'} than in {g[0]['period']}.",
+        fig=f"{now:.0f}", unit="million cubic feet a day, 12-month average", period=f"Year to {month(ms[-1])}", source="AOGCC",
+        body=[lines("Cook Inlet gas production", labs, [("12-month average", avg[i0:], BLUE)],
+                    f"Million cubic feet a day. Latest: {month(ms[-1])}. Source: Alaska Oil and Gas Conservation Commission.", step=100),
+              vbars("Enstar's cost of gas", [r["period"] for r in g], [r["value"] for r in g],
+                    "Dollars per thousand cubic feet, passed on to customers without markup, for each year starting in July. Source: Enstar tariff filings.", dec=2, prefix="$")],
+        limits="Past output doesn't show how much gas is left or what new wells will find. Older wells decline quickly, so holding steady depends on continued drilling. This page has no forecast.",
+        links=[("Railbelt natural gas", "natural-gas"), ("Electricity", "electricity")])
+
+
+def q_oil_federal():
+    mine, gdp = series_map("gdp", "AKMINNQGSP"), series_map("gdp", "AKNQGSP")
+    d = max(x for x in mine if x in gdp)
+    s = mine[d] / gdp[d] * 100
+    m = ca_model()
+    yr, f = m["d"]["year"], m["fed_net"] / m["gdp"] * 100
+    taps = series_map("oil", "TAPS-A")
+    ty = max(taps)
+    pk = max(taps, key=taps.get)
+    # BEA counts pipelines apart from mining, once a year, and its figure looks too high (see pipeline_note).
+    extra = "The oil, gas and mining share doesn't count pipelines, which are mostly the Trans-Alaska Pipeline."
+    try:
+        pn, mn, gn = (series_map("gdp", k) for k in ("AKPIPETRANNGSP", "AKMINNGSP", "AKNGSP"))
+        py = max(x for x in pn if x in mn and x in gn)
+        extra += (f" In {py[:4]}, the share was {mn[py] / gn[py] * 100:.1f}% without pipelines and {(mn[py] + pn[py]) / gn[py] * 100:.1f}% with them. "
+                  "BEA's pipeline figure looks too high, for reasons this site hasn't confirmed, so the true share with pipelines is probably lower than that.")
+    except (KeyError, ValueError):
+        pass
+    return dict(slug="oil-and-federal-money", topic="What the economy runs on", q="How much does Alaska rely on oil and federal money?",
+        answer=f"Oil, gas and mining made up {s:.0f}% of the state's economy in {fdate(d, 'quarterly')}, not counting pipelines. Federal money coming in, minus federal taxes going out, was about {bn(m['fed_net'])} in {yr}, equal to {f:.0f}% of that year's GDP by this site's estimate.",
+        fig=f"{s:.0f}%", unit="of GDP from oil, gas and mining, without pipelines", period=fdate(d, "quarterly"), source="BEA",
+        extra=extra,
+        body=[chart("Oil, gas and mining, share of GDP", "line",
+                    [{"file": "gdp", "id": "AKMINNQGSP", "label": "Share", "div": {"file": "gdp", "id": "AKNQGSP", "scale": 100}}],
+                    "Pipelines not included. Percent of GDP in current dollars, so it moves with oil prices as well as output. Latest: {date}. Source: BEA.", dec=0, suffix="%"),
+              chart("Oil through the Trans-Alaska Pipeline", "line", [{"file": "oil", "id": "TAPS-A", "label": "Barrels a day", "scale": 0.001}],
+                    f"Thousand barrels a day, yearly average. {ty[:4]} was {taps[ty] / taps[pk] * 100:.0f}% of the {pk[:4]} peak. Source: Alyeska Pipeline.", dec=0),
+              hbar(f"Alaska's balance with the rest of the world, {yr}", [("With federal flows", m["ca"]), ("Without federal flows", m["ex_fed"])],
+                   f"Current account, billions of dollars. This site's estimate; the likely range for the balance with federal flows is {bn(m['lo'], sign=True, dec=0)} to {bn(m['hi'], sign=True, dec=0)}.", dec=1, prefix="$", suffix="B")],
+        limits="The two shares measure different things and shouldn't be added together. The oil share counts production in Alaska, not the taxes and royalties that pay for state government or the Permanent Fund.",
+        links=[("Gross domestic product", "gdp"), ("Current account", "current-account"), ("North Slope oil", "north-slope-oil")])
+
+
+Q_INTRO = "Short answers from the data on this site, updated as new figures come in."
+QUESTIONS = (q_paychecks, q_leaving, q_homes, q_nonresidents, q_gas, q_oil_federal)
+
+Q_CSS = """
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 32px;margin-top:20px}
+.qcard{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--ink);padding-top:12px;color:inherit;text-decoration:none}
+.qcard h3{font-size:23px;line-height:1.18} .qcard:hover h3{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
+.qcard .qf{display:flex;align-items:baseline;gap:10px} .qcard .qf b{font-family:var(--display);font-size:38px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qcard .qf span{font-size:13px;line-height:1.35;color:var(--muted)}
+.qcard p{margin:0;font-size:15px;color:var(--body)}
+.qcard .qp{margin-top:auto;font-size:12px;color:var(--muted)}
+"""
+Q_PAGE_CSS = Q_CSS + """
+.qhero{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;border-block:1px solid var(--rule);padding-block:16px}
+.qhero b{font-family:var(--display);font-size:clamp(48px,8vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.qhero span{font-size:17px;font-weight:600} .qhero em{font-style:normal;font-size:14px;color:var(--muted)}
+.qextra{margin:0;max-width:72ch;color:var(--body)}
+.qlinks{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:0;list-style:none;font-weight:600}
+"""
+
+
+def ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def questions():
+    out = []
+    for f in QUESTIONS:
+        try:
+            out.append(f())
+        except (KeyError, IndexError, ValueError, TypeError, ZeroDivisionError) as e:
+            print(f"  {f.__name__}: left out, its data is missing ({type(e).__name__}: {e})")
+    return out
+
+
+def q_card(q, tag="h3"):
+    return (f'<a class="qcard" href="/questions/{q["slug"]}/"><span class="kick">{E(q["topic"])}</span><{tag}>{E(q["q"])}</{tag}>'
+            f'<span class="qf"><b>{E(q["fig"])}</b><span>{E(q["unit"])}</span></span><p>{E(q["answer"])}</p>'
+            f'<span class="qp">{E(q["period"])} · {E(q["source"])}</span></a>')
+
+
+def questions_html(Q):
+    """The front-page section."""
+    if not Q:
+        return ""
+    return f"""<section id="questions" class="zone" aria-labelledby="h-questions">
+  <div class="zone-head">
+    <h2 id="h-questions">The Big Questions</h2>
+    <p>{Q_INTRO}</p>
+  </div>
+  <div class="qgrid">{"".join(q_card(q) for q in Q)}</div>
+</section>
+
+"""
+
+
+def question_shell(title, desc, body):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{E(title)} · Two Cents for Alaska</title>
+<meta name="description" content="{E(desc)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>{CSS}{Q_PAGE_CSS}</style>
+</head>
+<body>
+<!-- Built by scripts/build_pages.py. Edit the q_...() functions there, not this file. -->
+<div class="wrap">
+<header class="mast">
+  {NAV}
+  <a class="name" href="/">Two Cents for Alaska</a>
+</header>
+{body}
+<footer>Built from public data. <a href="/sources/">All sources</a> · <a href="/terms/">Terms and privacy</a> · <a href="/">Front page</a></footer>
+</div>
+<script src="/js/ind.js"></script>
+</body>
+</html>
+"""
+
+
+def build_questions(Q):
+    """/questions/<slug>/ for each question, and /questions/ listing them all."""
+    root = SITE / "questions"
+    for q in Q:
+        links = "".join(f'<li><a href="/{s}/">{E(n)} →</a></li>' for n, s in q["links"])
+        body = f"""<div class="head">
+  <span class="kick"><a href="/questions/" style="color:inherit">The Big Questions</a> · {E(q['topic'])}</span>
+  <h1>{E(q['q'])}</h1>
+  <p class="lead">{E(q['answer'])}</p>
+</div>
+<div class="qhero"><b>{E(q['fig'])}</b><span>{E(q['unit'])}</span><em>{E(q['period'])} · {E(q['source'])}</em></div>
+{f'<p class="qextra">{E(q["extra"])}</p>' if q.get("extra") else ''}
+{"".join(q['body'])}
+<section class="sec"><div class="sech"><h2>What this doesn't tell you</h2></div><p style="margin:0;max-width:72ch;color:var(--body)">{E(q['limits'])}</p></section>
+<section class="sec"><div class="sech"><h2>The data behind it</h2></div><ul class="qlinks">{links}</ul></section>"""
+        out = root / q["slug"] / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(question_shell(q["q"], q["answer"][:155], body))
+    root.mkdir(exist_ok=True)
+    intro = Q_INTRO
+    (root / "index.html").write_text(question_shell("The Big Questions", intro,
+        f'<div class="head"><h1>The Big Questions</h1><p class="lead">{intro}</p></div>\n<div class="qgrid">{"".join(q_card(q, "h2") for q in Q)}</div>'))
+
+
 ROW_INTRO = {
     "Input costs": "What every business has to buy",
     "Physical volumes": "Throughput that leads official data",
@@ -3085,7 +3371,7 @@ PULSE_CADENCES = ("Daily", "Weekly", "Monthly", "Every 2 months")
 BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet tracked")
 MACRO_SLUGS = ("gdp", "personal-income", "current-account")
 
-NAV = ('<nav aria-label="Sections"><a href="/#macro">The Big Picture</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
+NAV = ('<nav aria-label="Sections"><a href="/#questions">Questions</a><a href="/#macro">The Big Picture</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
        '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
 FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only (the order it names is out of date): keep as is, build_front() finds the block by it
@@ -3185,14 +3471,14 @@ def feed_html(tiles, items, now, fid):
     return f'<div class="feed" id="{fid}">{body}</div>'
 
 
-def front_html(P):
+def front_html(P, Q):
     now = datetime.now(timezone.utc)
     items = whats_new.build()
     tiles = front_tiles(P)
     pulse = [p for p in tiles if p["tile"]["cadence"] in PULSE_CADENCES]
     bench = [p for p in tiles if p["tile"]["cadence"] in BENCH_CADENCES]
     return f"""{FRONT_START}
-{macro_html(P)}
+{questions_html(Q)}{macro_html(P)}
 
 <section id="benchmarks" class="zone bench" aria-labelledby="h-bench">
   <div class="zone-head">
@@ -3448,14 +3734,14 @@ def issue_line(today=None):
     return f'<span class="issue">{today:%A}, {today:%B} {today.day}, {today.year}</span>'
 
 
-def build_front(P):
+def build_front(P, Q):
     p = SITE / "index.html"
     s = p.read_text()
     s = re.sub(r'<span class="issue">.*?</span>', lambda m: issue_line(), s, count=1, flags=re.S)
     # the separate "What's new" list is gone: its job is done by the tile feeds
     s = re.sub(r'<!-- WHATS NEW[^>]*-->\s*', "", s)
     s = re.sub(r'<section id="new".*?</section>\s*', "", s, count=1, flags=re.S)
-    front = front_html(P)
+    front = front_html(P, Q)
     if FRONT_START in s:
         s = re.sub(re.escape(FRONT_START) + r".*?" + re.escape(FRONT_END), lambda m: front, s, count=1, flags=re.S)
     else:  # older layout: one feed (Latest, or the Micro matrix before it) and then Macro
@@ -3469,7 +3755,7 @@ def build_front(P):
         s = s.replace("</body>", '<script src="/js/ind.js"></script>\n</body>')
     if 'src="/js/feed.js"' not in s:
         s = s.replace('<script src="/js/ind.js"></script>', '<script src="/js/ind.js"></script>\n<script src="/js/feed.js"></script>', 1)
-    block = "/* front-page tiles (build_pages) */" + FRONT_CSS + "/* end build_pages */"
+    block = "/* front-page tiles (build_pages) */" + FRONT_CSS + Q_CSS + "/* end build_pages */"
     if "/* front-page tiles (build_pages) */" in s:
         s = re.sub(r"/\* front-page tiles \(build_pages\) \*/.*?(/\* end build_pages \*/|(?=</style>))", lambda m: block, s, count=1, flags=re.S)
     else:
@@ -3919,13 +4205,15 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(page_html(p))
         n += 1
-    build_front(P)
+    Q = questions()
+    build_front(P, Q)
+    build_questions(Q)
     build_sources(P)
     build_calendar(P)
     build_terms()
     sync_footer()
     sync_nav()
-    print(f"built {n} pages, the front page and the release calendar")
+    print(f"built {n} pages, {len(Q)} questions, the front page and the release calendar")
 
 
 if __name__ == "__main__":

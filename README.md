@@ -6,8 +6,11 @@ Source for **twocentsforalaska.org**, a monthly read on Alaska's economy.
 
 ```
 site/                        ← everything the public sees (Cloudflare Pages serves this folder)
-  index.html                 ← front page: Macro, then Slower-Moving Data, then Real-Time Pulse, built by build_pages.py
+  index.html                 ← front page: The Big Questions, then Macro, then Slower-Moving Data, then Real-Time Pulse, built by build_pages.py
   <slug>/index.html …        ← one page per front-page box (built by build_pages.py; electricity/ is hand-written)
+  questions/<slug>/          ← one short page per Big Question, plus a list at /questions/. The answers are written by the q_...()
+                               functions in build_pages.py, which work out every number and every yes/no from the data files;
+                               to add or drop a question, edit the QUESTIONS list there
   js/ind.js                  ← fills live numbers and charts on those pages and the front-page tiles
   js/feed.js                 ← orders and lights the tiles in each front-page section per visitor (browser storage only):
                                new since last visit → past 7 days newest first → the rest by topic;
