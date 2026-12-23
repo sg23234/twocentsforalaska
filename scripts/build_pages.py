@@ -698,6 +698,8 @@ def amhs_page(G, tile):
     last = y[-1] if y else ""
     p_now, p_prev = (pa[-1], pa[-2]) if len(pa) > 1 else (None, None)
     d_now, d_prev = (dt[-1], dt[-2]) if len(dt) > 1 else (None, None)
+    d_last = dy[-1] if dy else last   # trails `last` if a report's port tables needed a hand update
+    moved = lambda c: "—" if c is None else f"{'rose' if c > 0 else 'fell'} {fnum(abs(c), 1)}%" if round(c, 1) else "held steady"
     p_peak = max(pa) if pa else None
     p_peak_y = y[pa.index(p_peak)] if pa else ""
     v_peak = max(ve) if ve else None
@@ -712,7 +714,7 @@ def amhs_page(G, tile):
     stats = [stat(f"Passengers, {last}", f"{fnum(pct(p_now, p_prev), 1, suffix='%', sign=True)} from {y[-2] if len(y) > 1 else ''}",
                   value=fnum(p_now / 1000, 0, suffix="K") if p_now else "—"),
              stat("Vessels operating", f"Of {nfleet} not laid up · {{date}}", {"file": "amhs-fleet", "series": "operating"}),
-             stat(f"Port departures, {last}", f"{fnum(pct(d_now, d_prev), 1, suffix='%', sign=True)} from {dy[-2] if len(dy) > 1 else ''} · {fnum(pct(d_now, val(dy, dt, '2015')), 0, suffix='%', sign=True)} since 2015",
+             stat(f"Port departures, {d_last}", f"{fnum(pct(d_now, d_prev), 1, suffix='%', sign=True)} from {dy[-2] if len(dy) > 1 else ''} · {fnum(pct(d_now, val(dy, dt, '2015')), 0, suffix='%', sign=True)} since 2015",
                   value=fnum(d_now)),
              stat(f"Passengers vs. {p_peak_y} peak", f"Vehicles {fnum(pct(ve[-1], v_peak), 0, suffix='%', sign=True)} vs. {v_peak_y}" if ve else "",
                   value=fnum(pct(p_now, p_peak), 0, suffix="%", sign=True))]
@@ -723,15 +725,15 @@ def amhs_page(G, tile):
     ip, iv, idp = idx(y, pa), idx(y, ve), idx(dy, dt)
     ppd = lambda yr: val(y, pa, yr) / val(dy, dt, yr) if val(y, pa, yr) and val(dy, dt, yr) else None
     trend = section("Traffic and the sailings behind it",
-        f"Passengers, vehicles and port departures, each indexed to 2015 = 100. Riders came back faster than sailings after 2020, "
-        f"from {fnum(ppd('2021'), 0)} passengers per departure in 2021 to {fnum(ppd(last), 0)} in {last}, but both have stalled: "
-        f"departures fell {fnum(-pct(d_now, d_prev) if d_prev else None, 1)}% in {last} and passengers slipped with them. "
+        f"Passengers, vehicles and port departures, each indexed to 2015 = 100. Riders came back faster than sailings after 2020: "
+        f"passengers per departure went from {fnum(ppd('2021'), 0)} in 2021 to {fnum(ppd(d_last), 0)} in {d_last}. "
+        f"Passengers {moved(pct(p_now, p_prev))} in {last}, and departures {moved(pct(d_now, d_prev))}{'' if d_last == last else f' in {d_last}'}. "
         f"The long slide is older and deeper: passengers are down {fnum(-pct(p_now, p_peak) if p_peak else None, 0)}% from {p_peak_y}, "
         f"vehicles {fnum(-pct(ve[-1], v_peak) if v_peak else None, 0)}% from {v_peak_y} and departures {fnum(-pct(d_now, d_peak) if d_peak else None, 0)}% from {d_peak_y}.",
         lines("Indexed traffic, 2015 = 100", yrs,
               [("Passengers", ip, BLUE), ("Vehicles", iv, ORANGE), ("Port departures", idp, "#2E7D4F")],
               f"Port departures are vessel departures from each port, Southeast and Southwest combined. "
-              f"Passengers per departure: {fnum(ppd('2015'), 0)} in 2015, {fnum(ppd('2019'), 0)} in 2019, {fnum(ppd(last), 0)} in {last}. "
+              f"Passengers per departure: {fnum(ppd('2015'), 0)} in 2015, {fnum(ppd('2019'), 0)} in 2019, {fnum(ppd(d_last), 0)} in {d_last}. "
               f"Source: AMHS Annual Traffic Volume Reports.", dec=0, base=100),
         vbars("Passengers since 1995, thousands", y, [round(x / 1000) for x in pa],
               f"Calendar years. Source: {am.get('source', '')}.", dec=0, show_values=True))
@@ -763,8 +765,8 @@ def amhs_page(G, tile):
     srcs = [src("Alaska Marine Highway System, Fleet Status", "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml"),
             src("Alaska Marine Highway System, service notices", "https://dot.alaska.gov/amhs/index.shtml"),
             src(am.get("source", "Alaska Marine Highway System, Annual Traffic Volume Report"), am.get("url") or "https://dot.alaska.gov/amhs/doc/ATVR/atvr_2025.pdf"),
-            src("AMHS Annual Traffic Volume Reports 2018, 2020, 2022, 2024 (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
-    return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="partial",
+            src("AMHS Annual Traffic Volume Reports, all years (port departures)", "https://dot.alaska.gov/amhs/reports.shtml")]
+    return dict(slug="amhs", group=G, title="Alaska Marine Highway System", row="Physical volumes", status="live",
         lead="The state-run ferry system carries people, cars and freight vans between Southeast, Southcentral and Southwest Alaska. For many coastal towns off the road system it is the only highway, so its ridership tracks both the fleet's condition and the economies of the communities it serves.",
         stats=stats, body=[trend, fleet],
         notes=["Traffic counts are calendar-year totals of passengers and vehicles boarding AMHS vessels, including contract vessels.",
