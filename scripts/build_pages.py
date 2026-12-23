@@ -2567,10 +2567,6 @@ def personal_income_page(tile):
                 chart("Residence adjustment", "line", [{"file": PI, "id": "AKEADJ", "label": "Adjustment", "scale": 0.001}],
                       "Millions of dollars, seasonally adjusted annual rate. Negative means more earnings leave than come in. Shown from 2008: BEA's series shrinks by almost half between 2007 and 2008 and steps again in 2016, likely from updates to the commuting data behind it rather than changes in who works here. Latest: {date}. Source: BEA via FRED.", dec=0, prefix="$", suffix="M", zero=False, **{"from": "2008-01-01"}),
                 textlinks("How it compares", [resid]) if resid else ""),
-        plan(["Disposable personal income (income after taxes; Alaska has no state income tax).",
-              "Earnings by industry: oil and gas, federal civilian, military, seafood, construction and health care.",
-              "Borough and census area figures: income per person and the share from transfers."],
-             title="What this page could add with a BEA data key"),
     ]
     notes = [
         "Personal income is income received by people who live in Alaska: earnings from work, dividends, interest and rent, and transfer receipts, minus contributions for social insurance. It is not the same as GDP, which counts what is produced in the state, wherever the income goes.",
