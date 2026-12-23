@@ -2982,12 +2982,22 @@ def q_oil_federal():
     taps = series_map("oil", "TAPS-A")
     ty = max(taps)
     pk = max(taps, key=taps.get)
+    # BEA counts pipelines apart from mining, once a year, and its figure looks too high (see pipeline_note).
+    extra = "The oil, gas and mining share doesn't count pipelines, which are mostly the Trans-Alaska Pipeline."
+    try:
+        pn, mn, gn = (series_map("gdp", k) for k in ("AKPIPETRANNGSP", "AKMINNGSP", "AKNGSP"))
+        py = max(x for x in pn if x in mn and x in gn)
+        extra += (f" In {py[:4]}, the share was {mn[py] / gn[py] * 100:.1f}% without pipelines and {(mn[py] + pn[py]) / gn[py] * 100:.1f}% with them. "
+                  "BEA's pipeline figure looks too high, for reasons this site hasn't confirmed, so the true share with pipelines is probably lower than that.")
+    except (KeyError, ValueError):
+        pass
     return dict(slug="oil-and-federal-money", topic="What the economy runs on", q="How much does Alaska rely on oil and federal money?",
-        answer=f"Oil, gas and mining made up {s:.0f}% of the state's economy in {fdate(d, 'quarterly')}. Federal money coming in, minus federal taxes going out, was about {bn(m['fed_net'])} in {yr}, equal to {f:.0f}% of that year's GDP by this site's estimate.",
-        fig=f"{s:.0f}%", unit="of GDP from oil, gas and mining", period=fdate(d, "quarterly"), source="BEA",
+        answer=f"Oil, gas and mining made up {s:.0f}% of the state's economy in {fdate(d, 'quarterly')}, not counting pipelines. Federal money coming in, minus federal taxes going out, was about {bn(m['fed_net'])} in {yr}, equal to {f:.0f}% of that year's GDP by this site's estimate.",
+        fig=f"{s:.0f}%", unit="of GDP from oil, gas and mining, without pipelines", period=fdate(d, "quarterly"), source="BEA",
+        extra=extra,
         body=[chart("Oil, gas and mining, share of GDP", "line",
                     [{"file": "gdp", "id": "AKMINNQGSP", "label": "Share", "div": {"file": "gdp", "id": "AKNQGSP", "scale": 100}}],
-                    "Percent of GDP in current dollars, so it moves with oil prices as well as output. Latest: {date}. Source: BEA.", dec=0, suffix="%"),
+                    "Pipelines not included. Percent of GDP in current dollars, so it moves with oil prices as well as output. Latest: {date}. Source: BEA.", dec=0, suffix="%"),
               chart("Oil through the Trans-Alaska Pipeline", "line", [{"file": "oil", "id": "TAPS-A", "label": "Barrels a day", "scale": 0.001}],
                     f"Thousand barrels a day, yearly average. {ty[:4]} was {taps[ty] / taps[pk] * 100:.0f}% of the {pk[:4]} peak. Source: Alyeska Pipeline.", dec=0),
               hbar(f"Alaska's balance with the rest of the world, {yr}", [("With federal flows", m["ca"]), ("Without federal flows", m["ex_fed"])],
