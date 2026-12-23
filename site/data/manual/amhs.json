@@ -1,5 +1,5 @@
 {
- "_about": "Alaska Marine Highway System traffic, calendar years, from the AMHS Annual Traffic Volume Report. years/passengers/vehicles/regions are updated by scripts/fetch_amhs_traffic.py when a new report is posted (it opens an issue for port departures, which are still entered by hand).",
+ "_about": "Alaska Marine Highway System traffic, calendar years, from the AMHS Annual Traffic Volume Report. years/passengers/vehicles/regions/departures are updated by scripts/fetch_amhs_traffic.py when a new report is posted (it opens an issue if the port departures tables can't be read with confidence).",
  "source": "Alaska Marine Highway System, Annual Traffic Volume Report 2025",
  "years": [
   "1995",
@@ -129,7 +129,7 @@
  "ports_served": 33,
  "ports_with_traffic_2025": 32,
  "departures": {
-  "_about": "Port departures (vessel departures from each port), calendar years, summed from the Southeast and Southwest Port Departures tables in the Annual Traffic Volume Reports (2018, 2020, 2022, 2024 and 2025 editions).",
+  "_about": "Port departures (vessel departures from each port), calendar years, summed from the Southeast and Southwest Port Departures tables in the Annual Traffic Volume Reports (2018, 2020, 2022, 2024 and 2025 editions; later years added by scripts/fetch_amhs_traffic.py).",
   "years": [
    "2009",
    "2010",

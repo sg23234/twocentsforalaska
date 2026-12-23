@@ -1,13 +1,15 @@
-"""AMHS annual traffic (passengers and vehicles), from the Annual Traffic Volume Report.
+"""AMHS annual traffic (passengers, vehicles and port departures), from the Annual Traffic Volume Report.
 
 AMHS posts one report a year for the calendar year before, usually in the spring, at
 dot.alaska.gov/amhs/reports.shtml (atvr_<year>.pdf). Its Historical Traffic table has a
 line per year: YEAR SOUTHEAST SOUTHWEST TOTAL for passengers, then the same for vehicles.
 This reads that table, checks that the years already on file still match, and updates
-years / passengers / vehicles / regions in data/manual/amhs.json.
+years / passengers / vehicles / regions / departures in data/manual/amhs.json.
 
-Port departures come from the report's port tables, which don't parse reliably;
-when a new report is read, those are flagged for a hand update.
+Port departures are the sum of the report's Southeast and Southwest Port Departures tables:
+a row per port, a column per year, and a total row. They are written only if every port row
+is complete, the ports add up to the printed total in every year, and the years already on
+file match. Otherwise departures stay as they are and the report is flagged for a hand update.
 
 Usage:  python3 scripts/fetch_amhs_traffic.py
 """
@@ -43,6 +45,58 @@ def parse(txt):
     return out
 
 
+def parse_departures(txt, region):
+    """{year: departures} for one region ("Southeast" or "Southwest"), from the page holding its
+    Port Departures table. Raises ValueError if the table isn't found or doesn't add up."""
+    title = re.compile(rf"{region}\s+Port\s+Departures", re.I)
+    why = "table not found"
+    for page in txt.split("\f"):
+        if not title.search(page):
+            continue
+        years, ports, total = None, {}, None
+        for line in page[title.search(page).start():].splitlines()[1:]:
+            found = re.findall(r"\b20\d\d\b", line)
+            if years is None:
+                if len(found) >= 5 and [int(y) for y in found] == list(range(int(found[0]), int(found[0]) + len(found))):
+                    years = found
+                continue
+            m = re.match(rf"\s*(\D+?)\s+((?:(?:{pc.NUM}|[-–—])\s*)+)$", line)
+            if not m:
+                continue
+            cells = m.group(2).split()
+            if len(cells) != len(years):
+                why = f"row '{m.group(1)}' has {len(cells)} values for {len(years)} years"
+                break
+            vals = [0 if c in "-–—" else int(pc.num(c)) for c in cells]
+            if re.search(r"\btotal\b", m.group(1), re.I):
+                total = vals
+                break
+            ports[m.group(1)] = vals
+        if total is None:
+            continue
+        sums = [sum(v) for v in zip(*ports.values())]
+        if sums != total:
+            why = "ports don't add up to the printed total"
+            continue
+        return dict(zip(years, total))
+    raise ValueError(f"{region} port departures: {why}")
+
+
+def update_departures(am, txt, year):
+    """Add the report's port departures to am["departures"], or raise ValueError and leave it alone."""
+    se, sw = parse_departures(txt, "Southeast"), parse_departures(txt, "Southwest")
+    if str(year) not in se or str(year) not in sw:
+        raise ValueError(f"port departures tables have no {year} column")
+    dep = am["departures"]
+    on_file = dict(zip(dep["years"], zip(dep["southeast"], dep["southwest"])))
+    overlap = [y for y in se if y in sw and y in on_file and y != str(year)]
+    if not overlap or not all(pc.agree(on_file[y], (se[y], sw[y]), tol=0.01) for y in overlap):
+        raise ValueError("earlier years' port departures don't match the figures on file")
+    for y in sorted(set(se) & set(sw)):
+        pc.upsert_year(dep["years"], {"southeast": dep["southeast"], "southwest": dep["southwest"]}, y,
+                       {"southeast": se[y], "southwest": sw[y]})
+
+
 def main():
     am = pc.load_manual(PAGE)
     year, url = newest_report()
@@ -51,7 +105,8 @@ def main():
         print(f"AMHS traffic: newest report is {year}; already have {have}.")
         return
     key = f"atvr-{year}"
-    rows = parse(pc.pdf_text(url))
+    txt = pc.pdf_text(url)
+    rows = parse(txt)
     if str(year) not in rows:
         pc.needs_review(key, PAGE, f"AMHS Annual Traffic Volume Report {year}", url,
                         "the report is posted but its Historical Traffic table couldn't be read")
@@ -73,13 +128,21 @@ def main():
     reg["southwest"] = {"passengers": [r0[1] if r0 else None, r1[1]], "vehicles": [r0[4] if r0 else None, r1[4]]}
     am["source"] = f"Alaska Marine Highway System, Annual Traffic Volume Report {year}"
     am["url"] = url
+    try:
+        update_departures(am, txt, year)
+        dep_problem = None
+    except ValueError as e:
+        dep_problem = str(e)
     pc.checked(PAGE, am, "atvr", str(year))
     pc.save_manual(PAGE, am)
     pc.resolve_review(key)
-    pc.needs_review(f"atvr-{year}-detail", PAGE, f"AMHS {year} port departures", url,
-                    f"passenger and vehicle totals for {year} were updated automatically; port departures "
-                    "and ports with traffic still need a hand update from this report")
-    print(f"AMHS traffic: {year}: {r1[2]:,} passengers, {r1[5]:,} vehicles.")
+    if dep_problem:
+        pc.needs_review(f"atvr-{year}-detail", PAGE, f"AMHS {year} port departures", url,
+                        f"passenger and vehicle totals for {year} were updated automatically, but port departures "
+                        f"need a hand update from this report ({dep_problem})")
+    dep = am["departures"]
+    print(f"AMHS traffic: {year}: {r1[2]:,} passengers, {r1[5]:,} vehicles; "
+          f"port departures through {dep['years'][-1]}: {dep['southeast'][-1] + dep['southwest'][-1]:,}.")
 
 
 if __name__ == "__main__":
