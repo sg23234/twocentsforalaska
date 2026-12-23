@@ -207,7 +207,7 @@ def unemployment():
     gap = f", {abs(v - u):.1f} points {'above' if v > u else 'below'} the U.S." if u is not None and abs(v - u) >= 0.05 else (", the same as the U.S." if u is not None else "")
     move = f"{'up' if v > p else 'down' if v < p else 'unchanged'} from {p:.1f}% a year earlier" if p is not None else ""
     means = f"Alaska's unemployment rate is {v:.1f}%{gap}" + (f", {move}." if move else ".")
-    return dict(key="unemp", slug="labor-force-participation", title="Unemployment rate", date=d, freq="monthly",
+    return dict(key="unemp", slug="labor-market", title="Unemployment rate", date=d, freq="monthly",
                 value=f"{v:.1f}%", change=f"{n(v - p, 1, sign=True)} pts y/y" if p is not None else "", means=means)
 
 
