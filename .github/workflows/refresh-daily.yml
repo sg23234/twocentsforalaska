@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # not the commit that queued the run: another refresh may have pushed since
       - name: Fetch Cook Inlet production, storage and Anchorage degree days
         id: cookinlet
         continue-on-error: true   # still commit whichever part updated
