@@ -1,4 +1,4 @@
-/* Two Cents for Alaska: the diagram on /labor-market/. The page (scripts/build_pages.py)
+/* Two Cents for Alaska: the labor market diagram on /visuals/. The page (scripts/build_pages.py)
    already holds the drawing and every detail panel; this adds the moving dots, the pause
    button and the clicks. Dots stay still for visitors who ask for reduced motion. */
 (function () {

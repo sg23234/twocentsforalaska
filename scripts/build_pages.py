@@ -543,7 +543,7 @@ def page_html(p):
   <p class="lead">{E(p['lead'])}</p>
 </div>
 {p.get("panel", "")}
-{'' if st == 'planned' else READ_BOX.format(slug=E(p['slug']))}
+{'' if st == 'planned' or not p.get('read', True) else READ_BOX.format(slug=E(p['slug']))}
 {f'<div class="stats{" c" + str(p["stats_cols"]) if p.get("stats_cols") else ""}">{stats}</div>' if stats else ''}
 {f'<div class="statgs">{"".join(p["stat_groups"])}</div>' if p.get("stat_groups") else ''}
 {body}
@@ -2024,8 +2024,9 @@ def payroll_change_svg(S, n=24):
     return s + f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"></polyline></svg>'
 
 
-def labor_market_page(G, tile):
-    """/labor-market/: people by labor force status and the movement between them
+def labor_market_page():
+    """/visuals/, the page behind Visuals in the menu. Its first visual is the labor market:
+    people by labor force status and the movement between them
     (labor-market.json, scripts/fetch_labor_market.py), then the monthly and weekly figures."""
     d, lab, cl = load("labor-market"), load("labor"), load("claims")
     S, F = d.get("series") or {}, d.get("flows")
@@ -2056,13 +2057,15 @@ def labor_market_page(G, tile):
         det += (f'<div class="lmd" data-k="{key}" hidden><h3>{E(name)}</h3><span class="big">About {about(v)} a month</span>'
                 f"<p>{E(means)}</p><p>That is {r:.1f}% of the group they left, each month on average, {E(span)}. "
                 f"The likely range is {about(max(v - m, 0))} to {about(v + m)}: the estimate rests on {F['n'][i][j]} people in the survey who made this move.</p></div>")
-    panel = (LM_CSS + '<article class="lm" aria-label="Movement in Alaska\'s labor market"><div class="lm-top">'
+    panel = (LM_CSS + '<section class="sec" id="labor-market"><div class="sech"><h2>Alaska\'s labor market</h2>'
+             "<p>Who is working, who is looking, and who is doing neither, and how many Alaskans move between those groups in a typical month.</p></div>"
+             '<article class="lm" aria-label="Movement in Alaska\'s labor market"><div class="lm-top">'
              f"<p><strong>Select any group or flow for details.</strong> Circles show how many Alaskans are in each group ({E(month(d_lev))}). "
              f"The numbers beside the lanes show how many move in a typical month, averaged over {E(span)}. Each dot is about 500 people.</p>"
              '<button type="button" data-pause hidden>Pause</button></div>'
              + flow_svg(F, levels) + flow_svg(F, levels, narrow=True)
              + f'<div aria-live="polite">{det}</div>'
-             + "<noscript><style>.lmd[hidden]{display:flex}</style></noscript></article>")
+             + "<noscript><style>.lmd[hidden]{display:flex}</style></noscript></article></section>")
 
     def card(title, head, fig, per, cad, source, more=None):
         link = f'<a class="more" href="{more[1]}">{E(more[0])} →</a>' if more else ""
@@ -2113,8 +2116,8 @@ def labor_market_page(G, tile):
     matrix = table("Where people are a month later", ["This month"] + [f"{LM_NAMES[g]} next month" for g in LM_KEYS], rows,
                    f"Read across: each row adds to 100%. Averages for {span}.", right=(1, 2, 3))
     ck = d.get("checked")
-    return dict(slug="labor-market", group=G, title="Alaska's labor market", row="Labor market", status="live",
-        lead="Who is working, who is looking, and who is doing neither, and how many Alaskans move between those groups in a typical month.",
+    return dict(slug="visuals", group="Interactive", title="Visuals", front=False, read=False, status="live",
+        lead="Alaska's economy in pictures you can explore. Select any part of a diagram to see what is behind it.",
         panel=panel,
         body=[section("The latest numbers", "Checked every morning for new releases" + (f", most recently {fdate(ck, 'daily')}" if ck else "") + ". Each figure shows the period it covers and how often it comes out.", cards),
               section("The odds of moving", f"Of Alaskans who are unemployed in one month, about {ue[0]:.0f}% are working the next, {ue[1]:.0f}% are still looking and {ue[2]:.0f}% have stopped looking.", matrix)],
@@ -2130,9 +2133,7 @@ def labor_market_page(G, tile):
                  src("FRED, AKUR (Alaska unemployment rate)", "https://fred.stlouisfed.org/series/AKUR"),
                  src("FRED, SMU02000000500000003 (Alaska hourly earnings)", "https://fred.stlouisfed.org/series/SMU02000000500000003"),
                  src("U.S. Department of Labor, weekly claims", "https://oui.doleta.gov/unemploy/claims.asp")],
-        scripts=["/js/labor-market.js"],
-        tile=tile({"file": "labor", "series": "AKUR", "dec": 1, "suffix": "%"}, {"file": "labor", "series": "UNRATE", "dec": 1, "suffix": "%", "after": " U.S."}, unit="unemployment rate, seas. adj.",
-                  period="{date}", cadence="Monthly", source="BLS", track=["unemp"]))
+        scripts=["/js/labor-market.js"])
 
 
 def pipeline_note():
@@ -2435,7 +2436,7 @@ def pages():
                 rows.append((meta["label"].replace("Payroll jobs, ", "").capitalize(), v, v - p, (v / p - 1) * 100))
         tot = [r for r in rows if r[0].startswith("Total")]
         rows = tot + sorted([r for r in rows if not r[0].startswith("Total") and not r[0].startswith(("Mining and logging", "Government (", "Transportation, warehousing"))], key=lambda r: -r[1])
-    lm = labor_market_page(G, tile)
+    lm = labor_market_page()
     if lm:
         P.append(lm)
 
@@ -2995,7 +2996,7 @@ BENCH_CADENCES = ("Quarterly", "Twice a year", "Yearly", "Irregular", "Not yet t
 MACRO_SLUGS = ("gdp", "personal-income", "current-account")
 
 NAV = ('<nav aria-label="Sections"><a href="/#macro">The Big Picture</a><a href="/#benchmarks">Slower-Moving Data</a><a href="/#pulse">Pulse</a>'
-       '<a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
+       '<a href="/visuals/">Visuals</a><a href="/calendar/">Calendar</a><a href="/sources/">Sources</a></nav>')
 FRONT_NAV = NAV.replace('href="/#', 'href="#')
 FRONT_START = "<!-- FRONT PAGE (built by scripts/build_pages.py): Real-Time Pulse, then Structural Benchmarks with Macro -->"  # marker only (the order it names is out of date): keep as is, build_front() finds the block by it
 FRONT_END = "<!-- /FRONT PAGE -->"
