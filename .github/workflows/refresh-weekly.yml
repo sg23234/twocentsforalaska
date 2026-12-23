@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # not the commit that queued the run: another refresh may have pushed since
       - name: Fetch Port of Alaska tonnage (port reports, commission packets, city PVRs)
         id: port
         continue-on-error: true
