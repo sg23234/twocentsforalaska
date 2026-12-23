@@ -76,13 +76,6 @@
   "data_through": "2026-12-10",
   "fingerprint": "fcd4624969ed9e15"
  },
- "job-postings": {
-  "text": "Indeed's index of Alaska job postings was 160 in December 2026 (Feb 1, 2020 = 100), 4.7% higher than a year earlier. The U.S. index was 107, up 4.3%.",
-  "generated": "2026-12-22",
-  "model": "Claude (scheduled task)",
-  "data_through": "2026-12-01",
-  "fingerprint": "b8acf41460089893"
- },
  "jobless-claims": {
   "text": "Alaskans filed 609 initial unemployment claims in the week ending Dec 5, 2026, 19.6% fewer than in the same week a year earlier. Continued claims were 5,385 the week ending Nov 28, 10.1% below a year earlier.",
   "generated": "2026-12-22",

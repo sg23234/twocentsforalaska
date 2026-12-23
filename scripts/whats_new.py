@@ -400,21 +400,6 @@ def population():
                 value=f"{v / 1000:,.1f}k", change=f"{n(v - p, sign=True)} y/y", means=means)
 
 
-def postings():
-    s, us = ser("job-postings", "AK"), ser("job-postings", "US")
-    if not s:
-        return None
-    d, v, p = latest_yoy(s)
-    u = at(us, d) if us else None
-    g = pct(v, p) if p else None
-    means = (f"Indeed job postings in Alaska are at {v:.0f}% of their February 2020 level"
-             + (f", {word(g)} {n(abs(g), 1)}% from a year earlier" if g is not None else "")
-             + (f"; nationally the index is {u:.0f}." if u else ".")
-             + " Postings move ahead of hiring, so they hint at where payroll jobs are heading.")
-    return dict(key="postings", slug="job-postings", title="Job postings", date=d, freq="monthly",
-                value=f"{v:.0f}", change=f"{n(g, 1, sign=True, suffix='%')} y/y" if g is not None else "", means=means)
-
-
 def net_migration():
     rows = (load("migration").get("components") or {}).get("rows") or []
     if not rows:
@@ -766,7 +751,7 @@ def amhs_traffic():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, freight,
-         home_prices, new_housing, gdp, personal_income, air_freight_price, population, postings, net_migration, weekly_wages,
+         home_prices, new_housing, gdp, personal_income, air_freight_price, population, net_migration, weekly_wages,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
@@ -774,7 +759,7 @@ ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, fre
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "newhomes": "manual/new-housing", "gdp": "gdp", "pi": "personal-income", "airprice": "air-cargo", "prod": "productivity",
-           "pop": "population", "postings": "job-postings",
+           "pop": "population",
            "netmig": "migration", "qcew": "qcew",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",

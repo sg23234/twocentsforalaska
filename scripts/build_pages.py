@@ -143,19 +143,6 @@ def quarter_span(per):
         return per or ""
 
 
-def postings_period():
-    """Indeed's postings index is daily; the site keeps monthly averages, and the newest
-    month is often only part of a month. Exact span, e.g. 'Nov 1–13, 2026 average'."""
-    s = (load("job-postings").get("series") or {}).get("AK")
-    if not s or not s.get("dates"):
-        return "No data yet"
-    d, last_day = s["dates"][-1], s.get("last_day") or ""
-    y, m = int(d[:4]), int(d[5:7])
-    if last_day[:7] == d[:7] and int(last_day[8:10]) < calendar.monthrange(y, m)[1]:
-        return f"{MON[m - 1]} 1–{int(last_day[8:10])}, {y} average"
-    return f"{MON[m - 1]} {y} average"
-
-
 # ---------------------------------------------------------------- components
 
 def spec_attr(d):
@@ -442,7 +429,7 @@ HEALTH = {"failing": "last update failed", "stale": "data out of date"}
 STALE_MONTHS = {"daily": 2, "weekly": 3, "monthly": 8, "bimonthly": 9, "quarterly": 12}
 # status.json entries written by fetch_data.py, where a problem not marked "(optional)"
 # means the fetch failed and the old numbers were kept.
-FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "dolwd", "indeed"}
+FETCH_DATA_SOURCES = {"fred", "bls", "eia", "eia_gas", "census", "dolwd"}
 
 
 def status_label(p):
@@ -1783,8 +1770,8 @@ def seasonal_page(G, tile):
     s1b = textlinks("What they can't show", [
         para("Payroll counts measure jobs that were filled, not jobs that went unfilled or projects that never started. "
              "A housing shortage, slow permitting or costly shipping (including the Jones Act's limits on coastwise shipping) could each cap summer capacity, but none of them shows up directly in these figures. "
-             "A binding limit would show up as rising pay, postings that stay open, and rents and freight rates that climb in summer: see ",
-             ("Wage growth", "/wage-growth/"), ", ", ("Job postings", "/job-postings/"), ", ", ("Median rent", "/rent/"), ", ",
+             "A binding limit would show up as rising pay, and rents and freight rates that climb in summer: see ",
+             ("Wage growth", "/wage-growth/"), ", ", ("Median rent", "/rent/"), ", ",
              ("Freight costs", "/freight/"), " and ", ("New housing supply", "/new-housing/"), "."),
     ])
     s2 = textlinks("What the numbers show", [
@@ -2219,21 +2206,6 @@ def pages():
         P.append(sj)
 
     P.append(claims_page(G, tile))
-
-    P.append(dict(slug="job-postings", group=G, title="Job postings", row="Labor market", status="live",
-        lead="Online job postings show employers' demand for workers in close to real time. They lead official hiring data by weeks. The measure here is Indeed's daily index of postings on its site.",
-        stats=[stat("Indeed postings index, {date}", "Alaska · Feb 1, 2020 = 100", {"file": "job-postings", "series": "AK", "dec": 0}),
-               stat("vs. a year earlier", "Alaska", {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
-               stat("U.S. postings index", "{date}", {"file": "job-postings", "series": "US", "dec": 0})],
-        body=[section("Postings since 2020", "Indeed's index of job postings on its site, seasonally adjusted, with February 1, 2020 set to 100. Monthly averages of the daily index; the latest month is month to date.",
-                      chart("Indeed job postings index", "line", [{"file": "job-postings", "id": "AK", "label": "Alaska"}, {"file": "job-postings", "id": "US", "label": "U.S."}],
-                            "Feb 1, 2020 = 100. Latest: {date}. Source: Indeed Hiring Lab (CC BY 4.0).", dec=0, zero=False),
-                      chart("Postings, change from a year earlier", "line", [{"file": "job-postings", "id": "AK", "label": "Alaska", "transform": "yoy_pct"}, {"file": "job-postings", "id": "US", "label": "U.S.", "transform": "yoy_pct"}],
-                            "Percent change in the monthly average. Source: Indeed Hiring Lab.", dec=0, suffix="%", zero=False, **{"from": "2022-01-01"}))],
-        notes=["Indeed's index counts postings on Indeed only, and one job can be posted more than once; it is best read as a trend, not a count of jobs."],
-        sources=[src("Indeed Hiring Lab, job postings tracker (GitHub)", "https://github.com/hiring-lab/job_postings_tracker")],
-        tile=tile({"file": "job-postings", "series": "AK", "dec": 0}, {"file": "job-postings", "series": "AK", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True, "after": " y/y"}, unit="Indeed index, Feb 2020 = 100",
-                  period=postings_period(), cadence="Monthly", source="Indeed Hiring Lab", track=["postings"])))
 
     P.append(dict(slug="wage-growth", group=G, title="Wage growth", row="Labor market", status="live",
         lead="How fast pay is rising for Alaska's private-sector workers, measured by average hourly earnings from the monthly employer survey. Wage growth above inflation means rising real pay.",
