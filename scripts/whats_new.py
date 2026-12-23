@@ -348,23 +348,6 @@ def productivity():
                 value=n(g, 1, sign=True, suffix="%"), change=d[:4], means=means)
 
 
-def business_licenses():
-    a = (load("business-licenses") or load("manual/business-licenses")).get("annual") or {}
-    fy, new = a.get("fy") or [], a.get("new") or []
-    if len(new) < 2:
-        return None
-    v, p = new[-1], new[-2]
-    g = pct(v, p)
-    pre = [x for f, x in zip(fy, new) if f in ("FY2017", "FY2018", "FY2019")]
-    vs_pre = ""
-    if pre:
-        gp = pct(v, sum(pre) / len(pre))
-        vs_pre = f" That is {n(abs(gp), 0)}% {'above' if gp > 0 else 'below'} the FY2017–FY2019 average, before the pandemic fee waiver."
-    means = f"Alaska issued {n(v)} new business licenses in {fy[-1]}, {word(g, 'up', 'down')} {n(abs(g), 1)}% from {fy[-2]}.{vs_pre}"
-    return dict(key="licenses", slug="business-licenses", title="New business licenses", date=f"{fy[-1][2:]}-06-30", freq="fiscal",
-                value=n(v), change=f"{n(g, 1, sign=True, suffix='%')} vs {fy[-2]}", means=means)
-
-
 def population():
     s = ser("population", "AKPOP")
     if not s or len(s["values"]) < 2:
@@ -750,7 +733,7 @@ def amhs_traffic():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, freight,
-         home_prices, permits, gdp, personal_income, air_freight_price, business_licenses, population, postings, net_migration, weekly_wages,
+         home_prices, permits, gdp, personal_income, air_freight_price, population, postings, net_migration, weekly_wages,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
@@ -758,7 +741,7 @@ ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, fre
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "elec": "energy", "gas": "natural-gas", "freight": "freight",
            "hpi": "housing", "permits": "housing", "gdp": "gdp", "pi": "personal-income", "airprice": "air-cargo", "prod": "productivity",
-           "licenses": "business-licenses", "pop": "population", "postings": "job-postings",
+           "pop": "population", "postings": "job-postings",
            "netmig": "migration", "qcew": "qcew",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
            "rent": "rent", "port": "port", "rail": "manual/railroad", "grocery": "cost-of-living",

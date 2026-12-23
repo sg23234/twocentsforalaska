@@ -31,7 +31,6 @@ scripts/
   fetch_freight.py           ← collects carrier tariffs and fuel surcharges, logs every change, builds the freight index
   fetch_airfare.py           ← BTS airfares: quarterly average fares (TransStats) and monthly DB1C ticket files
   fetch_nonresident.py       ← DOLWD worker residency data page: nonresident share of workers and wages
-  fetch_business_licenses.py ← DCCED license database download: monthly new licenses, lines of business
   build_pages.py             ← writes every box's page, the front-page matrix and /sources/ from the PAGES list
 .github/workflows/
   refresh-data.yml           ← runs both scripts on the 2nd and 16th, and whenever scripts,
@@ -39,7 +38,7 @@ scripts/
   refresh-daily.yml          ← every morning: Cook Inlet gas storage and production (AOGCC)
                                and Anchorage degree days for the Railbelt natural gas page;
                                AMHS fleet status for the ferry page
-  refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares, nonresident workers, business licenses
+  refresh-weekly.yml         ← Mondays: freight tariffs and fuel surcharges, BTS airfares, nonresident workers
   refresh-publications.yml   ← Tuesdays: annual and monthly publications behind pages that used to be
                                hand-kept (scripts/refresh_publications.py decides what's due)
 ```
@@ -55,7 +54,6 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Cost of living | Urban Alaska CPI by category (BLS API) | Annual inflation (official annual averages) |
 | Housing | Building permits, mortgage rate (FRED) | Anchorage prices and vacancy |
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
-| New business licenses | New licenses by month (since July 2025), active licenses and lines of business, from DCCED's license database download. `data/business-licenses.json`, weekly via `fetch_business_licenses.py` | New, renewed and active licenses by state fiscal year since FY2013 (DCCED annual reports, `annual` in `data/business-licenses.json`; add a year each fall; the weekly run warns when the report appears) |
 | Population | Census population since 1970 (FRED) | Components of change, boroughs |
 | Productivity | BLS state productivity, output, hours (FRED) | — (comparison tables are in the page) |
 | Key sectors | Payroll jobs by industry (Alaska DOLWD) | Visitors, air cargo |
