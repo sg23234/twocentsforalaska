@@ -1,10 +1,10 @@
 {
  "air-cargo": {
-  "text": "Cargo planes landed at Anchorage 5,301 times in August 2026, the most in data since January 2024 and 6.3% more than a year earlier. ANC handled 1.94 million metric tons of cargo in the first half of 2026, up 10.1%, after ranking third in the world in 2025.",
-  "generated": "2026-12-22",
+  "text": "Cargo planes landed at Anchorage 5,171 times in September 2026, 10.3% more than a year earlier. ANC handled 1.94 million metric tons of cargo in the first half of 2026, up 10.1%, and the price of air freight from Asia rose 29.6% in the year to November.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "0bf4d4732b75d0de"
+  "data_through": "2026-11-01",
+  "fingerprint": "0b9b61be38a6b7ed"
  },
  "airfare": {
   "text": "The average domestic trip from Anchorage cost $529 in the second quarter of 2026, 19% above the U.S. average of $445. This site's estimate for September 2026 is $581, against $463 for the U.S. After inflation, Anchorage fares are 36% lower than in 2010.",
@@ -14,11 +14,11 @@
   "fingerprint": "7330da507e81da50"
  },
  "amhs": {
-  "text": "Six of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 22, 2026; a service notice reported a weather delay for the Kennicott. The system carried 184,649 passengers in 2025, 1.8% fewer than in 2024, and 51% fewer than in 1995.",
-  "generated": "2026-12-22",
+  "text": "Five of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 22, 2026, as severe weather delayed the Kennicott and led to schedule changes for it and the LeConte. Ferry passengers fell 1.8% in 2025 and are down 51% from 1995.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-22",
-  "fingerprint": "d7a5f821c4f7f891"
+  "fingerprint": "50f0e01dd8b55954"
  },
  "cpi": {
   "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, or 2.3% excluding food and energy. The U.S. city average rose 3.7% in the year to November.",
@@ -35,60 +35,60 @@
   "fingerprint": "2cf75005ec098c9a"
  },
  "disruptions": {
-  "text": "There were 30 weather disruption alerts in effect at Alaska's freight hubs on Dec 22, 2026, down from 36 the day before. The National Weather Service issued 95 new disruption alerts in the past seven days, 76 of them for snow and ice storms.",
-  "generated": "2026-12-22",
+  "text": "There were 26 weather disruption alerts in effect at Alaska's freight hubs on Dec 22, 2026, down from 36 the day before. The National Weather Service issued 103 new disruption alerts in the past seven days, 83 of them for snow and ice storms.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-22",
-  "fingerprint": "4a41c20f75c682a7"
+  "fingerprint": "897d41c397e52992"
  },
  "electricity": {
-  "text": "Alaska's average retail electricity price was 23.7 cents per kWh in September 2026, against a U.S. average of 14.6 cents. Residential customers paid 28 cents, up from 27.22 cents a year earlier.",
-  "generated": "2026-12-22",
+  "text": "Alaska's average retail electricity price was 25.0 cents per kWh in October 2026, up from 22.99 cents a year earlier and against a U.S. average of 14.3 cents. Residential customers paid 28.5 cents, up from 26.50 cents.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-09-01",
-  "fingerprint": "d82a5b07e5112f7c"
+  "data_through": "2026-10-01",
+  "fingerprint": "c7eb9ddbefe110b3"
  },
  "freight": {
   "text": "Shipping a 40-ft trailer of groceries from Tacoma to Anchorage cost $14,837 at published rates in December 2026, 8.2% more than a year earlier. After Northern Air Cargo cut its fuel surcharge to 50% on Dec 16, flying a 1,000 lb pallet from Anchorage to Bethel costs $1,912.",
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-01",
-  "fingerprint": "6ce7259497d6261d"
+  "fingerprint": "855866c1d1222e46"
  },
  "gdp": {
   "text": "Alaska's real GDP shrank at a 1.3% annual rate in the second quarter of 2026, and GDP excluding mining fell at a 0.8% rate. For 2025 as a whole, real GDP grew 4.7% to $56.3 billion.",
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-04-01",
-  "fingerprint": "f4afe4bd4fcd9593"
+  "fingerprint": "956d86a9ef02111f"
  },
  "grocery-basket": {
   "text": "Food-at-home prices in urban Alaska were 0.2% lower in November 2026 than a year earlier. Prices for food away from home rose 1.4% in the year to August, down from 4.6% in February.",
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-11-01",
-  "fingerprint": "565dad51e8682dbf"
+  "fingerprint": "b1dd0c69e3d4d6e7"
  },
  "home-prices": {
-  "text": "Alaska home prices rose 6.9% in the year to the third quarter of 2026 on the FHFA index, compared with 2.9% for the U.S. The 30-year mortgage rate averaged 7.23% the week of Dec 10, up from 6.22% a year earlier.",
-  "generated": "2026-12-22",
+  "text": "Alaska home prices rose 6.9% in the year to the third quarter of 2026 on the FHFA index, compared with 2.9% for the U.S. The 30-year mortgage rate averaged 7.15% the week of Dec 17, up from 6.21% a year earlier.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-10",
-  "fingerprint": "fcd4624969ed9e15"
+  "data_through": "2026-12-17",
+  "fingerprint": "9d23a1338ce98499"
  },
  "jobless-claims": {
-  "text": "Alaskans filed 609 initial unemployment claims in the week ending Dec 5, 2026, 19.6% fewer than in the same week a year earlier. Continued claims were 5,385 the week ending Nov 28, 10.1% below a year earlier.",
-  "generated": "2026-12-22",
+  "text": "Alaskans filed 517 initial unemployment claims in the week ending Dec 12, 2026, 19.1% fewer than in the same week a year earlier. Continued claims were 5,469 the week ending Dec 5, 10.5% below a year earlier.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-05",
-  "fingerprint": "4786e41b12cb4248"
+  "data_through": "2026-12-12",
+  "fingerprint": "0dc2b6e68638dece"
  },
  "labor-force-participation": {
-  "text": "Alaska's labor force participation rate was 65.2% in October 2026, 0.5 percentage points lower than a year earlier and above the U.S. rate of 61.8%. The unemployment rate was 4.3% in October.",
-  "generated": "2026-12-22",
+  "text": "Alaska's labor force participation rate was 65.1% in November 2026, 0.8 percentage points lower than a year earlier and above the U.S. rate of 61.8%. The unemployment rate was 4.3%, against 4.0% for the U.S.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-11-01",
-  "fingerprint": "044ee049faaef6f3"
+  "fingerprint": "b9007a9481528d7f"
  },
  "natural-gas": {
   "text": "Alaska utilities paid $11.4 per Mcf for natural gas at the city gate in September 2026, up from $10.94 a year earlier and against a U.S. average of $5.30. Enstar's cost of gas for the year from July 2026 is $10.87 per Mcf, up from $10.11.",
@@ -98,11 +98,11 @@
   "fingerprint": "d3f1c0c5a609b88b"
  },
  "net-migration": {
-  "text": "Alaska lost 1,740 more people to migration than it gained in the year to July 2025, the 13th straight year of net out-migration. Births exceeded deaths by 3,389, so the population still grew, to 737,270.",
-  "generated": "2026-12-22",
+  "text": "The Census Bureau estimates Alaska's population at 734,384 on July 1, 2026, down 2,586 from a year earlier. In the year to July 2025, 1,740 more people left Alaska than moved in, the 13th straight year of net out-migration.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2025-01-01",
-  "fingerprint": "bc1e774ead545b1a"
+  "data_through": "2026-01-01",
+  "fingerprint": "b5f46651c85adf16"
  },
  "new-housing": {
   "text": "Alaska added 2,261 new homes in 2025, 11% more than the average of the 10 years before. Two in five were in the Mat-Su. The state added 3.1 homes per 1,000 residents, compared with 4.4 nationally.",
@@ -120,10 +120,10 @@
  },
  "north-slope-oil": {
   "text": "Alaska North Slope crude sold for about $93.4 a barrel on Dec 21, 2026, up from $92.5 on Dec 17. North Slope production was 541,144 barrels a day on Dec 21, and the Trans-Alaska Pipeline carried 536,741 barrels a day in November, 13.6% more than a year earlier.",
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-12-21",
-  "fingerprint": "09036cf28af78892"
+  "fingerprint": "fde98a233afb63ef"
  },
  "payroll-jobs": {
   "text": "Alaska had 333,700 payroll jobs in October 2026, 800 more than a year earlier, a 0.2% gain. Oil and gas added 600 jobs and health care 400, while federal civilian government lost 500.",
@@ -133,11 +133,11 @@
   "fingerprint": "29a385242e73b525"
  },
  "personal-income": {
-  "text": "Alaskans' personal income grew at a 2.7% annual rate in the second quarter of 2026, to $60.9 billion. Transfers, including the Permanent Fund dividend, made up 19.3% of it. Income per person was $80,510 in 2025, against $76,994 for the U.S.",
-  "generated": "2026-12-22",
+  "text": "Alaskans' personal income grew at a 2.7% annual rate in the second quarter of 2026, to $60.9 billion, with transfers including the Permanent Fund dividend at 19.3%. Income per person was $80,510 in 2025; adjusted for nonresident wages, the 2024 figure falls to about $72,100 from BEA's $76,842.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-04-01",
-  "fingerprint": "eb3021c15ffcc046"
+  "fingerprint": "dfc33b7abcfd91af"
  },
  "port-tonnage": {
   "text": "The Port of Alaska handled 2.64 million short tons from January through June 2026, 4.5% less than a year earlier. In 2025 it handled 5.48 million tons, 68% of it fuel.",
@@ -148,10 +148,10 @@
  },
  "railroad-freight": {
   "text": "The Alaska Railroad hauled 3.9 million tons of freight in 2025, 7% more than in 2024. Gravel made up 43% of the tonnage; everything else together moved +2%.",
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": null,
-  "fingerprint": "0cc536e9d4bd84b2"
+  "fingerprint": "50c36d45f953dda0"
  },
  "rent": {
   "text": "The urban Alaska rent index was 5.0% higher in November 2026 than a year earlier. In the March 2026 survey, a two-bedroom apartment in Anchorage rented for a median $1,720, up 2.4%, while Mat-Su rose 12.8% to $1,567.",
@@ -168,11 +168,11 @@
   "fingerprint": "49d8396588b3c2c4"
  },
  "wage-growth": {
-  "text": "Average hourly earnings for Alaska's private-sector workers were $38.41 in October 2026, up 0.7% from a year earlier, against 3.0% for the U.S. After inflation, real hourly earnings were 1.8% lower in August than a year earlier.",
-  "generated": "2026-12-22",
+  "text": "Average hourly earnings for Alaska's private-sector workers were $38.53 in November 2026, up 0.3% from a year earlier, against 3.0% for the U.S. After inflation, real hourly earnings were 1.8% lower in August than a year earlier.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
   "data_through": "2026-11-01",
-  "fingerprint": "3273d571af29ef27"
+  "fingerprint": "10f58db7fc323667"
  },
  "young-worker-costs": {
   "text": "A one-bedroom apartment (2026 rent) and full-time toddler care (2023 prices) cost $2,837 a month in Anchorage, 44% of average pay there in 2025. The same budget costs $2,320 in Mat-Su.",
