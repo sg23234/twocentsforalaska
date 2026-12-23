@@ -2292,8 +2292,7 @@ def pages():
                       chart("Share of adults 55 and older", "line",
                             [{"file": "lfp-age", "id": "AK:pop55+", "label": "Alaska"}, {"file": "lfp-age", "id": "US:pop55+", "label": "U.S."}],
                             "People 55 and older as a percent of everyone 16 and older. A rising share pulls the overall participation rate down even if no age group changes. ACS 1-year. Latest: {date}.", dec=0, suffix="%", zero=False),
-                      lfp_age_table()),
-              plan(["Childcare cost and availability as a factor in participation."])],
+                      lfp_age_table())],
         notes=["State participation and unemployment rates are modeled estimates from BLS and are revised each spring.",
                "Participation by age comes from the Census Bureau's American Community Survey, a different survey from the monthly BLS rate above, so its overall rate won't match exactly."],
         sources=[src("FRED, LBSSA02 (Alaska participation)", "https://fred.stlouisfed.org/series/LBSSA02"),
@@ -2451,18 +2450,15 @@ def pages():
     if hs:
         P.append(hs)
 
-    P.append(dict(slug="grocery-basket", group=G, title="Grocery basket", row="Local cost of living", status="partial",
-        lead="What groceries cost in Anchorage compared with rural hubs. Until the community survey is added, this page tracks food price inflation for urban Alaska.",
+    P.append(dict(slug="grocery-basket", group=G, title="Grocery basket", row="Local cost of living", status="live",
+        lead="How fast food prices are changing in urban Alaska, at the grocery store and at restaurants.",
         stats=[stat("Food at home, 12-month change", "Urban Alaska CPI · {date}", {"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}),
                stat("Food away from home", "12-month change · {date}", {"file": "cost-of-living", "series": "CUURS49GSEFV", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})],
         body=[section("Food prices", "Percent change from a year earlier, urban Alaska.",
                       chart("Food prices, change from a year earlier", "line",
                             [{"file": "cost-of-living", "id": "CUURS49GSAF11", "label": "Groceries", "transform": "yoy_pct"}, {"file": "cost-of-living", "id": "CUURS49GSEFV", "label": "Restaurants", "transform": "yoy_pct"}],
-                            "Latest: {date}. Source: BLS, Urban Alaska CPI.", dec=0, suffix="%", zero=False, **{"from": "2018-01-01"})),
-              plan(["The weekly cost of a standard grocery basket by community from the UAF Cooperative Extension Service food cost survey, Anchorage vs. Bethel, Nome, Kotzebue and other hubs.",
-                    "The gap between Anchorage and rural communities over time."])],
-        sources=[src("BLS, Urban Alaska CPI", "https://www.bls.gov/regions/west/news-release/consumerpriceindex_anchorage.htm"),
-                 src("UAF Cooperative Extension Service, food cost survey", "https://www.uaf.edu/ces/")],
+                            "Latest: {date}. Source: BLS, Urban Alaska CPI. The restaurant spike in June 2022, and the drop a year later, come from BLS's own published figure for that month.", dec=0, suffix="%", zero=False, **{"from": "2018-01-01"}))],
+        sources=[src("BLS, Urban Alaska CPI", "https://www.bls.gov/regions/west/news-release/consumerpriceindex_anchorage.htm")],
         tile=tile({"file": "cost-of-living", "series": "CUURS49GSAF11", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}, None, unit="food at home, y/y",
                   period="12 months to {date}", cadence="Every 2 months", source="BLS")))
 
