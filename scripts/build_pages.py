@@ -454,7 +454,10 @@ def status_label(p):
     has gone stale (see feed_health)."""
     st = p.get("status", "live")
     h = p.get("health")
-    return f"{STATUS[st]} · {HEALTH[h]}" if h and st in ("live", "partial") else STATUS[st]
+    label = STATUS[st]
+    if not p.get("draft", True):        # a finished page with some hand-kept inputs
+        label = label.replace(" · draft", "")
+    return f"{label} · {HEALTH[h]}" if h and st in ("live", "partial") else label
 
 
 def page_specs(p):
@@ -1554,7 +1557,7 @@ def young_worker_page(G, tile):
                             fnum(r["total"], 0, "$") + " a month",
                             f"Average pay in the area: {fnum(r['pay'], 0, '$')} a month." if r.get("pay") else "")
 
-    return dict(slug="young-worker-costs", group=G, title="Rent and childcare for young workers", row="Local cost of living", status="partial",
+    return dict(slug="young-worker-costs", group=G, title="Rent and childcare for young workers", row="Local cost of living", status="partial", draft=False,
         lead="A custom measure of what it costs to start out in Alaska: rent for a one-bedroom apartment plus full-time care for a toddler. Alaska's working-age population has shrunk for more than a decade as more people leave than arrive, and these are some of the bills that shape whether young workers stay.",
         stats=[stat("Anchorage, per month", "Rent + toddler care", value=fnum(a["total"], 0, "$")) if a else "",
                stat("Anchorage, rent alone", f"One-bedroom apartment, {info['rent_year']} survey", value=fnum(a["rent"], 0, "$")) if a else "",
