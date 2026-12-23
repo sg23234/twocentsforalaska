@@ -618,31 +618,26 @@ def nonresident():
 
 def young_costs():
     """Monthly cost for a young worker by area: one-bedroom rent (data/rent.json) + toddler care
-    + two trips home a year (data/airfare.json, latest full year), with average pay (QCEW).
+    (data/manual/young-worker.json), with average pay (QCEW).
     Shared with build_pages.py. Returns (rows, info); rows is empty if an input is missing."""
-    m, r, af, qc = load("manual/young-worker"), load("rent"), load("airfare"), load("qcew")
+    m, r, qc = load("manual/young-worker"), load("rent"), load("qcew")
     ly = str(r.get("latest_year") or "")
     det = (r.get("detail") or {}).get(ly) or {}
-    a = af.get("annual") or {}
-    yrs, nom = a.get("years") or [], a.get("nominal") or {}
     cc = (m.get("childcare") or {}).get("price") or {}
-    k = m.get("flights_per_year", 2)
     wages = {b["fips"]: b["wage"] for b in ((qc.get("annual") or {}).get("boroughs") or [])}
     rows = []
     for ar in m.get("areas") or []:
         rent = (((det.get(ar["rent_area"]) or {}).get("Apartment") or {}).get("1") or [None])[0]
-        fare = (nom.get(ar["airport"]) or [None])[-1] if yrs else None
         care = cc.get(ar["slug"])
-        if not rent or not fare or not care:
+        if not rent or not care:
             continue
-        fl = k * fare / 12
         pay = wages.get(ar["fips"])
         pay_m = pay * 52 / 12 if pay else None
-        tot = rent + care + fl
-        rows.append(dict(slug=ar["slug"], name=ar["name"], fips=ar["fips"], airport=ar["airport"], rent=rent, care=care, fare=fare, flights=fl,
-                         total=tot, no_care=rent + fl, pay=pay_m, share=tot / pay_m * 100 if pay_m else None))
-    info = dict(rent_year=ly, fare_year=yrs[-1] if yrs else None, care_year=(m.get("childcare") or {}).get("year"),
-                pay_year=(qc.get("annual") or {}).get("year"), flights=k)
+        tot = rent + care
+        rows.append(dict(slug=ar["slug"], name=ar["name"], fips=ar["fips"], rent=rent, care=care,
+                         total=tot, pay=pay_m, share=tot / pay_m * 100 if pay_m else None))
+    info = dict(rent_year=ly, care_year=(m.get("childcare") or {}).get("year"),
+                pay_year=(qc.get("annual") or {}).get("year"))
     return rows, info
 
 
@@ -657,37 +652,33 @@ def young_compare():
     home, info = young_costs()
     m, oc = load("manual/young-worker"), load("outside-costs")
     acs = (oc.get("rent") or {}).get("areas") or {}
-    fares = (oc.get("fares") or {}).get("airports") or {}
     wages = (oc.get("wages") or {}).get("counties") or {}
     occ = m.get("outside_childcare") or {}
-    k = info.get("flights") or m.get("flights_per_year", 2)
     rows = []
     for r in home:
         rent = (acs.get(r["fips"]) or {}).get("rent")
         if not rent:
             continue
-        tot = rent + r["care"] + r["flights"]
-        rows.append({**r, "rent": rent, "total": tot, "no_care": rent + r["flights"], "outside": False,
+        tot = rent + r["care"]
+        rows.append({**r, "rent": rent, "total": tot, "outside": False,
                      "share": tot / r["pay"] * 100 if r.get("pay") else None})
     for ar in m.get("outside") or []:
         rent = (acs.get(ar["fips"]) or {}).get("rent")
-        fare = fares.get(ar["airport"])
-        if not rent or not fare:
+        if not rent:
             continue
         care = (occ.get(ar["slug"]) or {}).get("price")
-        fl = k * fare / 12
         pay = (wages.get(ar["fips"]) or {}).get("wage")
         pay_m = pay * 52 / 12 if pay else None
-        tot = rent + care + fl if care else None
-        rows.append(dict(slug=ar["slug"], name=ar["name"], county=ar.get("county"), fips=ar["fips"], airport=ar["airport"],
-                         rent=rent, care=care, fare=fare, flights=fl, total=tot, no_care=rent + fl, pay=pay_m,
+        tot = rent + care if care else None
+        rows.append(dict(slug=ar["slug"], name=ar["name"], county=ar.get("county"), fips=ar["fips"],
+                         rent=rent, care=care, total=tot, pay=pay_m,
                          share=tot / pay_m * 100 if tot and pay_m else None, outside=True))
     mig = oc.get("migration") or {}
     yrs = mig.get("years") or []
     picked = {a["fips"] for a in m.get("outside") or []}
     skipped = m.get("outside_skipped") or {}
     top = [t["fips"] for t in (mig.get("top") or []) if t["fips"] not in skipped][:len(picked)]
-    info = {**info, "acs_year": (oc.get("rent") or {}).get("year"), "out_fare_year": (oc.get("fares") or {}).get("year"),
+    info = {**info, "acs_year": (oc.get("rent") or {}).get("year"),
             "out_pay_year": (oc.get("wages") or {}).get("year"),
             "mig_years": f"{yrs[0]} to {yrs[-1]}" if yrs else "", "mig_top": mig.get("top") or [],
             "mig_changed": bool(top) and set(top) != picked, "mig_picked": picked, "mig_skipped": skipped}
@@ -699,11 +690,11 @@ def young_worker():
     if not a:
         return None
     ms = next((x for x in rows if x["slug"] == "mat-su"), None)
-    means = (f"A one-bedroom apartment, full-time toddler care and two trips home a year add up to about {n(a['total'], 0, '$')} a month in Anchorage"
+    means = (f"A one-bedroom apartment and full-time toddler care add up to about {n(a['total'], 0, '$')} a month in Anchorage"
              + (f", or {n(a['share'], 0)}% of the area's average pay" if a.get("share") else "")
              + (f". In Mat-Su it's about {n(ms['total'], 0, '$')}." if ms else "."))
     return dict(key="youngcost", slug="young-worker-costs", title="Young-worker cost of living", date=f"{info['rent_year']}-01-01", freq="annual",
-                value=n(a["total"], 0, "$"), change=f"{n(a['no_care'], 0, '$')} without childcare", means=means)
+                value=n(a["total"], 0, "$"), change=f"{n(a['rent'], 0, '$')} rent, {n(a['care'], 0, '$')} childcare", means=means)
 
 
 def gas_cost():
