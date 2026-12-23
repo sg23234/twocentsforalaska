@@ -196,53 +196,53 @@
   "areas": {
    "04013": {
     "name": "Maricopa County, Arizona",
-    "rent": 1453,
-    "moe": 14
+    "rent": 1698.0,
+    "moe": 11.0
    },
    "32003": {
     "name": "Clark County, Nevada",
-    "rent": 1308,
-    "moe": 17
-   },
-   "53053": {
-    "name": "Pierce County, Washington",
-    "rent": 1465,
-    "moe": 40
+    "rent": 1553.0,
+    "moe": 15.0
    },
    "53033": {
     "name": "King County, Washington",
-    "rent": 1867,
-    "moe": 17
+    "rent": 2257.0,
+    "moe": 17.0
    },
-   "02020": {
-    "name": "Anchorage Municipality, Alaska",
-    "rent": 1053,
-    "moe": 37
-   },
-   "02170": {
-    "name": "Matanuska-Susitna Borough, Alaska",
-    "rent": 946,
-    "moe": 55
-   },
-   "02090": {
-    "name": "Fairbanks North Star Borough, Alaska",
-    "rent": 1147,
-    "moe": 72
-   },
-   "02110": {
-    "name": "Juneau City and Borough, Alaska",
-    "rent": 1304,
-    "moe": 59
-   },
-   "02122": {
-    "name": "Kenai Peninsula Borough, Alaska",
-    "rent": 920,
-    "moe": 75
+   "53053": {
+    "name": "Pierce County, Washington",
+    "rent": 1794.0,
+    "moe": 23.0
    },
    "48029": {
     "name": "Bexar County, Texas",
-    "rent": 1145,
-    "moe": 13
+    "rent": 1389.0,
+    "moe": 16.0
+   },
+   "02020": {
+    "name": "Anchorage Municipality, Alaska",
+    "rent": 1476.0,
+    "moe": 33.0
+   },
+   "02090": {
+    "name": "Fairbanks North Star Borough, Alaska",
+    "rent": 1483.0,
+    "moe": 56.0
+   },
+   "02110": {
+    "name": "Juneau City and Borough, Alaska",
+    "rent": 1636.0,
+    "moe": 100.0
+   },
+   "02122": {
+    "name": "Kenai Peninsula Borough, Alaska",
+    "rent": 1214.0,
+    "moe": 80.0
+   },
+   "02170": {
+    "name": "Matanuska-Susitna Borough, Alaska",
+    "rent": 1228.0,
+    "moe": 38.0
    }
   }
  },
@@ -274,11 +274,11 @@
  "fares": {
   "year": 2025,
   "airports": {
-   "LAS": 285.46,
-   "PHX": 370.91,
    "SEA": 404.21,
+   "PHX": 370.91,
+   "LAS": 285.46,
    "SAT": 412.25
   }
  },
- "fetched": "2026-12-19"
+ "fetched": "2026-12-23"
 }
