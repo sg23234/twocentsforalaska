@@ -126,11 +126,11 @@
   "fingerprint": "fde98a233afb63ef"
  },
  "payroll-jobs": {
-  "text": "Alaska had 333,700 payroll jobs in October 2026, 800 more than a year earlier, a 0.2% gain. Oil and gas added 600 jobs and health care 400, while federal civilian government lost 500.",
-  "generated": "2026-12-22",
+  "text": "Alaska had 324,100 payroll jobs in November 2026, 500 more than a year earlier, a 0.2% gain. Trade, transportation and utilities added 500 jobs and oil and gas 400, while federal civilian government lost 500.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "29a385242e73b525"
+  "data_through": "2026-11-01",
+  "fingerprint": "4b70100295415dcc"
  },
  "personal-income": {
   "text": "Alaskans' personal income grew at a 2.7% annual rate in the second quarter of 2026, to $60.9 billion, with transfers including the Permanent Fund dividend at 19.3%. Income per person was $80,510 in 2025; adjusted for nonresident wages, the 2024 figure falls to about $72,100 from BEA's $76,842.",

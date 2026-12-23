@@ -673,6 +673,30 @@ def derive_personal_income(data):
     return []
 
 
+def keep_dropped_months(slug, data):
+    """Put back the newest months when the source's file ends earlier than the one we have.
+
+    DOLWD's statewide table sometimes loses its latest months: in December 2026 it went from
+    October back to August while the state's regional tables ran through November. Only months
+    after the source's last one are kept, so its revisions, and any month it publishes again,
+    always win. Returns problems, marked optional: the page still has good data."""
+    path = DATA_DIR / f"{slug}.json"
+    if not path.exists():
+        return []
+    old, problems = json.loads(path.read_text()).get("series") or {}, []
+    for sid, s in data["series"].items():
+        o = old.get(sid)
+        if not o or not s["dates"]:
+            continue
+        end = s["dates"][-1]
+        kept = [(d, v) for d, v in zip(o["dates"], o["values"]) if d > end]
+        if kept:
+            s["dates"] = s["dates"] + [d for d, _ in kept]
+            s["values"] = s["values"] + [v for _, v in kept]
+            problems.append((sid, f"source now ends {end[:7]}; kept earlier figures through {kept[-1][0][:7]}", True))
+    return problems
+
+
 DERIVE = {"gdp": derive_nonoil, "personal-income": derive_personal_income}
 
 
@@ -727,6 +751,8 @@ def main(argv):
             data, problems = None, [("*", str(e), False)]
         if data and slug in DERIVE and not any(not p[2] for p in problems):
             problems += DERIVE[slug](data)
+        if data and cfg["source"] == "dolwd":
+            problems += keep_dropped_months(slug, data)
         hard = [p for p in problems if not p[2]]
         for sid, msg, opt in problems:
             note("warning" if opt else "error", f"{slug} {sid}: {msg}")
