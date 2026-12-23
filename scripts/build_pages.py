@@ -290,10 +290,6 @@ def table(title, cols, rows, caption="", right=()):
             f'<tbody>{tr}</tbody></table></div><figcaption>{E(caption)}</figcaption></figure>')
 
 
-def plan(items, title="What this page will add"):
-    return f'<div class="plan"><h3>{E(title)}</h3><ul>' + "".join(f"<li>{E(i)}</li>" for i in items) + "</ul></div>"
-
-
 def text(title, paras):
     return f'<div class="textblock"><h3>{E(title)}</h3>' + "".join(f"<p>{E(p)}</p>" for p in paras) + "</div>"
 
@@ -2762,10 +2758,6 @@ def current_account_page(tile):
                     ("Federal money coming in", bn(m["fed_in"]), "Just under $20B in 2023; about $18B without temporary pandemic money (ISER, 2026)", "Close agreement."),
                     ("Imports", bn(m["M"]), "Roughly $32B by adding up likely imported shares of consumption, oil and mining inputs, construction and government purchases", "The derived figure is plausible."),
                 ], "")),
-        plan([f"Extend the estimate back to 2019 and forward to 2025, using the same lines, so the balance can be followed over time.",
-              "Show a three-year average alongside each year to smooth swings in oil prices.",
-              "Replace estimated lines with measured ones where data allow: BEA's split of dividends, interest and rent, mortgage servicing data for interest paid out, and at-sea versus shore-based seafood value.",
-              "Update once a year, after BEA's September release of state GDP, personal income and consumption."], "What comes next"),
     ]
     notes = [
         f"All figures are for calendar {yr} unless marked. Where a source uses the state fiscal year (July to June) or the federal fiscal year (October to September), the closest year or an average of two years is used, as described in each line.",
