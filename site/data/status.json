@@ -125,7 +125,25 @@
    "State Government": "2026-11-01",
    "Federal Government": "2026-11-01",
    "Government": "2026-11-01"
-  }
+  },
+  "problems": [
+   "Total Nonfarm: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Trade, Transportation, Utilities: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Trans/Warehouse/Utilities: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Construction: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Mining and Logging: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Oil & Gas: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Health Care: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Manufacturing: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Information: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Leisure & Hospitality: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Financial Activities: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Professional & Business Svcs: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Local Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "State Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Federal Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)"
+  ]
  },
  "labor": {
   "source": "fred",
@@ -216,6 +234,13 @@
    "Local Government": "2026-11-01",
    "State Government": "2026-11-01",
    "Federal Government": "2026-11-01"
-  }
+  },
+  "problems": [
+   "Total Nonfarm: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Local Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "State Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)",
+   "Federal Government: source now ends 2026-08; kept earlier figures through 2026-11 (optional)"
+  ]
  }
 }
