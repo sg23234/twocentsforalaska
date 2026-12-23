@@ -1,0 +1,90 @@
+{
+ "_about": "New homes for years the state has published in Alaska Economic Trends but not yet in its online tables. whats_new.new_homes() uses a year here only while data/new-housing-units.json (scripts/fetch_new_units.py) doesn't have it, so the online table takes over by itself. The magazine lists only some areas; the rest are in the statewide total.",
+ "updated": "2026-12-23",
+ "years": {
+  "2025": {
+   "source": "Alaska Economic Trends, September 2026, page 9",
+   "url": "https://live.laborstats.alaska.gov/sites/default/files/trends-mag-file/sep26.pdf",
+   "state": {
+    "total": 2261,
+    "sf": 1427,
+    "mf": 832,
+    "mh": 2
+   },
+   "areas": {
+    "Anchorage, Municipality": {
+     "total": 404,
+     "sf": 170,
+     "mf": 234,
+     "mh": 0
+    },
+    "Matanuska-Susitna Borough": {
+     "total": 949,
+     "sf": 729,
+     "mf": 220,
+     "mh": 0
+    },
+    "Juneau, City and Borough": {
+     "total": 157,
+     "sf": 36,
+     "mf": 121,
+     "mh": 0
+    },
+    "Fairbanks North Star Borough": {
+     "total": 259,
+     "sf": 179,
+     "mf": 80,
+     "mh": 0
+    },
+    "Kenai Peninsula Borough": {
+     "total": 215,
+     "sf": 148,
+     "mf": 67,
+     "mh": 0
+    },
+    "Chugach Census Area": {
+     "total": 40,
+     "sf": 11,
+     "mf": 29,
+     "mh": 0
+    },
+    "Ketchikan Gateway Borough": {
+     "total": 74,
+     "sf": 52,
+     "mf": 21,
+     "mh": 1
+    },
+    "Sitka, City and Borough": {
+     "total": 30,
+     "sf": 12,
+     "mf": 18,
+     "mh": 0
+    },
+    "Wrangell, City and Borough": {
+     "total": 13,
+     "sf": 6,
+     "mf": 6,
+     "mh": 1
+    },
+    "Kodiak Island Borough": {
+     "total": 9,
+     "sf": 9,
+     "mf": 0,
+     "mh": 0
+    },
+    "Petersburg Borough": {
+     "total": 6,
+     "sf": 6,
+     "mf": 0,
+     "mh": 0
+    },
+    "Bethel Census Area": {
+     "total": 6,
+     "sf": 6,
+     "mf": 0,
+     "mh": 0
+    }
+   }
+  }
+ }
+}

@@ -1,8 +1,8 @@
 """New housing units by borough and census area (Alaska Housing Unit Survey).
 
 DOLWD's Research and Analysis Section runs the Alaska Housing Unit Survey for the Alaska
-Housing Finance Corporation. Each quarter it asks local governments and housing agencies
-how many new homes were built, so it counts homes in places that don't issue building
+Housing Finance Corporation. It counts units permitted where local governments issue building
+permits and units built where they don't, so it covers places that don't issue
 permits (most of the Mat-Su and rural Alaska), which the Census permit series misses.
 
 DOLWD posts one HTML page per year, 2009 on:
@@ -13,7 +13,8 @@ are four groups (Total New Units, Single-Family, Multi-Family, Mobile Home), eac
 Q1-Q4 and YR. Only the YR columns are used: many areas report the whole year in Q4.
 
 This script reads every year page that exists, so a new year shows up on its own once
-DOLWD posts it. Writes site/data/new-housing-units.json:
+DOLWD posts it (a page that is up but still blank counts as not posted). Until then the
+site can show a year typed into data/manual/new-housing.json. Writes site/data/new-housing-units.json:
     years      ["2009", ...]
     areas      {area name: {"total": [...], "sf": [...], "mf": [...], "mh": [...]}}  (by year;
                null where the area didn't exist that year, e.g. after a census area split)
@@ -182,6 +183,10 @@ def main():
                 raise SystemExit(f"{y}: page missing; DOLWD may have moved the new housing pages")
             break
         areas, reported, places = parse_page(html, y)
+        if not areas and data and y >= date.today().year - 2:
+            # DOLWD puts the page up with headers and blank cells before the numbers are in it
+            print(f"{y}: page is up but has no numbers yet")
+            break
         if len(areas) < 20:
             raise SystemExit(f"{y}: found only {len(areas)} area tables; the page layout may have changed")
         check(y, areas, reported)

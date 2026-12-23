@@ -270,21 +270,63 @@ def home_prices():
                 value=n(g, 1, sign=True, suffix="%"), change="FHFA index, y/y", means=means)
 
 
-def permits():
-    s = ser("housing", "AKBPPRIV")
-    if not s:
+def new_homes():
+    """New homes by year from the state's Alaska Housing Unit Survey, statewide and by area, with
+    rates per 1,000 residents. Shared with build_pages.py.
+
+    data/new-housing-units.json (the state's online tables) comes first; a year it doesn't have yet
+    is taken from data/manual/new-housing.json (typed in from Alaska Economic Trends). The U.S. rate is
+    homes completed (Census, COMPUTNSA), because the survey counts homes built as well as permitted.
+    Returns None without data, else a dict: years, state and areas (area -> total/sf/mf/mh lists by
+    year, None where not reported), hand (the hand-entered years' source info), ak and us (year -> rate)."""
+    nu, hand = load("new-housing-units"), load("manual/new-housing").get("years") or {}
+    years = list(nu.get("years") or [])
+    if not years:
         return None
-    d = s["dates"][-1]
-    y, mm = d[:4], d[5:7]
-    a = sum(v for dd, v in zip(s["dates"], s["values"]) if dd[:4] == y and dd[5:7] <= mm)
-    b = sum(v for dd, v in zip(s["dates"], s["values"]) if dd[:4] == str(int(y) - 1) and dd[5:7] <= mm)
-    if not b:
+    groups = ("total", "sf", "mf", "mh")
+    # the Valdez-Cordova Census Area is now the Chugach and Copper River census areas; the state's
+    # tables still use the old name for the Chugach part
+    alias = {"Chugach Census Area": "Valdez-Cordova Census Area"}
+    state = {g: list(nu["state"][g]) for g in groups}
+    areas = {}
+    for a, v in nu["areas"].items():
+        a = alias.get(a, a)
+        old = areas.get(a)
+        areas[a] = {g: [x if x is not None else y for x, y in zip(v[g], old[g])] if old else list(v[g]) for g in groups}
+    used = {}
+    for y in sorted(hand):
+        if y in years or int(y) != int(years[-1]) + 1:
+            continue
+        h, used[y] = hand[y], {k: hand[y][k] for k in ("source", "url")}
+        named = {alias.get(a, a): v for a, v in h["areas"].items()}
+        for g in groups:
+            state[g].append(h["state"][g])
+            for a in areas:
+                areas[a][g].append(named[a][g] if a in named else None)
+        years.append(y)
+    akp, usp, us = ser("population", "AKPOP"), ser("population", "B230RC0A052NBEA"), ser("housing", "COMPUTNSA")
+    pop = {d[:4]: v for d, v in zip(akp["dates"], akp["values"])} if akp else {}
+    ak = {y: t / pop[y] for y, t in zip(years, state["total"]) if pop.get(y)}
+    us_rate = {}
+    if us and usp:
+        upop, by = {d[:4]: v for d, v in zip(usp["dates"], usp["values"])}, {}
+        for d, v in zip(us["dates"], us["values"]):
+            by.setdefault(d[:4], []).append(v)
+        us_rate = {y: sum(v) * 1000 / upop[y] for y, v in by.items() if len(v) == 12 and upop.get(y)}
+    return dict(years=years, state=state, areas=areas, hand=used, ak=ak, us=us_rate)
+
+
+def new_housing():
+    h = new_homes()
+    if not h:
         return None
-    g = pct(a, b)
-    means = (f"Builders were authorized to start {n(a)} new housing units through {FULL[int(mm) - 1]}, "
-             f"{n(abs(g), 1)}% {'more' if g >= 0 else 'fewer'} than the same months last year. Permits are the earliest sign of how much new housing supply is coming.")
-    return dict(key="permits", slug="new-housing", title="New housing supply", date=d, freq="monthly",
-                value=n(a), change=f"{n(g, 1, sign=True, suffix='%')} YTD", means=means)
+    y, tot = h["years"][-1], h["state"]["total"]
+    ms = (h["areas"].get("Matanuska-Susitna Borough") or {}).get("total") or [None]
+    r, u = h["ak"].get(y), h["us"].get(y)
+    means = (f"Alaska added {n(tot[-1])} new homes in {y}" + (f", {n(ms[-1])} of them in the Mat-Su" if ms[-1] else "") + "."
+             + (f" That's {n(r, 1)} per 1,000 residents" + (f", compared with {n(u, 1)} nationally." if u else ".") if r else ""))
+    return dict(key="newhomes", slug="new-housing", title="New housing supply", date=f"{y}-01-01", freq="annual",
+                value=n(tot[-1]), change=f"{n(pct(tot[-1], tot[-2]), 1, sign=True, suffix='%')} y/y" if len(tot) > 1 else "", means=means)
 
 
 def gdp():
@@ -724,14 +766,14 @@ def amhs_traffic():
 
 
 ITEMS = [payroll, cpi, wages, participation, unemployment, electricity, gas, freight,
-         home_prices, permits, gdp, personal_income, air_freight_price, population, postings, net_migration, weekly_wages,
+         home_prices, new_housing, gdp, personal_income, air_freight_price, population, postings, net_migration, weekly_wages,
          oil, weather_alerts, amhs_fleet, heating, jobless_claims, rent, port_tonnage, railroad, grocery, anc_cargo,
          airfare, nonresident, young_worker, gas_cost, amhs_traffic]
 
 # data file behind each item, for the first-run "updated" date
 FILE_OF = {"payroll": "key-sectors", "cpi": "cost-of-living", "wages": "labor", "lfp": "labor", "unemp": "labor",
            "elec": "energy", "gas": "natural-gas", "freight": "freight",
-           "hpi": "housing", "permits": "housing", "gdp": "gdp", "pi": "personal-income", "airprice": "air-cargo", "prod": "productivity",
+           "hpi": "housing", "newhomes": "manual/new-housing", "gdp": "gdp", "pi": "personal-income", "airprice": "air-cargo", "prod": "productivity",
            "pop": "population", "postings": "job-postings",
            "netmig": "migration", "qcew": "qcew",
            "oil": "oil", "alerts": "disruptions", "amhs": "amhs-fleet", "hdd": "anchorage-hdd", "claims": "claims",
