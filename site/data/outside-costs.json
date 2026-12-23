@@ -1,5 +1,5 @@
 {
- "_about": "Inputs for the out-of-state areas on the Young-worker cost of living page, kept up to date by scripts/fetch_outside_costs.py. See that script for sources.",
+ "_about": "Inputs for the out-of-state areas on the Rent and childcare for young workers page, kept up to date by scripts/fetch_outside_costs.py. See that script for sources.",
  "migration": {
   "years": [
    "2019-2020",

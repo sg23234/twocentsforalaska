@@ -643,7 +643,7 @@ def young_costs():
 
 
 def young_compare():
-    """The ten-area comparison on the Young-worker page: the five Alaska areas from young_costs()
+    """The ten-area comparison on the Rent and childcare for young workers page: the five Alaska areas from young_costs()
     plus the five counties outside Alaska that the most Alaskans move to (manual 'outside').
     Rent here is the ACS one-bedroom median gross rent for every area (data/outside-costs.json),
     because the Alaska rental survey has no national equivalent; childcare for the outside areas
@@ -693,7 +693,7 @@ def young_worker():
     means = (f"A one-bedroom apartment and full-time toddler care add up to about {n(a['total'], 0, '$')} a month in Anchorage"
              + (f", or {n(a['share'], 0)}% of the area's average pay" if a.get("share") else "")
              + (f". In Mat-Su it's about {n(ms['total'], 0, '$')}." if ms else "."))
-    return dict(key="youngcost", slug="young-worker-costs", title="Young-worker cost of living", date=f"{info['rent_year']}-01-01", freq="annual",
+    return dict(key="youngcost", slug="young-worker-costs", title="Rent and childcare for young workers", date=f"{info['rent_year']}-01-01", freq="annual",
                 value=n(a["total"], 0, "$"), change=f"{n(a['rent'], 0, '$')} rent, {n(a['care'], 0, '$')} childcare", means=means)
 
 

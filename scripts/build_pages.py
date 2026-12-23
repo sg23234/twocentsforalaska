@@ -1178,7 +1178,7 @@ def railroad_page(G, tile):
 
 
 # ---------------------------------------------------------------- Dec 2026 tiles: airfare, nonresident workers,
-# new housing supply, young-worker cost of living
+# new housing supply, rent and childcare for young workers
 
 def receipt_html(kick, lines_, total, note):
     rows = "".join(f'<div class="rl"><span>{E(a)}</span><span>{E(b)}</span></div>' for a, b in lines_)
@@ -1619,7 +1619,7 @@ def young_worker_page(G, tile):
                             fnum(r["total"], 0, "$") + " a month",
                             f"Average pay in the area: {fnum(r['pay'], 0, '$')} a month." if r.get("pay") else "")
 
-    return dict(slug="young-worker-costs", group=G, title="Young-worker cost of living", row="Local cost of living", status="partial",
+    return dict(slug="young-worker-costs", group=G, title="Rent and childcare for young workers", row="Local cost of living", status="partial",
         lead="A custom measure of what it costs to start out in Alaska: rent for a one-bedroom apartment plus full-time care for a toddler. Alaska's working-age population has shrunk for more than a decade as more people leave than arrive, and these are some of the bills that shape whether young workers stay.",
         stats=[stat("Anchorage, per month", "Rent + toddler care", value=fnum(a["total"], 0, "$")) if a else "",
                stat("Anchorage, rent alone", f"One-bedroom apartment, {info['rent_year']} survey", value=fnum(a["rent"], 0, "$")) if a else "",
