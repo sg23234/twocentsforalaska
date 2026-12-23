@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add site/data site/index.html site/*/index.html
+          git add site/data site/index.html site/*/index.html site/questions
           if git diff --cached --quiet; then
             echo "No changes."
           else
