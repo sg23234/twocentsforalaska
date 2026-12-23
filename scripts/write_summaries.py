@@ -57,7 +57,7 @@ PROMPT_VERSION = "2"  # bump to force every page to redraft after changing the p
 MIN_DAYS = int(os.environ.get("SUMMARY_MIN_DAYS") or 1)
 MAX_SERIES = 14        # live series digested per page
 MAX_MANUAL = 6000      # characters of a hand-kept file to include
-NOT_PAGES = {"data", "js", "sources", "calendar", "about", "questions"}
+NOT_PAGES = {"data", "js", "sources", "calendar", "about"}
 
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
