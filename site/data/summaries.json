@@ -112,11 +112,11 @@
   "fingerprint": "bc1e774ead545b1a"
  },
  "new-housing": {
-  "text": "Alaska permitted 670 new housing units from January through October 2026, 14.6% fewer than a year earlier. Over the past 12 months that was 1.0 unit per 1,000 residents, against 4.1 for the U.S.",
-  "generated": "2026-12-22",
+  "text": "Alaska added 2,261 new homes in 2025, 11% more than the average of the 10 years before. Two in five were in the Mat-Su. The state added 3.1 homes per 1,000 residents, compared with 4.4 nationally.",
+  "generated": "2026-12-23",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-10-01",
-  "fingerprint": "e3e9258332ad38cc"
+  "data_through": null,
+  "fingerprint": "664f36f811bf290b"
  },
  "nonresident-workers": {
   "text": "Alaska's labor department counts $3.8B in wages paid to nonresidents in 2024, 17.3% of all wages. The Bureau of Economic Analysis counts a net outflow of only $0.23B, so about $3.5B is counted as Alaska residents' income in the federal figures.",
