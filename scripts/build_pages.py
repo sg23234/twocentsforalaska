@@ -2159,21 +2159,18 @@ def pages():
                   unit="short tons",
                   period=f"Jan–Dec {d_y[-1]}" if d_y else "No data yet", cadence="Yearly", source="Port of Alaska")))
 
-    # ANC air cargo: hand-kept figures in data/manual/air-cargo.json; Alaska air
-    # transportation jobs live from FRED (data/air-cargo.json).
+    # ANC air cargo: yearly and half-year figures in data/manual/air-cargo.json (kept up to date by
+    # scripts/fetch_air_cargo.py); Alaska air transportation jobs live from FRED (data/air-cargo.json).
     ac = manual("air-cargo")
     ton, hy, lw = ac.get("tonnage", {}), ac.get("half_year", {}), ac.get("landed_weight", {})
-    ust, wt, ld = ac.get("us_top", {}), ac.get("world_top", {}), ac.get("landings", {})
+    ust, wt = ac.get("us_top", {}), ac.get("world_top", {})
     # Monthly cargo landings and landed weight at ANC and FAI, live from the AIAS dashboard
     am_ = load("aias-cargo")
     ops12 = am_.get("operators_12m", {})
-    wb, nb, fl, jb, tr = (ac.get(k, {}) for k in ["carriers_widebody_2024", "carriers_narrowbody_2024", "flows_2021", "jobs_2021", "air_trade_2023"])
     t_y, t_v, t_r = ton.get("years", []), ton.get("values", []), ton.get("world_rank", [])
     h_p, h_a, h_f = hy.get("periods", []), hy.get("anc", []), hy.get("fai", [])
     h2 = hy.get("second_half", {})
     l_y, l_v = lw.get("years", []), lw.get("values", [])
-    jf = ac.get("jet_fuel", {})
-    jf_a, jf_n = jf.get("alaska", {}), jf.get("anc", {})
     pct = lambda a, b: (a / b - 1) * 100 if a and b else None
     h_chg = pct(h_a[-1], h_a[0]) if len(h_a) == 2 else None
     # Asia-to-U.S. air freight prices (BLS via FRED) against ANC tonnage, by calendar year
@@ -2188,15 +2185,14 @@ def pages():
                 for y in t_y if y in px and str(int(y) - 1) in px and str(int(y) - 1) in tn]
     jobs_spec = {"file": "air-cargo", "series": "SMU02000004348100001", "scale": 1000, "dec": 0}
     two = lambda *b: '<div class="two">' + "".join(x for x in b if x) + "</div>"
-    P.append(dict(slug="air-cargo", group=G, title="ANC air cargo", row="Physical volumes", status="partial",
+    P.append(dict(slug="air-cargo", group=G, title="ANC air cargo", row="Physical volumes", status="live",
         lead="Anchorage sits on the great-circle route between Asia and North America, within about nine and a half hours' flying of 90% of the industrialized world, and most trans-Pacific freighters stop there to refuel. That makes Ted Stevens Anchorage International the busiest cargo airport in the United States and the third busiest in the world, though most of the freight is only passing through.",
         stats=[stat("Cargo handled, " + (t_y[-1] if t_y else ""), f"Million metric tons · #{t_r[-1] if t_r else '—'} in the world (ACI, preliminary)", value=fnum(t_v[-1] if t_v else None, 2)),
                stat("First half of " + (h_p[-1][-4:] if h_p else ""), f"Million metric tons · {fnum(h_chg, 1, suffix='%', sign=True)} from a year earlier", value=fnum(h_a[-1] / 1e6 if h_a else None, 2)),
                stat("All-cargo landed weight, " + (l_y[-1] if l_y else ""), f"Billion pounds · #1 in the U.S. (FAA) · {fnum(pct(l_v[-1], l_v[-2]) if len(l_v) > 1 else None, 1, suffix='%', sign=True)}", value=fnum(l_v[-1] if l_v else None, 1)),
                stat("Air transportation jobs, {date}", "Alaska, all airlines, passenger and cargo", jobs_spec),
                (stat("Cargo landings at ANC, {date}", "All-cargo flights in the month (AIAS)", {"file": "aias-cargo", "series": "ANC_landings", "dec": 0}) if am_ else
-                stat("vs. a year earlier", "Air transportation jobs, same month", {"file": "air-cargo", "series": "SMU02000004348100001", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True})),
-               stat("Jobs tied to cargo airlines", "Incl. FedEx and UPS, with spinoff jobs · 2021", value=fnum(jb.get("cargo_jobs")))],
+                stat("vs. a year earlier", "Air transportation jobs, same month", {"file": "air-cargo", "series": "SMU02000004348100001", "calc": "yoy_pct", "dec": 1, "suffix": "%", "sign": True}))],
         body=[section("Cargo handled each year", "Freight and mail loaded, unloaded or passing through ANC, in millions of metric tons. Anchorage counts transit freight that never leaves the plane during a refueling stop, which most airports don't.",
                       vbars(ton.get("label", "Cargo handled at ANC"), t_y, t_v,
                             f"{ton.get('as_of', '')}. Source: {ton.get('source', '')}. World rank in {t_y[-1] if t_y else ''}: #{t_r[-1] if t_r else ''}. Next: {ton.get('next_update', '')}.", dec=2, show_values=True),
@@ -2213,13 +2209,7 @@ def pages():
                                f"Source: {wt.get('source', '')}.", dec=2, highlight="Anchorage", lw=150),
                           hbar(ust.get("label", "Top U.S. all-cargo airports"), [tuple(r) for r in ust.get("rows", [])],
                                f"Source: {ust.get('source', '')}. Next: {ust.get('next_update', '')}.", dec=2, highlight="Anchorage", lw=150))),
-              section("The flights", "Cargo planes now make up most landings at ANC. The big international freighters are mostly Boeing 747s and 777s; a fleet of smaller planes carries freight on to the rest of Alaska.",
-                      vbars("Aircraft landings at ANC, cargo and passenger", ld.get("years", []), [("Cargo", ld.get("cargo", [])), ("Passenger", ld.get("passenger", []))],
-                            f"In 2021: {fnum((ld.get('cargo') or [None])[-1])} cargo and {fnum((ld.get('passenger') or [None])[-1])} passenger landings. Source: {ld.get('source', '')}. In fiscal 2026 the airport reported more than 55,000 cargo landings, about 138 wide-body cargo landings a day."),
-                      two(hbar(wb.get("label", "Wide-body freighter landings by carrier"), [tuple(r) for r in wb.get("rows", [])],
-                               f"Source: {wb.get('source', '')}.", suffix="%", lw=150),
-                          hbar(nb.get("label", "Narrow-body freighter landings by carrier"), [tuple(r) for r in nb.get("rows", [])],
-                               f"Source: {nb.get('source', '')}. These planes carry freight between Anchorage, Seattle and rural Alaska.", suffix="%", lw=190)),
+              section("The flights", "The big international freighters are mostly Boeing 747s and 777s; a fleet of smaller planes carries freight on to the rest of Alaska.",
                       (two(chart("All-cargo landings at ANC, monthly", "bars", [{"file": "aias-cargo", "id": "ANC_landings", "label": "ANC"}],
                                  "Every cargo flight that landed, international and in-state. Latest: {date}. Source: Alaska International Airport System, Monthly Air Service Dashboard.", dec=0),
                            chart("Cargo landings at ANC, change from a year earlier", "line", [{"file": "aias-cargo", "id": "ANC_landings", "label": "Landings", "transform": "yoy_pct"},
@@ -2228,11 +2218,6 @@ def pages():
                        + hbar(ops12.get("label", "Cargo operators at ANC"), [tuple(r) for r in ops12.get("rows", [])],
                               f"{ops12.get('from', '')[:7]} to {ops12.get('through', '')[:7]}, share of all-cargo landed weight. Source: AIAS Monthly Air Service Dashboard; updated monthly.", dec=1, suffix="%", lw=190)
                        if am_ else "")),
-              section("Jet fuel", "Most cargo planes crossing the Pacific stop in Anchorage for one reason: to refuel. A full 747 freighter can't fly from Asia to the eastern U.S. with a full load of cargo, so it lands at ANC halfway, fills up, and keeps going. That makes jet fuel the clearest measure of ANC's cargo business. More fuel pumped means more planes choosing to stop here.",
-                      vbars(jf.get("label", "Jet fuel"), jf_a.get("years", []) + jf_n.get("years", []), jf_a.get("values", []) + jf_n.get("values", []),
-                            f"Blue: {jf_a.get('source', '')} Orange: {jf_n.get('source', '')}. The two series measure different things (all of Alaska by calendar year, ANC alone by fiscal year), so the step from 2020 to fiscal 2023 isn't a like-for-like change. The state hasn't published ANC's own totals for earlier years; a 2020 fuel study for the Port of Alaska put ANC at a little over 15 million barrels (about 630 million gallons) in 2019.",
-                            dec=0, show_values=True, bar_colors=[BLUE] * len(jf_a.get("values", [])) + [ORANGE] * len(jf_n.get("values", [])),
-                            legend_items=[("Sold in Alaska, calendar year (EIA)", BLUE), ("Pumped at ANC, fiscal year (state)", ORANGE)]) if jf else ""),
               section("Freight prices across the Pacific", "What shippers pay to fly goods from Asia to the U.S. ANC's business depends on that trade, though tonnage and prices don't always move together: in 2020 and 2021 rates soared as passenger planes stopped flying and freighters picked up the slack, many of them through Anchorage.",
                       chart("Air freight prices, Asia to the U.S., change from a year earlier", "line", [{"file": "air-cargo", "id": "IC1312", "label": "Asia to U.S.", "transform": "yoy_pct"}],
                             "BLS inbound air freight price index for Asia, U.S. and foreign carriers. Monthly. Latest: {date}. Source: BLS via FRED, IC1312.", dec=1, suffix="%", zero=False, **{"from": "2016-01-01"}),
@@ -2240,28 +2225,10 @@ def pages():
                             cmp_rows, "Tonnage: ACI via the airport. Prices: BLS inbound air freight price index for Asia.", right=(1, 2)) if cmp_rows else ""),
               section("Jobs", "Payroll jobs at airlines in Alaska, live from the Bureau of Labor Statistics. This counts passenger and cargo airlines alike; ground handling, fueling and freight forwarding are counted in other industries.",
                       chart("Air transportation jobs, Alaska", "line", [{"file": "air-cargo", "id": "SMU02000004348100001", "label": "Air transportation", "scale": 1000}],
-                            "Monthly, not seasonally adjusted. Latest: {date}. Source: BLS via FRED, SMU02000004348100001.", **{"from": "2005-01-01"})),
-              section("What's changing", "",
-                      bullets("Trade rules", [
-                          "The U.S. ended the $800 duty-free allowance for small parcels: for China in May 2025, for everyone that August.",
-                          "Cross-border e-commerce by air dropped, and NorthLink Aviation's planned e-commerce hub at ANC stalled.",
-                          "ANC's tonnage kept growing as general freight and electronics filled the gap.",
-                          "FedEx cut Anchorage landings about 12% in early 2025; Kalitta, China Airlines and EVA Air added flights."]),
-                      bullets("Jet fuel", [
-                          "More than 70% of ANC's jet fuel arrives by tanker from Asian refineries.",
-                          "March 2026: with the Strait of Hormuz disrupted and China limiting fuel exports, international cargo landings fell 8%, the first real drop in over a year.",
-                          "By August, landings were back 5% above a year earlier."]),
-                      bullets("Room to park", [
-                          "Wide-body parking is tight: in heavy snow, carriers without reserved spots divert.",
-                          "Private projects planned: NorthLink's 120-acre South Airpark campus (up to 11 hardstands), Alaska Cold Cargo Storage on the North Airpark, and six hardstands from Alaska Airport Partners on the West Airpark.",
-                          "The state lists $126 million for nine more airport-run hardstands."]),
-                      bullets("Fairbanks as the backup", [
-                          "Fairbanks, about 260 miles north, is ANC's main diversion airport.",
-                          f"Its cargo nearly tripled in the first half of 2026, from {fnum(h_f[0] if h_f else None)} to {fnum(h_f[-1] if h_f else None)} metric tons, during storms and summer construction at ANC."]))],
-        notes=["Tonnage counts freight and mail loaded, unloaded or in transit. Anchorage is the only top-10 airport whose count includes transit freight that stays aboard; in 2021 that was about 46% of its total, so ANC's world rank overstates how much freight is handled on the ground.",
+                            "Monthly, not seasonally adjusted. Latest: {date}. Source: BLS via FRED, SMU02000004348100001.", **{"from": "2005-01-01"}))],
+        notes=["Tonnage counts freight and mail loaded, unloaded or in transit. Anchorage is the only top-10 airport whose count includes transit freight that stays aboard, so ANC's world rank overstates how much freight is handled on the ground.",
                "Landed weight is the certificated maximum landing weight of the all-cargo aircraft that land, summed over the year. It measures flights, not freight, and is what the FAA uses to share out cargo grants to airports.",
                "ACI revises earlier years; the series here uses each year's figure as published with that year's ranking. The 2014 figure is from Air Cargo World. 2025 is preliminary.",
-               "The 2021 economic impact study gives two figures for Anchorage's share of Asia-to-U.S. air cargo: 51% in its summary and 63% in its tables. The page uses the table figure.",
                "Monthly landings and landed weight are the state's own counts from the AIAS Monthly Air Service Dashboard, which runs about two to three months behind and is checked weekly. Annual figures (FAA landed weight, ACI tonnage, AIAS half-year tonnage) are checked on a schedule that follows each release and update automatically."],
         sources=[src(f"ACI World, {t_y[-1] if t_y else ''} airport rankings (via Wikipedia's list of busiest cargo airports)", "https://en.wikipedia.org/wiki/List_of_busiest_airports_by_cargo_traffic"),
                  src(f"FAA, all-cargo airports by landed weight ({ust.get('as_of', '')})", ust.get("url") or "https://www.faa.gov/airports/planning_capacity/passenger_allcargo_stats/passenger/ARP-CY2025-all-cargo-airports.pdf"),
@@ -2269,19 +2236,11 @@ def pages():
                  src("FAA, all-cargo data, previous years", "https://www.faa.gov/airports/planning_capacity/passenger_allcargo_stats/passenger/previous_years"),
                  src(hy.get("source", "Alaska International Airport System, Development Report"), hy.get("url") or "https://dot.alaska.gov/aias/assets/2026-AIAS-Development-Report-Q1Q2.pdf"),
                  src("Alaska International Airport System, Biannual Report, Q3–Q4 2025", "https://dot.alaska.gov/aias/assets/AIAS-Biannual-Report-Q3-Q4-2025.pdf"),
-                 src("Alaska International Airport System, Overview of ANC Air Cargo Activity 2016–2024", "https://dot.alaska.gov/aias/assets/Overview-of-ANC-Air-Cargo-Activity-2016-2024.pdf"),
-                 src("McKinley Research Group for AEDC, ANC Economic Impact Study (2023)", "https://dot.alaska.gov/aias/assets/AEDC-ANC-Economic-Impact-Report.pdf"),
                  src("Ted Stevens Anchorage International Airport, facts", "https://dot.alaska.gov/anc/passengers-facts.shtml"),
-                 src("EIA, Alaska kerosene-type jet fuel prime supplier sales (C500050021)", "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=C500050021&f=A"),
-                 src("Alaska DOT&PF, Sustainable Aviation Fuel (ANC jet fuel uplift)", "https://dot.alaska.gov/comm/saf/"),
                  src("FHWA, Freight Facts and Figures 2010, Table 3-10 (landed weight 2000–2008)", "https://ops.fhwa.dot.gov/freight/freight_analysis/nat_freight_stats/docs/10factsfigures/table3_10hist.htm"),
                  src("FHWA, Freight Facts and Figures 2013, Table 3-7 (landed weight 2009–2012)", "https://ops.fhwa.dot.gov/freight/freight_analysis/nat_freight_stats/docs/13factsfigures/table3_07.htm"),
                  src("FRED, Air transportation jobs in Alaska (SMU02000004348100001)", "https://fred.stlouisfed.org/series/SMU02000004348100001"),
-                 src("BLS via FRED, Inbound air freight price index, Asia (IC1312)", "https://fred.stlouisfed.org/series/IC1312"),
-                 src("McDowell Group for the Port of Alaska, Fuel Forecast (Nov 2020)", "https://www.portofalaska.com/wp-content/uploads/Alaska-PoA_Fuel_Forecast_Nov2020.pdf"),
-                 src("STAT Times, Freighter landings rise 5% at ANC in August (Sep 2026)", "https://www.stattimes.com/aviation/freighter-landings-rise-5-at-anc-in-august-1360616"),
-                 src("The Loadstar, Atlas Air trims Anchorage operations as Fairbanks emerges as fallback", "https://theloadstar.com/atlas-air-trims-anchorage-operations-as-fairbanks-emerges-as-fallback/"),
-                 src("The Loadstar, Ecommerce hopes for Anchorage tied in red tape, but airport traffic grows", "https://theloadstar.com/ecommerce-hopes-for-anchorage-tied-in-red-tape-but-airport-traffic-grows/")],
+                 src("BLS via FRED, Inbound air freight price index, Asia (IC1312)", "https://fred.stlouisfed.org/series/IC1312")],
         tile=tile(value=fnum(h_a[-1] / 1e6, 2, suffix="M") if h_a else "—", change=f"{fnum(h_chg, 1, suffix='%', sign=True)} y/y" if h_chg is not None else "",
                   unit="metric tons",
                   period=h_p[-1] if h_p else "No data yet", cadence="Twice a year", source="Alaska airports (AIAS)", track=["anccargo"])))
