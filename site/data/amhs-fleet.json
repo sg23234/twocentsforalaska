@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-23T22:01Z",
+ "checked": "2026-12-24T22:06Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -30,7 +30,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Serves Homer, Seldovia, Kodiak. Port Lions, False Pass, King Cove Sand Point, Cold Bay, Akutan, Unalaska / Dutch Harbor, and Chignik.",
-   "disrupted": false
+   "disrupted": true
   },
   {
    "name": "Matanuska",
@@ -77,14 +77,21 @@
  ],
  "notices": [
   {
-   "title": "M/V Kennicott & M/V LeConte schedule adjustments!!",
-   "text": "Due to severe weather causing delays to the M/V Kennicott arriving in Bellingham, the Alaska Marine Highway System (AMHS) is implementing temporary vessel and route adjustments for sailings arriving in and departing from Juneau on Tuesday, December 22, 2026 . Summary of Changes: What Passengers Should Do: Affected passengers are being contacted by AMHS Reservations. If you are booked on the affected Dec. 22 sailings to or from Sitka, Skagway, or Haines, please monitor your email and phone for updated check-in times and booking confirmations. For immediate assistance or to rebook cancelled Skag",
+   "title": "M/V Tustumena schedule cancellation",
+   "text": "We apologize for the inconvenience this causes our Southwest Alaska communities and travelers, and we appreciate your patience while crews work to get the Tustumena safely back in service.",
    "vessels": [
-    "LeConte",
-    "Kennicott"
+    "Tustumena"
    ],
    "resumes": null,
-   "through": "2026-12-22",
+   "through": null,
+   "active": true
+  },
+  {
+   "title": "Reservations call center holiday closure.",
+   "text": "We wish all Alaskans and travelers a safe and happy holiday season!",
+   "vessels": [],
+   "resumes": null,
+   "through": null,
    "active": false
   },
   {
@@ -123,7 +130,8 @@
     "2026-12-20",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "values": [
     4,
@@ -146,7 +154,8 @@
     6,
     6,
     5,
-    6
+    6,
+    5
    ]
   },
   "in_service": {
@@ -175,9 +184,11 @@
     "2026-12-20",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -227,9 +238,11 @@
     "2026-12-20",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -279,9 +292,11 @@
     "2026-12-20",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "values": [
+    8,
     8,
     8,
     8,
