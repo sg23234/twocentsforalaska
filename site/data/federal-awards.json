@@ -1,0 +1,364 @@
+{
+ "source": "USAspending.gov state profiles",
+ "units": "millions of dollars",
+ "fiscal_year": 2025,
+ "states": {
+  "AL": {
+   "contracts": 18135.0,
+   "grants": 14681.2,
+   "direct_payments": 38674.4,
+   "other": 85.4,
+   "loans": 2.5
+  },
+  "AK": {
+   "contracts": 3853.5,
+   "grants": 8328.1,
+   "direct_payments": 6084.6,
+   "other": 68.4,
+   "loans": 119.0
+  },
+  "AZ": {
+   "contracts": 23693.9,
+   "grants": 25732.3,
+   "direct_payments": 62926.3,
+   "other": 166.5,
+   "loans": 11.9
+  },
+  "AR": {
+   "contracts": 1261.9,
+   "grants": 12494.6,
+   "direct_payments": 20986.6,
+   "other": 191.8,
+   "loans": 26.2
+  },
+  "CA": {
+   "contracts": 62030.3,
+   "grants": 171856.2,
+   "direct_payments": 251318.5,
+   "other": 529.0,
+   "loans": 44.4
+  },
+  "CO": {
+   "contracts": 16103.0,
+   "grants": 18576.9,
+   "direct_payments": 34871.1,
+   "other": 160.3,
+   "loans": 73.9
+  },
+  "CT": {
+   "contracts": 35140.3,
+   "grants": 15054.8,
+   "direct_payments": 103535.1,
+   "other": 28.9,
+   "loans": -135.6
+  },
+  "DE": {
+   "contracts": 368.0,
+   "grants": 4150.0,
+   "direct_payments": 7704.4,
+   "other": 13.4,
+   "loans": 96.2
+  },
+  "DC": {
+   "contracts": 31454.0,
+   "grants": 13833.9,
+   "direct_payments": 3635.0,
+   "other": 39.0,
+   "loans": -9.1
+  },
+  "FL": {
+   "contracts": 32245.2,
+   "grants": 49707.0,
+   "direct_payments": 234703.4,
+   "other": 8425.0,
+   "loans": -222.7
+  },
+  "GA": {
+   "contracts": 11647.5,
+   "grants": 27888.4,
+   "direct_payments": 65731.3,
+   "other": 271.4,
+   "loans": 357.3
+  },
+  "HI": {
+   "contracts": 5519.8,
+   "grants": 6921.5,
+   "direct_payments": 10172.0,
+   "other": 33.6,
+   "loans": 13.3
+  },
+  "ID": {
+   "contracts": 3948.7,
+   "grants": 5865.2,
+   "direct_payments": 12956.3,
+   "other": 149.0,
+   "loans": -40.2
+  },
+  "IL": {
+   "contracts": 12479.4,
+   "grants": 40267.8,
+   "direct_payments": 81762.3,
+   "other": 203.3,
+   "loans": -30.6
+  },
+  "IN": {
+   "contracts": 7002.4,
+   "grants": 23747.2,
+   "direct_payments": 176161.4,
+   "other": 125.7,
+   "loans": 43.5
+  },
+  "IA": {
+   "contracts": 3613.3,
+   "grants": 11790.0,
+   "direct_payments": 20985.7,
+   "other": 118.2,
+   "loans": 18.4
+  },
+  "KS": {
+   "contracts": 3595.9,
+   "grants": 7660.7,
+   "direct_payments": 19676.0,
+   "other": 106.2,
+   "loans": 17.7
+  },
+  "KY": {
+   "contracts": 10440.5,
+   "grants": 23414.1,
+   "direct_payments": 139161.1,
+   "other": 198.5,
+   "loans": 208.4
+  },
+  "LA": {
+   "contracts": 4756.6,
+   "grants": 22799.8,
+   "direct_payments": 32035.3,
+   "other": 210.0,
+   "loans": 28.7
+  },
+  "ME": {
+   "contracts": 3928.7,
+   "grants": 6284.4,
+   "direct_payments": 11757.8,
+   "other": 50.7,
+   "loans": 6.5
+  },
+  "MD": {
+   "contracts": 39676.1,
+   "grants": 27785.2,
+   "direct_payments": 38092.2,
+   "other": 108.8,
+   "loans": 5.3
+  },
+  "MA": {
+   "contracts": 19304.0,
+   "grants": 29946.6,
+   "direct_payments": 53906.4,
+   "other": 83.9,
+   "loans": 6.7
+  },
+  "MI": {
+   "contracts": 6608.2,
+   "grants": 34303.0,
+   "direct_payments": 86020.5,
+   "other": 133.7,
+   "loans": -697.3
+  },
+  "MN": {
+   "contracts": 2468.9,
+   "grants": 21424.4,
+   "direct_payments": 217345.9,
+   "other": 917.7,
+   "loans": -34.7
+  },
+  "MS": {
+   "contracts": 8002.3,
+   "grants": 10548.4,
+   "direct_payments": 19878.0,
+   "other": 151.3,
+   "loans": 4.6
+  },
+  "MO": {
+   "contracts": 13932.1,
+   "grants": 20285.9,
+   "direct_payments": 59261.7,
+   "other": 174.1,
+   "loans": 71.9
+  },
+  "MT": {
+   "contracts": 1146.4,
+   "grants": 5778.4,
+   "direct_payments": 8174.7,
+   "other": 150.3,
+   "loans": 117.3
+  },
+  "NE": {
+   "contracts": 1266.2,
+   "grants": 7175.8,
+   "direct_payments": 19202.7,
+   "other": 114.3,
+   "loans": 40.6
+  },
+  "NV": {
+   "contracts": 4031.6,
+   "grants": 9959.2,
+   "direct_payments": 19901.4,
+   "other": 63.0,
+   "loans": 30.2
+  },
+  "NH": {
+   "contracts": 2914.4,
+   "grants": 3648.4,
+   "direct_payments": 10414.2,
+   "other": 46.2,
+   "loans": 1.3
+  },
+  "NJ": {
+   "contracts": 9339.7,
+   "grants": 28790.6,
+   "direct_payments": 58434.6,
+   "other": 87.6,
+   "loans": -87.6
+  },
+  "NM": {
+   "contracts": 13487.5,
+   "grants": 12652.4,
+   "direct_payments": 15175.7,
+   "other": 118.0,
+   "loans": 34.6
+  },
+  "NY": {
+   "contracts": 12077.6,
+   "grants": 111783.4,
+   "direct_payments": 138191.7,
+   "other": 91.3,
+   "loans": 82.3
+  },
+  "NC": {
+   "contracts": 9329.8,
+   "grants": 44371.9,
+   "direct_payments": 74841.7,
+   "other": 848.0,
+   "loans": 103.7
+  },
+  "ND": {
+   "contracts": 821.3,
+   "grants": 3921.5,
+   "direct_payments": 93407.4,
+   "other": 189.4,
+   "loans": 86.4
+  },
+  "OH": {
+   "contracts": 9794.5,
+   "grants": 42475.4,
+   "direct_payments": 76557.5,
+   "other": 163.8,
+   "loans": 59.4
+  },
+  "OK": {
+   "contracts": 6801.2,
+   "grants": 14201.3,
+   "direct_payments": 29144.1,
+   "other": 153.9,
+   "loans": -37.6
+  },
+  "OR": {
+   "contracts": 2082.0,
+   "grants": 20313.3,
+   "direct_payments": 34179.9,
+   "other": 650.4,
+   "loans": 15.0
+  },
+  "PA": {
+   "contracts": 26938.5,
+   "grants": 48209.2,
+   "direct_payments": 206476.6,
+   "other": 181.7,
+   "loans": -240.1
+  },
+  "RI": {
+   "contracts": 905.6,
+   "grants": 5474.4,
+   "direct_payments": 8733.0,
+   "other": 39.8,
+   "loans": -9.4
+  },
+  "SC": {
+   "contracts": 8320.9,
+   "grants": 15344.9,
+   "direct_payments": 113221.8,
+   "other": 237.8,
+   "loans": 17.0
+  },
+  "SD": {
+   "contracts": 804.3,
+   "grants": 3339.1,
+   "direct_payments": 7214.6,
+   "other": 140.7,
+   "loans": 2.8
+  },
+  "TN": {
+   "contracts": 10952.7,
+   "grants": 20426.1,
+   "direct_payments": 89631.6,
+   "other": 165.0,
+   "loans": 218.0
+  },
+  "TX": {
+   "contracts": 86562.2,
+   "grants": 67077.2,
+   "direct_payments": 157039.9,
+   "other": 936.4,
+   "loans": 144.9
+  },
+  "UT": {
+   "contracts": 5224.7,
+   "grants": 7919.8,
+   "direct_payments": 15944.6,
+   "other": 76.2,
+   "loans": -53.5
+  },
+  "VT": {
+   "contracts": 877.2,
+   "grants": 3315.1,
+   "direct_payments": 4610.4,
+   "other": 64.2,
+   "loans": 5.1
+  },
+  "VA": {
+   "contracts": 120623.4,
+   "grants": 28240.3,
+   "direct_payments": 65039.0,
+   "other": 288.5,
+   "loans": 44.7
+  },
+  "WA": {
+   "contracts": 15812.7,
+   "grants": 24640.4,
+   "direct_payments": 48931.6,
+   "other": 172.8,
+   "loans": -4.7
+  },
+  "WV": {
+   "contracts": 1879.9,
+   "grants": 8288.8,
+   "direct_payments": 13609.8,
+   "other": 62.0,
+   "loans": 5.6
+  },
+  "WI": {
+   "contracts": 6265.2,
+   "grants": 16313.5,
+   "direct_payments": 90290.5,
+   "other": 154.0,
+   "loans": -60.8
+  },
+  "WY": {
+   "contracts": 496.3,
+   "grants": 2036.2,
+   "direct_payments": 4418.1,
+   "other": 32.4,
+   "loans": 9.2
+  }
+ }
+}

@@ -1911,6 +1911,7 @@ LM_FLOWS = {  # key: (short label, what it means)
     "NU": ("Out of the labor force to unemployed", "They started looking for work but hadn't found a job yet. This raises the unemployment rate even though no one lost a job."),
 }
 LM_CSS = """<style>
+.ff-jump{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;font-weight:500}
 .lm{background:var(--tile);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:4px;padding:18px clamp(12px,3vw,24px) 20px;display:flex;flex-direction:column;gap:10px}
 .lm-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}
 .lm-top p{margin:0;font-size:14px;color:var(--body);max-width:70ch}
@@ -2024,8 +2025,167 @@ def payroll_change_svg(S, n=24):
     return s + f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"></polyline></svg>'
 
 
+# The two federal money visuals on /visuals/. Colors stay with the source in every drawing.
+FF_LEGS = [("federal", "Federal money", BLUE), ("permanent_fund", "Permanent Fund draw", "#2A9D8F"), ("oil", "Oil revenue", ORANGE)]
+FF_CSS = """<style>
+.ff-read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px;border-top:1px solid var(--rule);padding-top:12px}
+.ff-read div{display:flex;flex-direction:column;gap:1px;min-width:0} .ff-read b{font-family:var(--display);font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.ff-read span{font-size:13px;color:var(--body)} .ff-read em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.ff-read i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ff-year{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600} .ff-year[hidden]{display:none} .ff-year input{flex:1;min-width:0;accent-color:var(--ink);height:28px}
+.lm .cap{margin:0;font-size:12.5px;color:var(--muted);max-width:90ch}
+.lm details{font-size:14px} .lm summary{cursor:pointer;font-weight:600} .lm details .tblfig{margin-top:10px} .lm details h3{display:none}
+@media (max-width:700px){.ff-read{grid-template-columns:1fr 1fr}}
+</style>"""
+
+
+def bil(m):
+    """Millions of dollars as billions: $4.8B."""
+    return f"${m / 1000:.1f}B"
+
+
+def legs_svg(D, narrow=False):
+    """Stacked areas of the three money sources by fiscal year. Federal money sits on the baseline,
+    where its height is easiest to read. site/js/federal-funding.js moves the year line."""
+    ys = D["years"]
+    W, H, L, R, T, B, fs = (380, 330, 34, 10, 44, 26, 12) if narrow else (960, 400, 48, 16, 44, 30, 13)
+    top = -(-max(sum(D[k][i] for k, _, _ in FF_LEGS) for i in range(len(ys))) // 2000) * 2000
+    X = lambda i: L + i * (W - L - R) / (len(ys) - 1)
+    Y = lambda v: T + (1 - v / top) * (H - T - B)
+    s = (f'<svg class="flow {"narrow" if narrow else "wide"}" viewBox="0 0 {W} {H}" role="img" data-x0="{L}" data-x1="{W - R}" '
+         f'aria-label="Federal money, the Permanent Fund draw and oil revenue to the State of Alaska, stacked, fiscal {ys[0]} to {ys[-1]}. The table below has every number.">')
+    for g in range(0, int(top) + 1, 2000 if not narrow else 4000):
+        s += (f'<line x1="{L}" x2="{W - R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" stroke="{INK if g == 0 else RULE}"></line>'
+              f'<text x="{L - 6}" y="{Y(g) + 4:.1f}" text-anchor="end" font-size="{fs - 1}" fill="{MUTED}">{f"${g // 1000}B" if g else 0}</text>')
+    base = [0] * len(ys)
+    for k, _, col in FF_LEGS:
+        up = [b + v for b, v in zip(base, D[k])]
+        i0 = max(next(i for i, v in enumerate(D[k]) if v) - 1, 0)  # a source that starts partway is drawn from its first year
+        pts = [f"{X(i):.1f},{Y(up[i]):.1f}" for i in range(i0, len(ys))] + [f"{X(i):.1f},{Y(base[i]):.1f}" for i in range(len(ys) - 1, i0 - 1, -1)]
+        s += f'<polygon points="{" ".join(pts)}" fill="{col}" stroke="{TILE}" stroke-width="1.5" stroke-linejoin="round"></polygon>'
+        base = up
+    n = len(ys) - 1
+    for i, y in enumerate(ys):
+        if (y % (10 if narrow else 5) == 0 and i < n - 1 and not (narrow and i < 5)) or i in (0, n):
+            anchor = "end" if i == n else "start" if i == 0 and narrow else "middle"
+            s += f'<text x="{X(i):.1f}" y="{H - 8}" text-anchor="{anchor}" font-size="{fs - 1}" fill="{MUTED}">{y}</text>'
+    # names inside the areas, each at a year where its band is thick
+    def name(k, year, *words):
+        i, order = ys.index(year), [x for x, _, _ in FF_LEGS]
+        low = sum(D[x][i] for x in order[:order.index(k)])
+        mid = Y(low + D[k][i] / 2) + 4 - (len(words) - 1) * 8
+        return "".join(f'<text x="{X(i):.1f}" y="{mid + j * 16:.1f}" text-anchor="middle" font-size="{fs}" font-weight="700" fill="#fff">{E(w)}</text>' for j, w in enumerate(words))
+    s += name("federal", 2011, "Federal money") + name("oil", 2011 if narrow else 2010, "Oil") + name("permanent_fund", 2023 if narrow else 2022, *(("Perm.", "Fund") if narrow else ("Permanent", "Fund draw")))
+    start = next(i for i, v in enumerate(D["permanent_fund"]) if v)
+    s += (f'<line x1="{X(start):.1f}" x2="{X(start):.1f}" y1="{T - 8}" y2="{Y(0):.1f}" stroke="{INK}" stroke-dasharray="3 4"></line>'
+          f'<text x="{X(start) + (6 if narrow else 0):.1f}" y="{T - 28}" text-anchor="{"end" if narrow else "middle"}" font-size="{fs - 1}" fill="{INK}">'
+          f'<tspan font-weight="700">{ys[start]}:</tspan> yearly Permanent</text>'
+          f'<text x="{X(start) + (6 if narrow else 0):.1f}" y="{T - 14}" text-anchor="{"end" if narrow else "middle"}" font-size="{fs - 1}" fill="{INK}">Fund draw begins</text>')
+    return s + f'<line class="ff-at" x1="{X(n):.1f}" x2="{X(n):.1f}" y1="{T}" y2="{Y(0):.1f}" stroke="{INK}" stroke-width="2" visibility="hidden"></line></svg>'
+
+
+def federal_facts():
+    """Alaska and U.S. federal awards per resident, or None until both the awards and the
+    populations for that year are here."""
+    A, pop = load("federal-awards"), load("population")
+    if not A.get("states"):
+        return None
+    fy = A["fiscal_year"]
+    ak, us = at(pop, "AKPOP", f"{fy}-01-01"), at(pop, "B230RC0A052NBEA", f"{fy}-01-01")
+    if not ak or not us:
+        return None
+    kinds = ("contracts", "grants", "direct_payments", "other", "loans")
+    per = lambda rows, p: {k: sum(r[k] for r in rows) / p * 1000 for k in kinds}
+    a, u = per([A["states"]["AK"]], ak), per(A["states"].values(), us)
+    for x in (a, u):
+        x["cg"], x["all"], x["rest"] = x["contracts"] + x["grants"], sum(x[k] for k in kinds), x["other"] + x["loans"]
+    return {"fy": fy, "ak": a, "us": u, "total": sum(A["states"]["AK"].values()) / 1000}
+
+
+def resident_svg(f, narrow=False):
+    """Alaska next to the U.S., dollars per resident: all awards, then contracts and grants."""
+    W, L, R, fs, bh = (380, 58, 80, 13, 30) if narrow else (960, 96, 96, 15, 38)
+    top = max(f["ak"]["all"], f["us"]["all"])
+    s, y = "", 4
+    for title, k in (("All federal awards", "all"), ("Contracts and grants only", "cg")):
+        s += f'<text x="0" y="{y + fs}" font-size="{fs}" font-weight="700" fill="{INK}">{title}</text>'
+        y += fs + 12
+        for who, d, col in (("Alaska", f["ak"], BLUE), ("U.S.", f["us"], "#8A94A8")):
+            w = d[k] / top * (W - L - R)
+            s += (f'<text x="{L - 10}" y="{y + bh / 2 + 5:.1f}" text-anchor="end" font-size="{fs}" fill="{INK}">{who}</text>'
+                  f'<path d="M{L},{y} h{w - 4:.1f} a4,4 0 0 1 4,4 v{bh - 8} a4,4 0 0 1 -4,4 h-{w - 4:.1f} z" fill="{col}"><title>{who}, {title.lower()}: ${d[k]:,.0f} per resident</title></path>'
+                  f'<text x="{L + w + 8:.1f}" y="{y + bh / 2 + 6:.1f}" font-size="{fs + 2}" font-weight="700" fill="{INK}">${round(d[k], -2):,.0f}</text>')
+            y += bh + 4
+        y += 22
+    lab = "; ".join(f"{t}: Alaska ${f['ak'][k]:,.0f}, U.S. ${f['us'][k]:,.0f}" for t, k in (("All federal awards per resident", "all"), ("contracts and grants", "cg")))
+    return f'<svg class="flow {"narrow" if narrow else "wide"}" viewBox="0 0 {W} {y - 22}" role="img" aria-label="{lab}">{s}</svg>'
+
+
+def federal_funding_sections():
+    """The federal money visuals on /visuals/: state money by source (manual/state-funding.json)
+    and federal awards per resident (federal-awards.json, scripts/fetch_federal.py).
+    Returns (sections, notes, sources)."""
+    D, f = manual("state-funding"), federal_facts()
+    out, notes, srcs = "", [], []
+    if D.get("years"):
+        ys, n = D["years"], len(D["years"]) - 1
+        tot = [sum(D[k][i] for k, _, _ in FF_LEGS) for i in range(n + 1)]
+        share = lambda i: D["federal"][i] / tot[i] * 100
+        pk = max(range(n + 1), key=lambda i: D["oil"][i] if ys[i] >= 2010 else 0)
+        since = next(ys[i] for i in range(n + 1) if all(D["federal"][j] > D["oil"][j] for j in range(i, n + 1)))
+        ratio = lambda i: D["oil"][i] / D["federal"][i]
+        est = (D.get("estimated") or {}).get("oil") or []
+        rows = [[f"{y}{'*' if y in est else ''}"] + [bil(D[k][i]) if D[k][i] else "none" for k, _, _ in FF_LEGS] + [f"{share(i):.0f}%"] for i, y in reversed(list(enumerate(ys)))]
+        read = "".join(f'<div><span><i style="background:{c}"></i>{E(nm)}</span><b data-ff="{k}">{bil(D[k][n])}</b><em data-ffs="{k}">{D[k][n] / tot[n] * 100:.0f}% of the three</em></div>' for k, nm, c in FF_LEGS)
+        data = json.dumps({"years": ys, "est": est, **{k: D[k] for k, _, _ in FF_LEGS}}, separators=(",", ":"))
+        out += (FF_CSS + '<section class="sec" id="three-legs"><div class="sech"><h2>The three-legged stool: oil, the Permanent Fund and federal money</h2>'
+                f"<p>The state has taken in more federal money than oil revenue in every fiscal year since {since}. In {ys[pk]}, oil brought in ${ratio(pk):.2f} for every federal dollar; "
+                f"in {ys[n]} it was about {round(ratio(n) * 100)} cents.</p></div>"
+                f'<article class="lm ff" data-ff-series="{E(data)}"><div class="lm-top"><p><strong>Move across the chart or drag the slider to see any year.</strong> '
+                "Money coming to the State of Alaska from three big sources, by state fiscal year (July to June), not adjusted for inflation.</p></div>"
+                + legs_svg(D) + legs_svg(D, narrow=True)
+                + f'<label class="ff-year" hidden>Year <input type="range" min="0" max="{n}" value="{n}" step="1" aria-label="Fiscal year"></label>'
+                f'<div class="ff-read"><div><span>Fiscal year</span><b data-ff="year">{ys[n]}</b><em data-ffs="year">{"oil is an estimate" if ys[n] in est else "&nbsp;"}</em></div>{read}</div>'
+                '<p class="cap">Not the whole budget: other state taxes, fees and money drawn from savings are left out. The savings draws were large from 2015 to 2018, after oil prices fell.</p>'
+                "<details><summary>See every year as a table</summary>"
+                + table("State money by source", ["Fiscal year"] + [nm for _, nm, _ in FF_LEGS] + ["Federal share of the three"], rows,
+                        "* Oil is the state's own estimate, made before the year closed." if est else "", right=(1, 2, 3, 4))
+                + "</details></article>"
+                + bullets("What the chart does and doesn't show", [
+                    "Oil's slide raised the federal share, but it isn't why federal dollars grew. Federal money follows its own rules, such as Medicaid matching and highway formulas, and jumped with pandemic aid in 2021.",
+                    f"The federal share isn't new. It was {share(ys.index(2003)):.0f}% of these three sources in 2003, fell to {share(ys.index(2008)):.0f}% in 2008 when oil boomed, and was {share(n):.0f}% in {ys[n]}.",
+                    "The sources can't stand in for each other. Federal dollars must be spent on the program they were sent for. Oil revenue and the Permanent Fund draw can go to any purpose, and the draw also pays for the dividend.",
+                    "Before 2019 the Permanent Fund's earnings paid dividends directly and weren't drawn for the budget each year, so the chart shows no Permanent Fund money then."])
+                + "</section>")
+        notes += [f"Oil revenue is unrestricted petroleum revenue: the taxes and royalties the legislature can spend on anything. It leaves out the royalties deposited in the Permanent Fund and tax settlements paid into the budget reserve."
+                  + (f" The {est[-1]} figure is the Department of Revenue's March {est[-1]} estimate, because this site hasn't been able to confirm the final one." if est else ""),
+                  "Federal money in the state chart is what the state actually received, from its audited annual reports. The Department of Revenue publishes higher federal figures because it counts money the legislature authorized, whether or not it arrived.",
+                  "The Permanent Fund draw is the yearly transfer to the general fund set by a 2018 law, a percent of the fund's average market value."]
+        srcs += [src("Alaska Department of Administration, Annual Comprehensive Financial Reports (Schedule A-5, federal grants in aid)", "https://doa.alaska.gov/dof/reports/resource/2025acfr.pdf"),
+                 src("Alaska Department of Revenue, Fall 2018 Revenue Sources Book (oil revenue since 1959)", "https://dor.alaska.gov/docs/default-source/press-releases/2018_12_14-department-of-revenue-releases-fall-2018-revenue-sources-book.pdf?sfvrsn=ddfa3f5d_3"),
+                 src("Alaska Department of Revenue, Fall 2023 Revenue Sources Book (Permanent Fund draw)", "https://dor.alaska.gov/docs/default-source/homepage-documents/revenue-sources-book---fall-2023.pdf?sfvrsn=de4f90fe_1"),
+                 src("Alaska Department of Revenue, Spring 2025 Revenue Forecast (newest oil and Permanent Fund figures)", "https://dor.alaska.gov/docs/default-source/homepage-documents/revenue-spring-2025-forecast.pdf?sfvrsn=c1a81c75_1")]
+    if f:
+        a, u = f["ak"], f["us"]
+        rows = [[nm, f"${a[k]:,.0f}", f"${u[k]:,.0f}", f"{a[k] / u[k]:.1f}x"] for nm, k in
+                (("Grants", "grants"), ("Contracts", "contracts"), ("Benefits and other direct payments", "direct_payments"))]
+        rows += [["Other aid and the cost of loans", f"${a['rest']:,.0f}", f"${u['rest']:,.0f}", ""], ["All federal awards", f"${a['all']:,.0f}", f"${u['all']:,.0f}", f"{a['all'] / u['all']:.1f}x"]]
+        out += (("" if out else FF_CSS) + '<section class="sec" id="federal-per-resident"><div class="sech"><h2>Federal dollars per resident: Alaska and the U.S.</h2>'
+                f"<p>Alaska gets about {a['cg'] / u['cg']:.1f} times the U.S. average in contracts and grants for each resident, and about {a['all'] / u['all']:.1f} times as much when benefits are counted too.</p></div>"
+                f'<article class="lm" aria-label="Federal dollars per resident"><div class="lm-top"><p>Federal awards in fiscal year {f["fy"]} (October {f["fy"] - 1} to September {f["fy"]}), divided by population. Rounded to the nearest $100.</p></div>'
+                + resident_svg(f) + resident_svg(f, narrow=True)
+                + f'<p class="cap">Alaska\'s awards came to ${f["total"]:.1f} billion. They went to everyone in the state: people, tribes, companies, cities, nonprofits and the state government, so this is a wider count than the state budget chart above.</p>'
+                "<details><summary>See the breakdown</summary>"
+                + table("Federal awards per resident", ["", "Alaska", "U.S.", "Alaska vs. U.S."], rows, "", right=(1, 2, 3)) + "</details></article></section>")
+        notes += ["Federal awards per resident come from USAspending.gov and are counted where the recipient is based. They include Social Security and Medicare but not the pay of federal workers and troops. The U.S. figure is the 50 states and D.C. added together. Benefits paid through national insurers are recorded in the insurer's home state, which makes the benefits line less reliable for a single state than grants and contracts."]
+        srcs += [src("USAspending.gov, state profiles", "https://www.usaspending.gov/state/alaska"),
+                 src("Census Bureau, state population estimates (via FRED, AKPOP)", "https://fred.stlouisfed.org/series/AKPOP")]
+    return out, notes, srcs
+
+
 def labor_market_page():
-    """/visuals/, the page behind Visuals in the menu. Its first visual is the labor market:
+    """/visuals/, the page behind Visuals in the menu. Federal money (federal_funding_sections())
+    follows the first visual, the labor market:
     people by labor force status and the movement between them
     (labor-market.json, scripts/fetch_labor_market.py), then the monthly and weekly figures."""
     d, lab, cl = load("labor-market"), load("labor"), load("claims")
@@ -2116,24 +2276,29 @@ def labor_market_page():
     matrix = table("Where people are a month later", ["This month"] + [f"{LM_NAMES[g]} next month" for g in LM_KEYS], rows,
                    f"Read across: each row adds to 100%. Averages for {span}.", right=(1, 2, 3))
     ck = d.get("checked")
+    fed, fed_notes, fed_srcs = federal_funding_sections()
+    jump = ('<nav class="ff-jump" aria-label="On this page"><a href="#labor-market">Labor market</a>'
+            + "".join(f'<a href="#{i}">{E(t)}</a>' for i, t in (("three-legs", "Oil, Permanent Fund and federal money"), ("federal-per-resident", "Federal dollars per resident")) if f'id="{i}"' in fed)
+            + "</nav>") if fed else ""
     return dict(slug="visuals", group="Interactive", title="Visuals", front=False, read=False, status="live",
         lead="Alaska's economy in pictures you can explore. Select any part of a diagram to see what is behind it.",
-        panel=panel,
+        panel=jump + panel,
         body=[section("The latest numbers", "Checked every morning for new releases" + (f", most recently {fdate(ck, 'daily')}" if ck else "") + ". Each figure shows the period it covers and how often it comes out.", cards),
-              section("The odds of moving", f"Of Alaskans who are unemployed in one month, about {ue[0]:.0f}% are working the next, {ue[1]:.0f}% are still looking and {ue[2]:.0f}% have stopped looking.", matrix)],
+              section("The odds of moving", f"Of Alaskans who are unemployed in one month, about {ue[0]:.0f}% are working the next, {ue[1]:.0f}% are still looking and {ue[2]:.0f}% have stopped looking.", matrix),
+              fed],
         notes=["The movement figures are this site's own estimates; no agency publishes them for Alaska. They follow the same people from one month's Current Population Survey to the next, using the Census Bureau's public files and the method BLS uses for its national flow figures, then scale the result to match Alaska's official employment and unemployment levels.",
                f"Alaska's sample is small: about {round(sum(map(sum, F['n'])) / F['months'], -1):.0f} people can be followed from one month to the next. That is why the flows are 12-month averages, rounded to the nearest hundred, and shown with 90% ranges. They also can't show what changed in a single month.",
                "The number outside the labor force is worked out from the labor force and the participation rate, so it is good to within about 500 people.",
                "The payroll change here is the federal, seasonally adjusted series. The Payroll jobs page uses the state's own unadjusted count, so the two won't match month by month.",
-               "Hires, quits and job openings are left out because BLS now publishes them for states only once a year."],
+               "Hires, quits and job openings are left out because BLS now publishes them for states only once a year."] + fed_notes,
         sources=[src("BLS, Local Area Unemployment Statistics", "https://www.bls.gov/lau/"),
                  src("Census Bureau, Current Population Survey public-use files", "https://www.census.gov/data/datasets/time-series/demo/cps/cps-basic.html"),
                  src("BLS, national labor force status flows (the method followed here)", "https://www.bls.gov/web/empsit/cps_flows_recent.htm"),
                  src("FRED, AKNA (Alaska payroll jobs, seasonally adjusted)", "https://fred.stlouisfed.org/series/AKNA"),
                  src("FRED, AKUR (Alaska unemployment rate)", "https://fred.stlouisfed.org/series/AKUR"),
                  src("FRED, SMU02000000500000003 (Alaska hourly earnings)", "https://fred.stlouisfed.org/series/SMU02000000500000003"),
-                 src("U.S. Department of Labor, weekly claims", "https://oui.doleta.gov/unemploy/claims.asp")],
-        scripts=["/js/labor-market.js"])
+                 src("U.S. Department of Labor, weekly claims", "https://oui.doleta.gov/unemploy/claims.asp")] + fed_srcs,
+        scripts=["/js/labor-market.js", "/js/federal-funding.js"])
 
 
 def pipeline_note():
