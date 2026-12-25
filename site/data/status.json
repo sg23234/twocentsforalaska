@@ -10,9 +10,9 @@
  "claims": {
   "source": "fred",
   "latest": {
-   "AKICLAIMS": "2026-12-12",
-   "AKCCLAIMS": "2026-12-05",
-   "AKINSUREDUR": "2026-12-05",
+   "AKICLAIMS": "2026-12-19",
+   "AKCCLAIMS": "2026-12-12",
+   "AKINSUREDUR": "2026-12-12",
    "ICNSA": "2026-12-19"
   }
  },
