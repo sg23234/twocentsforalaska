@@ -458,13 +458,23 @@ def oil():
         return None
     d, v = s["dates"][-1], s["values"][-1]
     wk = day_before(s, d, 7)
+    # The spread needs a Brent price, which FRED posts a day or more after the ANS price,
+    # so its latest date can lag the ANS date. Only pair the two when the dates match;
+    # otherwise name the spread's own date.
     sp = b["values"][-1] if b else None
+    sd = b["dates"][-1] if b else None
+    same = sd == d
+    gap = f"{n(abs(sp), 2, '$')} {'above' if sp >= 0 else 'below'} Brent" if sp is not None else ""
     means = (f"Alaska North Slope crude sold for {n(v, 2, '$')} a barrel on {period(d, 'daily')[:-6]}"
              + (f", {word(v - wk, tol=0.005)} {n(abs(v - wk), 2, '$')} from a week earlier" if wk else "")
-             + (f", and {n(abs(sp), 2, '$')} {'above' if sp >= 0 else 'below'} Brent." if sp is not None else ".")
+             + (f", and {gap}." if sp is not None and same else ".")
+             + (f" On {period(sd, 'daily')[:-6]}, the latest day with a Brent price, it was {gap}." if sp is not None and not same else "")
              + " The ANS price sets the value of the state's oil royalties and production taxes.")
+    change = ""
+    if sp is not None:
+        change = f"{n(sp, 2, '$', sign=True)} vs. Brent" + ("" if same else f" ({period(sd, 'daily')[:-6]})")
     return dict(key="oil", slug="north-slope-oil", title="North Slope oil", date=d, freq="daily",
-                value=n(v, 2, "$"), change=f"{n(sp, 2, '$', sign=True)} vs. Brent" if sp is not None else "", means=means)
+                value=n(v, 2, "$"), change=change, means=means)
 
 
 def weather_alerts():
