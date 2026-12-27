@@ -1,7 +1,7 @@
 {
  "dashboard": "housing",
  "source": "FRED, Federal Reserve Bank of St. Louis",
- "fetched": "2026-12-23",
+ "fetched": "2026-12-27",
  "series": {
   "COMPUTNSA": {
    "label": "New private housing units completed, United States",
@@ -4340,7 +4340,8 @@
     "2026-11-25",
     "2026-12-03",
     "2026-12-10",
-    "2026-12-17"
+    "2026-12-17",
+    "2026-12-24"
    ],
    "values": [
     7.33,
@@ -7250,7 +7251,8 @@
     7.21,
     7.21,
     7.23,
-    7.15
+    7.15,
+    7.21
    ]
   },
   "AKSTHPI": {
