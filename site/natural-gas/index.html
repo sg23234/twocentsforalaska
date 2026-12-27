@@ -430,7 +430,8 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
     const word = v => v >= 0 ? 'colder' : 'warmer';
     $('hddbig').innerHTML =
       `<div><b style="color:var(--ak)">${fmt(Math.abs(pct))}% ${word(pct)}</b><span>than normal since July 1, through ${MON[+lastD.slice(5, 7) - 1]} ${+lastD.slice(8, 10)}</span></div>` +
-      `<div><b>${fmt(Math.abs((wk / wkN - 1) * 100))}% ${word(wk - wkN)}</b><span>than normal over the last 7 days</span></div>` +
+      (Math.round((wk / wkN - 1) * 100) === 0 ? `<div><b>Normal</b><span>temperatures over the last 7 days</span></div>` :
+      `<div><b>${fmt(Math.abs((wk / wkN - 1) * 100))}% ${word(wk - wkN)}</b><span>than normal over the last 7 days</span></div>`) +
       `<div><b>${esc(lastSeason.season)}</b><span>last winter: ${fmt(Math.abs((lastSeason.hdd / normalSeason - 1) * 100))}% ${word(lastSeason.hdd - normalSeason)} than normal${lastSeason.hdd > normalSeason ? ', ' : ''}${lastSeason.hdd > normalSeason ? (since ? `the coldest since <span style="white-space:nowrap">${since}</span>` : `the coldest since records began in ${HD.seasons[0].season.slice(0, 4)}`) : ''}</span></div>`;
     const host = $('hdd');
     const L = Math.max(prev.length, norm.length);
@@ -441,7 +442,7 @@ footer{border-top:4px double var(--ink);padding-top:14px;font-size:13px;color:va
       series: [{y: norm, c: '#14213D', w: 1.4, dash: '5 4'}, {y: prev, c: '#9AA3B5', w: 1.8}, {y: cur, c: '#1F5FA8', w: 3, label: true}],
       yFmt: v => fmt(v), yMin: 0, ticks: MD.map((d, i) => [d, MS[i]]), smallTicks: MD.filter((d, i) => i % 2 === 0).map((d, i) => [d, MS[i * 2]]), fmtLabel: v => fmt(v),
       aria: 'Cumulative heating degree days at Anchorage since July 1: this season, last season and normal'})).observe(host);
-    $('hddcap').textContent = `Heating degree days added up since July 1 at Anchorage's airport, through ${MON[+lastD.slice(5, 7) - 1]} ${+lastD.slice(8, 10)}, ${lastD.slice(0, 4)}. Normal is the 1991–2020 average. A full normal season is about ${fmt(normalSeason)} degree days. Source: NOAA, Applied Climate Information System; updated weekly.`;
+    $('hddcap').textContent = `Heating degree days added up since July 1 at Anchorage's airport, through ${MON[+lastD.slice(5, 7) - 1]} ${+lastD.slice(8, 10)}, ${lastD.slice(0, 4)}. Normal is the 1991–2020 average. A full normal season is about ${fmt(normalSeason)} degree days. Source: NOAA, Applied Climate Information System; updated daily.`;
   }
 
   // Generic line chart. opt: x (numbers), series [{y, c, w, dash, label}], yMin, yFmt, xFmt/xStep or ticks [[x, label]].
