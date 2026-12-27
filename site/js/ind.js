@@ -292,7 +292,9 @@
     const d = el.querySelector('[data-d]'); if (d) d.textContent = fdate(r.date, r.freq);
     if (t.chg) {
       const c = await evaluate(t.chg), ce = el.querySelector('[data-c]');
-      if (ce) ce.textContent = c && c.value != null ? fmt(c.value, t.chg) + (t.chg.after || '') : '';
+      // A change from another series (e.g. ANS minus Brent) can lag the main figure's date: say so.
+      const lag = c && c.date && r.date && c.date !== r.date ? ' (' + fdate(c.date, c.freq) + ')' : '';
+      if (ce) ce.textContent = c && c.value != null ? fmt(c.value, t.chg) + (t.chg.after || '') + lag : '';
     }
   }
 
