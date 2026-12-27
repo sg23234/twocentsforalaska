@@ -12568,6 +12568,14 @@
    "url": "https://www.nac.aero/fuel-surcharge/"
   },
   {
+   "source": "nac",
+   "key": "fsc",
+   "value": 42.0,
+   "effective": "2026-12-24",
+   "seen": "2026-12-27",
+   "url": "https://www.nac.aero/fuel-surcharge/"
+  },
+  {
    "source": "tote",
    "key": "2132",
    "value": 9497.0,
