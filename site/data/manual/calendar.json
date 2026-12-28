@@ -38,11 +38,11 @@
   ],
   "undated": [
     {
-      "month": "2026-12",
+      "month": "2027-12",
       "name": "State population estimates",
       "publisher": "Census Bureau",
-      "when": "December; day not yet posted",
-      "covers": "July 1, 2026",
+      "when": "Usually December",
+      "covers": "July 1, 2027",
       "slug": "net-migration",
       "what": "Population and migration",
       "line": {"label": "Alaska population", "file": "population", "series": "AKPOP", "dec": 1, "suffix": "k", "freq": "year"},

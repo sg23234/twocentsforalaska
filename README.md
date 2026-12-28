@@ -55,7 +55,7 @@ The loop: **GitHub Action runs the scripts → new JSON committed → Cloudflare
 | Cost of living | Urban Alaska CPI by category (BLS API) | Annual inflation (official annual averages) |
 | Home prices | FHFA index and mortgage rate (FRED); new homes from the state housing survey (see New housing supply) | Anchorage prices and vacancy |
 | Median rent | Alaska Rental Market Survey, every area, unit type and size since 2010 (DOLWD CSV, `scripts/fetch_rent.py` → `data/rent.json`); rent CPI (BLS) | Two-year 2BR table in `manual/housing.json`, used only if `rent.json` is missing |
-| Population | Census population since 1970 (FRED) | Components of change, boroughs |
+| Population | Census population since 1950 (FRED) | Components of change, boroughs |
 | Productivity | BLS state productivity, output, hours (FRED) | — (comparison tables are in the page) |
 | Key sectors | Payroll jobs by industry (Alaska DOLWD) | Visitors, air cargo |
 | Spending | Public and private payrolls (DOLWD) | State budget (UGF) and scale charts |

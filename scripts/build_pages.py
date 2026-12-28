@@ -2590,7 +2590,7 @@ def pages():
                             "People per year, July to June. Source: AK DOLWD.", zero=False),
                       chart("Births minus deaths", "bars", [{"file": "migration", "id": "natural", "label": "Natural increase"}], "Natural increase per year. Source: AK DOLWD.")),
               section("Who moves: migration by age", "From Permanent Fund Dividend applications, which record when residents arrive and stop applying. Alaska is one of the few states that can track migrants by age this way.", *age_body) if age_body else "",
-              section("Population since 1970", "Resident population, Census Bureau estimates.",
+              section("Population since 1950", "Resident population, Census Bureau estimates.",
                       chart("Alaska population", "line", [{"file": "population", "id": "AKPOP", "label": "Alaska", "scale": 1000}], "July 1 estimates. Latest: {date}.", zero=False)),
               section("Change by borough, 2020–2025", "Percent change in population, with 2025 population.",
                       hbar("Population change, 2020–2025", [(r[0], r[1]) for r in boro.get("rows", [])], f"Source: {boro.get('source', '')}. {boro.get('note', '')}", dec=1, suffix="%"))],
@@ -3756,10 +3756,12 @@ def build_calendar(P):
         if r["url"] not in seen:
             seen.add(r["url"])
             srcs.append(f'<li><a href="{E(r["url"])}" target="_blank" rel="noopener">{E(r["publisher"])}</a></li>')
+    pop_dates, pop_values = cal_series({"file": "population", "series": "AKPOP"})
+    census_2025 = f"{dict(zip(pop_dates, pop_values))['2025-01-01'] * 1000:,.0f}"  # Census revises past years each December
     notes = [
         "This calendar lists only the big releases behind the Slower-Moving Data section. The monthly, weekly and daily figures in the Real-Time Pulse are left off.",
         "Where a release has no date yet, the timing shown is based on past years. It changes here once the publisher posts a day.",
-        "Census and the state each estimate Alaska's population, and the two differ a little: for July 2025, 737,270 from Census and 738,737 from the state. The site's migration figures use the state's numbers.",
+        f"Census and the state each estimate Alaska's population, and the two differ a little: for July 2025, {census_2025} from Census and 738,737 from the state. The site's migration figures use the state's numbers.",
         "Last reading is the newest figure on the site, shown beside the next release of each series. Times are Alaska time.",
     ]
     if any(x["expected"] for x in items):

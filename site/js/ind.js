@@ -185,7 +185,8 @@
       if (c.agg) { const a = annual(s, c.agg); s = { ...s, dates: a.map(r => r.year + '-01-01'), values: a.map(r => r.value), partial: a.map(r => !r.full), freq: 'annual' }; }
       const from = c.from || '0000';
       const keep = s.dates.map((x, i) => i).filter(i => s.dates[i] >= from);
-      got.push({ label: sp.label, color: sp.color || PALETTE[k % PALETTE.length], dates: keep.map(i => s.dates[i]), values: keep.map(i => s.values[i]), partial: s.partial && keep.map(i => s.partial[i]), freq: s.freq, scale: sp.scale || 1, rawDate: s0.dates[s0.dates.length - 1], rawFreq: s0.freq });
+      // rawDate fills {date} in the caption: the last plotted point, or for yearly averages the last period in them
+      got.push({ label: sp.label, color: sp.color || PALETTE[k % PALETTE.length], dates: keep.map(i => s.dates[i]), values: keep.map(i => s.values[i]), partial: s.partial && keep.map(i => s.partial[i]), freq: s.freq, scale: sp.scale || 1, rawDate: (c.agg ? s0 : s).dates.slice(-1)[0], rawFreq: s0.freq });
     }
     if (!got.length) { plot.innerHTML = '<p class="note">Data not available yet.</p>'; return; }
     got.forEach(g => (g.values = g.values.map(v => v * g.scale)));
@@ -259,6 +260,7 @@
     const gap = multi ? 2 : 0, gw = multi ? Math.min(60, slot * 0.78) : Math.min(46, slot * 0.66), bw = (gw - gap * (k - 1)) / k;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.aria || c.title || 'Chart')}">`;
     tk.forEach(t => (s += `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="${t === 0 ? '#14213D' : '#C9D2DE'}"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#5A6580">${esc(fmt(t, { ...o, dec: 0 }))}</text>`));
+    const blab = d => (g.freq === 'annual' ? d.slice(0, 4) : fdate(d, g.freq)), short = d => (g.freq === 'annual' ? d.slice(0, 4) : blab(d).replace(' 20', " '"));
     const every = Math.max(1, Math.ceil(n / 12)), showVals = multi ? n * k <= 14 : n <= 14;
     g.dates.forEach((d, i) => {
       const cx = L + slot * i + slot / 2, part = g.partial && g.partial[i];
@@ -266,10 +268,10 @@
         const v = vals[j][i];
         if (v == null) return;
         const bx = cx - gw / 2 + j * (bw + gap), top = Y(Math.max(v, 0)), h = Math.abs(Y(v) - Y(0));
-        s += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" fill="${multi ? sr.color : v < 0 ? '#C2610C' : sr.color}" opacity="${part ? 0.5 : 1}"><title>${esc((multi ? sr.label + ', ' : '') + (g.freq === 'quarterly' ? fdate(d, 'quarterly') : d.slice(0, 4)) + ': ' + fmt(v, o))}</title></rect>`;
+        s += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" fill="${multi ? sr.color : v < 0 ? '#C2610C' : sr.color}" opacity="${part ? 0.5 : 1}"><title>${esc((multi ? sr.label + ', ' : '') + blab(d) + ': ' + fmt(v, o))}</title></rect>`;
         if (showVals) s += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(v < 0 ? Y(v) + 13 : top - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#14213D">${esc(fmt(v, o))}</text>`;
       });
-      if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${esc((g.freq === 'quarterly' ? fdate(d, 'quarterly').replace(' 20', " '") : d.slice(0, 4)) + (part ? '*' : ''))}</text>`;
+      if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5A6580">${esc(short(d) + (part ? '*' : ''))}</text>`;
     });
     return s + '</svg>' + (multi ? `<div class="legend">${G.map(sr => `<span><i style="background:${sr.color};width:11px;height:11px;border-radius:2px;vertical-align:-1px"></i>${esc(sr.label)}</span>`).join('')}</div>` : '');
   }
