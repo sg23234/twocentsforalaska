@@ -14,11 +14,11 @@
   "fingerprint": "7330da507e81da50"
  },
  "amhs": {
-  "text": "Five of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 26, 2026; the Kennicott had a weather delay and the Tustumena a schedule cancellation. Ferry passengers fell 1.8% in 2025 and are down 51% from 1995.",
-  "generated": "2026-12-27",
+  "text": "Five of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 27, 2026; the Kennicott's schedule was revised after weather delays and the Tustumena had a schedule cancellation. Ferry passengers fell 1.8% in 2025 and are down 51% from 1995.",
+  "generated": "2026-12-28",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-26",
-  "fingerprint": "68ffc7d1ae91e058"
+  "data_through": "2026-12-27",
+  "fingerprint": "debd72d4f01dc970"
  },
  "cpi": {
   "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, or 2.3% excluding food and energy. The U.S. city average rose 3.7% in the year to November.",
@@ -35,11 +35,11 @@
   "fingerprint": "2cf75005ec098c9a"
  },
  "disruptions": {
-  "text": "Seven weather disruption alerts were in effect at Alaska's freight hubs on Dec 26, 2026, up from 1 the day before. The National Weather Service issued 82 new disruption alerts in the past seven days, 66 for snow and ice storms and 15 for wind and seas.",
-  "generated": "2026-12-27",
+  "text": "Five weather disruption alerts were in effect at Alaska's freight hubs on Dec 27, 2026, down from 7 the day before. The National Weather Service issued 59 new disruption alerts in the past seven days, 44 for snow and ice storms and 14 for wind and seas.",
+  "generated": "2026-12-28",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-26",
-  "fingerprint": "6119b8d4476ae61d"
+  "data_through": "2026-12-27",
+  "fingerprint": "ab2eff7a4ae9582c"
  },
  "electricity": {
   "text": "Alaska's average retail electricity price was 25.0 cents per kWh in October 2026, up from 22.99 cents a year earlier and against a U.S. average of 14.3 cents. Residential customers paid 28.5 cents, up from 26.50 cents.",
