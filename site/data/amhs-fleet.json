@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-27T21:30Z",
+ "checked": "2026-12-29T01:12Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -88,20 +88,20 @@
   },
   {
    "title": "M/V Tustumena schedule cancellation",
-   "text": "We apologize for the inconvenience this causes our Southwest Alaska communities and travelers, and we appreciate your patience while crews work to get the Tustumena safely back in service.",
+   "text": "The M/V Tustumena continues to experience issues with its starboard main engine. As a result, the Alaska Marine Highway System has canceled all scheduled sailings for the Tustumena from today, December 24, 2026, through January 18, 2027 , when the vessel was originally scheduled to enter the shipyard for overhaul. The Tustumena will depart for the Seward shipyard on Sunday, December 27, 2026 , to begin repairs and undergo its scheduled maintenance period. We apologize for the inconvenience this causes our Southwest Alaska communities and travelers, and we appreciate your patience while crews w",
    "vessels": [
     "Tustumena"
    ],
    "resumes": null,
-   "through": null,
+   "through": "2027-01-18",
    "active": true
   },
   {
    "title": "Reservations call center holiday closure.",
-   "text": "We wish all Alaskans and travelers a safe and happy holiday season!",
+   "text": "Following Governor Jonathan Kreiss-Tomkins’s announcement of early closure for state offices today, the Alaska Marine Highway System (AMHS) Reservations Call Center will close early at 12:00 p.m. AKST today, Thursday, December 24, 2026. Please note this is a change from the previously scheduled closure for tomorrow. We wish all Alaskans and travelers a safe and happy holiday season!",
    "vessels": [],
    "resumes": null,
-   "through": null,
+   "through": "2026-12-24",
    "active": false
   },
   {
@@ -144,7 +144,8 @@
     "2026-12-24",
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "values": [
     4,
@@ -168,6 +169,7 @@
     6,
     5,
     6,
+    5,
     5,
     5,
     5,
@@ -204,9 +206,11 @@
     "2026-12-24",
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -264,9 +268,11 @@
     "2026-12-24",
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -324,9 +330,11 @@
     "2026-12-24",
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "values": [
+    8,
     8,
     8,
     8,
