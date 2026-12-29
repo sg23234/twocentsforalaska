@@ -1,7 +1,7 @@
 {
  "dashboard": "freight",
  "source": "carrier tariffs, fuel-surcharge pages, USPS, FRED",
- "fetched": "2026-12-27",
+ "fetched": "2026-12-29",
  "base_month": "2025-01",
  "weights": {
   "about": "Shares of each part in the index. Gateway parts are weighted roughly by how freight reaches Southcentral and the Interior; they are judgment calls, not measured tonnage. Change them here and the index is recomputed on the next run.",
@@ -836,7 +836,7 @@
     58.8133,
     61.5097,
     58.57,
-    50.2148
+    50.0207
    ]
   },
   "fsc:ocean": {
@@ -1390,7 +1390,7 @@
     58.5,
     59.0,
     59.0,
-    57.7037
+    57.7931
    ]
   },
   "fsc:se_barge": {
@@ -5858,7 +5858,7 @@
     120.4029,
     122.0404,
     124.7827,
-    123.9447
+    123.9443
    ]
   },
   "idx:gateway": {
@@ -5939,7 +5939,7 @@
     110.9866,
     113.0135,
     116.6699,
-    115.9578
+    115.9293
    ]
   },
   "idx:lastmile": {
@@ -6022,7 +6022,7 @@
     148.6521,
     149.121,
     149.121,
-    147.9053
+    147.9891
    ]
   },
   "idx:ocean": {
@@ -6269,7 +6269,7 @@
     116.6224,
     118.6024,
     116.4437,
-    110.3082
+    110.1656
    ]
   },
   "bench:total": {
