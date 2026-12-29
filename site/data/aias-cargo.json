@@ -2,7 +2,7 @@
  "dashboard": "aias-cargo",
  "source": "Alaska International Airport System, Monthly Air Service Dashboard",
  "url": "https://dot.alaska.gov/aias/dashboard/",
- "fetched": "2026-12-22",
+ "fetched": "2026-12-29",
  "published": "Passenger actuals through September 2026 · O&D year ended September 2026 · schedules as filed Dec 19, 2026 · TSA through Dec 12, 2026 · cargo actuals through Sep 2026",
  "latest": "2026-09",
  "operators_12m": {
