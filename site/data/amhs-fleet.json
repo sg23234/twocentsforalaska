@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-29T01:12Z",
+ "checked": "2026-12-29T22:48Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -16,7 +16,7 @@
    "status": "In Service",
    "kind": "service",
    "note": "Serves Juneau, Hoonah, Gustavus, Pelican, Angoon, Tenakee, Kake Skagway, and Haines.",
-   "disrupted": false
+   "disrupted": true
   },
   {
    "name": "Kennicott",
@@ -77,13 +77,14 @@
  ],
  "notices": [
   {
-   "title": "M/V Kennicott Weather Delay",
-   "text": "M/V Kennicott Schedule Revision (Dec. 26 – Dec. 31, 2026) Due to weather delays in Bellingham, the M/V Kennicott schedule has been revised for sailings between December 26, 2026, and January 2, 2027. Currently no ports are being cut from this sailing; however, departure and arrival times have been adjusted accordingly. Passengers with reservations will be contacted directly by AMHS Reservations if their travel times are affected. Travelers are encouraged to check the updated times below and allow extra flexibility in their travel plans. Revised M/V Kennicott Schedule Port Day Date Arrival Depa",
+   "title": "M/V Kennicott & M/V LeConte schedule adjustments!!",
+   "text": "Due to the weather delays forcing a schedule revision, both the Kennicott and LeConte were scheduled to run Lynn Canal on 1/5/2027. All Lynn Canal traffic will be rebooked to Kennicott. -Kennicott is on a revised schedule please see updated schedule on our website Please check your sailing details before heading to the terminal—weather can still force additional changes. Latest full schedule is posted here: https://dot.alaska.gov/amhs/schedules.shtml Thank you for your patience as we continue to navigate severe winter weather safely!",
    "vessels": [
+    "LeConte",
     "Kennicott"
    ],
    "resumes": null,
-   "through": "2027-01-02",
+   "through": null,
    "active": true
   },
   {
@@ -95,14 +96,6 @@
    "resumes": null,
    "through": "2027-01-18",
    "active": true
-  },
-  {
-   "title": "Reservations call center holiday closure.",
-   "text": "Following Governor Jonathan Kreiss-Tomkins’s announcement of early closure for state offices today, the Alaska Marine Highway System (AMHS) Reservations Call Center will close early at 12:00 p.m. AKST today, Thursday, December 24, 2026. Please note this is a change from the previously scheduled closure for tomorrow. We wish all Alaskans and travelers a safe and happy holiday season!",
-   "vessels": [],
-   "resumes": null,
-   "through": "2026-12-24",
-   "active": false
   },
   {
    "title": "2025 Schedule",
@@ -145,7 +138,8 @@
     "2026-12-25",
     "2026-12-26",
     "2026-12-27",
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "values": [
     4,
@@ -173,7 +167,8 @@
     5,
     5,
     5,
-    5
+    5,
+    4
    ]
   },
   "in_service": {
@@ -207,9 +202,11 @@
     "2026-12-25",
     "2026-12-26",
     "2026-12-27",
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -269,9 +266,11 @@
     "2026-12-25",
     "2026-12-26",
     "2026-12-27",
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -331,9 +330,11 @@
     "2026-12-25",
     "2026-12-26",
     "2026-12-27",
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "values": [
+    8,
     8,
     8,
     8,
