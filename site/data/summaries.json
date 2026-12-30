@@ -14,11 +14,11 @@
   "fingerprint": "7330da507e81da50"
  },
  "amhs": {
-  "text": "Five of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 28, 2026. The Tustumena's sailings are canceled through January 18, 2027 over a starboard main engine problem. Ferry passengers fell 1.8% in 2025 and are down 51% from 1995.",
-  "generated": "2026-12-29",
+  "text": "Four of the 8 Alaska Marine Highway ferries not laid up were operating on Dec 29, 2026, down from 5 the day before. The Tustumena's sailings are canceled through January 18, 2027 over an engine problem. Ferry passengers fell 1.8% in 2025 and are down 51% from 1995.",
+  "generated": "2026-12-30",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-28",
-  "fingerprint": "b4d540044375faad"
+  "data_through": "2026-12-29",
+  "fingerprint": "27f2ae87d2e6044c"
  },
  "cpi": {
   "text": "Consumer prices in urban Alaska were 3.3% higher in August 2026 than a year earlier, or 2.3% excluding food and energy. The U.S. city average rose 3.7% in the year to November.",
@@ -35,11 +35,11 @@
   "fingerprint": "2cf75005ec098c9a"
  },
  "disruptions": {
-  "text": "Two weather disruption alerts were in effect at Alaska's freight hubs on Dec 28, 2026, down from 5 the day before. The National Weather Service issued 53 new disruption alerts in the past seven days, 36 for snow and ice storms and 15 for wind and seas.",
-  "generated": "2026-12-29",
+  "text": "Nine weather disruption alerts were in effect at Alaska's freight hubs on Dec 29, 2026, up from 2 the day before. The National Weather Service issued 40 new disruption alerts in the past seven days, 25 for snow and ice storms and 14 for wind and seas.",
+  "generated": "2026-12-30",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-28",
-  "fingerprint": "c88e886b6956ea77"
+  "data_through": "2026-12-29",
+  "fingerprint": "0b24836610e230d0"
  },
  "electricity": {
   "text": "Alaska's average retail electricity price was 25.0 cents per kWh in October 2026, up from 22.99 cents a year earlier and against a U.S. average of 14.3 cents. Residential customers paid 28.5 cents, up from 26.50 cents.",
@@ -119,11 +119,11 @@
   "fingerprint": "86e67a70b4d0ae08"
  },
  "north-slope-oil": {
-  "text": "Alaska North Slope crude sold for about $92.9 a barrel on Dec 23, 2026, down from $95.8 on Dec 22, when it was $2.74 above Brent. EIA's weekly estimate of Alaska output for the week of Dec 18 was 17.8% above a year earlier.",
-  "generated": "2026-12-26",
+  "text": "Alaska North Slope crude sold for about $92.5 a barrel on Dec 24, 2026, down from $92.9 on Dec 23; on Dec 22 it was $2.74 above Brent. EIA's weekly estimate of Alaska output for the week of Dec 18 was 17.8% above a year earlier.",
+  "generated": "2026-12-30",
   "model": "Claude (scheduled task)",
-  "data_through": "2026-12-23",
-  "fingerprint": "2487c16680b99e69"
+  "data_through": "2026-12-27",
+  "fingerprint": "bd83669a23fbafee"
  },
  "payroll-jobs": {
   "text": "Alaska had 324,100 payroll jobs in November 2026, 500 more than a year earlier, a 0.2% gain. Trade, transportation and utilities added 500 jobs and oil and gas 400, while federal civilian government lost 500.",
