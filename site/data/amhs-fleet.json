@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-29T22:48Z",
+ "checked": "2026-12-30T22:57Z",
  "source": "https://dot.alaska.gov/amhs/fleet/fleet_status.shtml",
  "fleet_updated": "2026-05-14",
  "notices_note": "",
@@ -78,7 +78,7 @@
  "notices": [
   {
    "title": "M/V Kennicott & M/V LeConte schedule adjustments!!",
-   "text": "Due to the weather delays forcing a schedule revision, both the Kennicott and LeConte were scheduled to run Lynn Canal on 1/5/2027. All Lynn Canal traffic will be rebooked to Kennicott. -Kennicott is on a revised schedule please see updated schedule on our website Please check your sailing details before heading to the terminal—weather can still force additional changes. Latest full schedule is posted here: https://dot.alaska.gov/amhs/schedules.shtml Thank you for your patience as we continue to navigate severe winter weather safely!",
+   "text": "Due to the weather delays forcing a schedule revision, both the Kennicott and LeConte were scheduled to run Lynn Canal on 1/5/2027. All Lynn Canal traffic will be rebooked to Kennicott. - Kennicott is on a revised schedule. Please see updated schedule on our website. Please check your sailing details before heading to the terminal—weather can still force additional changes. Latest full schedule is posted here: https://dot.alaska.gov/amhs/schedules.shtml Thank you for your patience as we continue to navigate severe winter weather safely!",
    "vessels": [
     "LeConte",
     "Kennicott"
@@ -139,7 +139,8 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "values": [
     4,
@@ -168,6 +169,7 @@
     5,
     5,
     5,
+    4,
     4
    ]
   },
@@ -203,9 +205,11 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "values": [
+    6,
     6,
     6,
     6,
@@ -267,9 +271,11 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "values": [
+    10,
     10,
     10,
     10,
@@ -331,9 +337,11 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "values": [
+    8,
     8,
     8,
     8,
